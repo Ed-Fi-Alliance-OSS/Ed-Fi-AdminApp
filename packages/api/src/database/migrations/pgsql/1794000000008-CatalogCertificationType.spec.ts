@@ -6,7 +6,9 @@ import { runMigrationSmokeTest } from '../../../test/helpers/migration-smoke-tes
 runMigrationSmokeTest(CatalogCertificationType1794000000008);
 
 const run = async (direction: 'up' | 'down') => {
-  const query = jest.fn().mockResolvedValue(undefined);
+  const query = jest.fn(async (sql: string) =>
+    sql.includes('SELECT COUNT') ? [{ count: 0 }] : undefined,
+  );
   await new CatalogCertificationType1794000000008()[direction]({
     query,
   } as unknown as QueryRunner);
@@ -47,6 +49,16 @@ describe('CatalogCertificationType1794000000008 (pgsql)', () => {
     for (const column of ['isOptional', 'pathGroup', 'pathChoice']) {
       expect(step).toContain(column);
     }
+  });
+
+  it('down refuses before changing anything while non-SIS catalogs exist', async () => {
+    const query = jest.fn(async (sql: string) =>
+      sql.includes('SELECT COUNT') ? [{ count: '2' }] : undefined,
+    );
+    await expect(
+      new CatalogCertificationType1794000000008().down({ query } as unknown as QueryRunner),
+    ).rejects.toThrow('non-SIS catalogs');
+    expect(query).toHaveBeenCalledTimes(1);
   });
 
   it('down reverses each change and restores the old index', async () => {

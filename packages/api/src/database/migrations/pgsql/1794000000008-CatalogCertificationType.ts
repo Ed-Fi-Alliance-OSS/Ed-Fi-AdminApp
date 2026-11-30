@@ -1,5 +1,8 @@
 import { MigrationInterface, QueryRunner } from 'typeorm';
 
+const NON_SIS_CATALOGS_BLOCK_REVERT =
+  "Can't revert CatalogCertificationType: cert.catalog_version holds non-SIS catalogs, which the previous unique index can't hold. Delete those catalogs and the runs that use them, then revert again.";
+
 export class CatalogCertificationType1794000000008 implements MigrationInterface {
   name = 'CatalogCertificationType1794000000008';
 
@@ -28,6 +31,10 @@ export class CatalogCertificationType1794000000008 implements MigrationInterface
   }
 
   public async down(queryRunner: QueryRunner): Promise<void> {
+    const [{ count }] = await queryRunner.query(
+      `SELECT COUNT(*) AS "count" FROM "cert"."catalog_version" WHERE "certificationType" <> 'SIS'`,
+    );
+    if (Number(count) > 0) throw new Error(NON_SIS_CATALOGS_BLOCK_REVERT);
     await queryRunner.query(`
       ALTER TABLE "cert"."step_catalog"
         DROP COLUMN "pathChoice",
