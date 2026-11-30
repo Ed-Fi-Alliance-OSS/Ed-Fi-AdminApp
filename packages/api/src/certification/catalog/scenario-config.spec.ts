@@ -84,3 +84,28 @@ describe('readScenarioConfig', () => {
     expect(() => readScenarioConfig(dir)).toThrow(path.join(dir, 'scenario.config.json'));
   });
 });
+
+describe('real MTSS v5 scenario configs', () => {
+  const fixturesRoot = path.join(__dirname, '__fixtures__', 'mtss-v5-configs');
+  const configOf = (scenario: string) => readScenarioConfig(path.join(fixturesRoot, scenario));
+
+  it('parses every real MTSS v5 scenario.config.json', () => {
+    const scenarios = fs.readdirSync(fixturesRoot);
+    expect(scenarios).toHaveLength(7);
+    for (const scenario of scenarios) {
+      expect(() => configOf(scenario)).not.toThrow();
+    }
+
+    expect(configOf('Associate Staff with Intervention Delivery - [PATH 1]').path).toEqual({
+      group: 'staff-delivery',
+      choice: 1,
+    });
+    expect(configOf('Associate Staff with Intervention Delivery - [PATH 2]').path).toEqual({
+      group: 'staff-delivery',
+      choice: 2,
+    });
+    expect(configOf('Record Intervention Participation Events').steps[STEP]).toMatchObject({
+      optional: true,
+    });
+  });
+});

@@ -10,7 +10,10 @@ import {
   StepCatalog,
   StepParameterCatalog,
 } from '@edanalytics/models-server';
+import { CertModel } from '@edanalytics/models';
+import { CertificationCollection } from '../artifact/artifact.service';
 import { parseInputParams, parseQueryParams } from '../runner/bru-params';
+import { ScenarioConfig, ScenarioConfigError, readScenarioConfig } from './scenario-config';
 
 interface ParsedParam {
   name: string;
@@ -24,6 +27,9 @@ interface ParsedStep {
   displayName: string | null;
   seq: number;
   stepType: string;
+  isOptional: boolean;
+  pathGroup: string | null;
+  pathChoice: number | null;
   params: ParsedParam[];
 }
 
@@ -31,6 +37,10 @@ interface ParsedScenario {
   name: string;
   displayName: string | null;
   displayOrder: number;
+  pathGroup: string | null;
+  pathChoice: number | null;
+  needs: ScenarioConfig['needs'] | null;
+  provides: string[] | null;
   steps: ParsedStep[];
 }
 
@@ -57,32 +67,45 @@ export class CatalogService {
   ) {}
 
   /**
-   * Scans each versioned subdirectory under `sisRoot` (e.g. v4/, v5/) and syncs
-   * catalog tables when no matching row exists for (artifactVersion, dataStandardVersion).
+   * Scans each versioned subdirectory (e.g. v4/, v5/) of every collection and syncs
+   * catalog tables when no matching row exists for (certificationType, artifactVersion, dataStandardVersion).
    */
-  async sync(artifactVersion: string | undefined, sisRoot: string): Promise<void> {
+  async sync(
+    artifactVersion: string | undefined,
+    collections: CertificationCollection[]
+  ): Promise<void> {
     if (!artifactVersion) {
       this.logger.warn('Artifact version not set; skipping catalog sync');
       return;
     }
 
-    if (!fs.existsSync(sisRoot)) {
-      this.logger.warn(`SIS root not found: ${sisRoot}; skipping catalog sync`);
-      return;
-    }
+    for (const { certificationType, root } of collections) {
+      if (!fs.existsSync(root)) {
+        this.logger.warn(`${certificationType} root not found: ${root}; skipping catalog sync`);
+        continue;
+      }
 
-    const versionDirs = fs
-      .readdirSync(sisRoot, { withFileTypes: true })
-      .filter((d) => d.isDirectory() && /^v\d+/.test(d.name))
-      .map((d) => d.name)
-      .sort();
+      const versionDirs = fs
+        .readdirSync(root, { withFileTypes: true })
+        .filter((d) => d.isDirectory() && /^v\d+/.test(d.name))
+        .map((d) => d.name)
+        .sort();
 
-    for (const dataStandardVersion of versionDirs) {
-      await this.syncVersion(
-        artifactVersion,
-        dataStandardVersion,
-        path.join(sisRoot, dataStandardVersion)
-      );
+      for (const dataStandardVersion of versionDirs) {
+        try {
+          await this.syncVersion(
+            artifactVersion,
+            certificationType,
+            dataStandardVersion,
+            path.join(root, dataStandardVersion)
+          );
+        } catch (error) {
+          if (!(error instanceof ScenarioConfigError)) throw error;
+          this.logger.error(
+            `Catalog sync failed for ${certificationType} ${artifactVersion}/${dataStandardVersion}: ${error.message}`
+          );
+        }
+      }
     }
   }
 
@@ -92,36 +115,43 @@ export class CatalogService {
 
   private async syncVersion(
     artifactVersion: string,
+    certificationType: CertModel,
     dataStandardVersion: string,
     versionRoot: string
   ): Promise<void> {
     const existing = await this.catalogVersionRepo.findOne({
-      where: { artifactVersion, dataStandardVersion },
+      where: { certificationType, artifactVersion, dataStandardVersion },
     });
 
     if (existing) {
       this.logger.log(
-        `Catalog already synced for ${artifactVersion}/${dataStandardVersion}, skipping`
+        `Catalog already synced for ${certificationType} ${artifactVersion}/${dataStandardVersion}, skipping`
       );
       return;
     }
 
-    this.logger.log(`Syncing catalog for ${artifactVersion}/${dataStandardVersion}...`);
+    this.logger.log(
+      `Syncing ${certificationType} catalog for ${artifactVersion}/${dataStandardVersion}...`
+    );
     const domains = this.parseDomains(versionRoot);
 
     await this.dataSource.transaction(async (manager) => {
-      // Deactivate all currently active versions for this data standard
       await manager
         .createQueryBuilder()
         .update(CatalogVersion)
         .set({ isActive: false })
-        .where('dataStandardVersion = :dsv AND isActive = :isActive', {
-          dsv: dataStandardVersion,
-          isActive: true,
-        })
+        .where(
+          'dataStandardVersion = :dsv AND certificationType = :certificationType AND isActive = :isActive',
+          {
+            dsv: dataStandardVersion,
+            certificationType,
+            isActive: true,
+          }
+        )
         .execute();
 
       const catalogVersion = manager.create(CatalogVersion, {
+        certificationType,
         artifactVersion,
         dataStandardVersion,
         importedAt: new Date(),
@@ -145,6 +175,10 @@ export class CatalogService {
             name: scenario.name,
             displayName: scenario.displayName,
             displayOrder: scenario.displayOrder,
+            pathGroup: scenario.pathGroup,
+            pathChoice: scenario.pathChoice,
+            needs: scenario.needs,
+            provides: scenario.provides,
             isEnabled: true,
           });
           await manager.save(ScenarioCatalog, scenarioCatalog);
@@ -157,6 +191,9 @@ export class CatalogService {
               displayName: step.displayName,
               stepType: step.stepType,
               displayOrder: step.seq,
+              isOptional: step.isOptional,
+              pathGroup: step.pathGroup,
+              pathChoice: step.pathChoice,
               isEnabled: true,
             });
             await manager.save(StepCatalog, stepCatalog);
@@ -177,7 +214,7 @@ export class CatalogService {
     });
 
     this.logger.log(
-      `Catalog sync complete for ${artifactVersion}/${dataStandardVersion}: ${domains.length} domains`
+      `Catalog sync complete for ${certificationType} ${artifactVersion}/${dataStandardVersion}: ${domains.length} domains`
     );
   }
 
@@ -212,18 +249,26 @@ export class CatalogService {
         const scenarioPath = path.join(domainPath, scenarioName);
         const meta = this.parseMeta(path.join(scenarioPath, 'folder.bru'));
         const stepTypeMap = this.parseStepTypeMap(path.join(scenarioPath, 'folder.bru'));
+        const config = readScenarioConfig(scenarioPath);
+        const steps = this.parseSteps(scenarioPath, stepTypeMap, config);
+        this.warnOnUnmatchedConfigSteps(scenarioPath, config, steps);
         return {
           name: scenarioName,
           displayName: meta.name,
           displayOrder: meta.seq ?? scenarioIdx + 1,
-          steps: this.parseSteps(scenarioPath, stepTypeMap),
+          pathGroup: config.path?.group ?? null,
+          pathChoice: config.path?.choice ?? null,
+          needs: config.needs.length ? config.needs : null,
+          provides: config.provides.length ? config.provides : null,
+          steps,
         };
       });
   }
 
   private parseSteps(
     scenarioPath: string,
-    stepTypeMap: Record<number, string> | null
+    stepTypeMap: Record<number, string> | null,
+    config: ScenarioConfig
   ): ParsedStep[] {
     return fs
       .readdirSync(scenarioPath)
@@ -242,9 +287,27 @@ export class CatalogService {
           fileName: stepFile,
           seq,
           stepType,
+          isOptional: config.steps[stepFile]?.optional ?? false,
+          pathGroup: config.steps[stepFile]?.path?.group ?? null,
+          pathChoice: config.steps[stepFile]?.path?.choice ?? null,
           params: this.extractParams(content, stepType),
         };
       });
+  }
+
+  private warnOnUnmatchedConfigSteps(
+    scenarioPath: string,
+    config: ScenarioConfig,
+    steps: ParsedStep[]
+  ): void {
+    const fileNames = new Set(steps.map((step) => step.fileName));
+    for (const configured of Object.keys(config.steps)) {
+      if (!fileNames.has(configured)) {
+        this.logger.warn(
+          `scenario.config.json in ${scenarioPath} references unknown step: ${configured}`
+        );
+      }
+    }
   }
 
   private parseMeta(folderBruPath: string): BruMeta {

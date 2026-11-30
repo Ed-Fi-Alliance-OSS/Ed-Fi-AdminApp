@@ -336,7 +336,7 @@ async function bootstrap() {
         Logger.log('Certification runtime ensured');
 
         const catalogService = app.get(CatalogService, { strict: false });
-        await catalogService.sync(artifactService.currentRef, artifactService.sisRoot);
+        await catalogService.sync(artifactService.currentRef, artifactService.collections);
         Logger.log('Certification catalog sync complete');
       } else {
         Logger.warn('Certification runtime is not ready; skipping catalog sync');
