@@ -39,8 +39,12 @@ export class ArtifactService {
   }
 
   get collections(): CertificationCollection[] {
+    return this.resolveCollections(this.readPersistedCollections());
+  }
+
+  private resolveCollections(names: string[]): CertificationCollection[] {
     const result: CertificationCollection[] = [];
-    for (const name of this.readPersistedCollections()) {
+    for (const name of names) {
       if (!CERT_MODEL_VALUES.includes(name)) {
         this.logger.warn(`Skipping unknown certification collection '${name}'`);
         continue;
@@ -146,7 +150,7 @@ export class ArtifactService {
   }
 
   private ensureEnvironmentFiles(): void {
-    for (const { root } of this.collections) {
+    for (const { root } of this.resolveCollections(this.downloadedCollections)) {
       this.ensureEnvironmentFile(root);
     }
   }
@@ -275,7 +279,7 @@ export class ArtifactService {
       this.handleDownloadError(`Failed to fetch artifact metadata: ${err}`);
       return null;
     }
-    this.downloadedCollections = metadata.collections ?? [CERT_MODEL.sis];
+    this.downloadedCollections = this.validCollectionNames(metadata.collections);
 
     const zipUrl = `${this.BASE_URL}/${this.targetDownloadRef}/${metadata.zipFileName}`;
     this.logger.log(`Downloading artifact ZIP from: ${zipUrl}`);
@@ -366,16 +370,26 @@ export class ArtifactService {
     return undefined;
   }
 
+  private validCollectionNames(value: unknown): string[] {
+    if (value === undefined) {
+      return [CERT_MODEL.sis];
+    }
+    if (Array.isArray(value) && value.every((name) => typeof name === 'string')) {
+      return value;
+    }
+    this.logger.warn('Ignoring malformed metadata.collections; defaulting to SIS');
+    return [CERT_MODEL.sis];
+  }
+
   private get collectionsFilePath(): string {
     return path.join(this.runtimeRoot, '.collections.json');
   }
 
   private readPersistedCollections(): string[] {
     try {
-      const parsed: unknown = JSON.parse(fs.readFileSync(this.collectionsFilePath, 'utf8'));
-      if (Array.isArray(parsed) && parsed.every((name) => typeof name === 'string')) {
-        return parsed;
-      }
+      return this.validCollectionNames(
+        JSON.parse(fs.readFileSync(this.collectionsFilePath, 'utf8')),
+      );
     } catch (_) {
       // missing or unreadable: artifacts that predate the combined layout only hold SIS
     }

@@ -535,4 +535,35 @@ describe('ArtifactService: combined artifact and collections', () => {
       expect(fs.existsSync(path.join(tmpRoot, folder, 'environments', 'ODS.bru'))).toBe(true);
     }
   });
+
+  it('writes ODS.bru into every collection even when .collections.json cannot be written', async () => {
+    global.fetch = jest
+      .fn()
+      .mockResolvedValueOnce(metadataResponse({ collections: ['SIS', 'MTSS'] }))
+      .mockResolvedValueOnce(zipResponse());
+    jest.spyOn(asInternal(svc), 'extractArtifact').mockImplementation(() => undefined);
+    jest.spyOn(asInternal(svc), 'installRuntimeDependencies').mockImplementation(() => undefined);
+    fs.mkdirSync(path.join(tmpRoot, '.collections.json'));
+
+    await asInternal(svc).ensureRuntime();
+
+    expect(fs.existsSync(path.join(tmpRoot, 'MTSS', 'environments', 'ODS.bru'))).toBe(true);
+  });
+
+  it('treats malformed metadata.collections as absent and warns', async () => {
+    global.fetch = jest
+      .fn()
+      .mockResolvedValueOnce(metadataResponse({ collections: 'SIS' }))
+      .mockResolvedValueOnce(zipResponse());
+    const warn = jest.spyOn(asInternal(svc).logger, 'warn').mockImplementation(() => undefined);
+    jest.spyOn(asInternal(svc), 'extractArtifact').mockImplementation(() => undefined);
+    jest.spyOn(asInternal(svc), 'installRuntimeDependencies').mockImplementation(() => undefined);
+
+    await asInternal(svc).ensureRuntime();
+
+    expect(JSON.parse(fs.readFileSync(path.join(tmpRoot, '.collections.json'), 'utf8'))).toEqual([
+      'SIS',
+    ]);
+    expect(warn).toHaveBeenCalled();
+  });
 });
