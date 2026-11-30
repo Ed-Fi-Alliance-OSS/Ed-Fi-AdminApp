@@ -1,4 +1,5 @@
-import { Expose, Type } from 'class-transformer';
+import { Expose, Transform, Type } from 'class-transformer';
+import type { CertModel } from './certification-run.dto';
 import { makeSerializer } from '../utils/make-serializer';
 
 export type ScenarioNeed = { scenario: string; vars: string[] };
@@ -13,6 +14,9 @@ export class CertificationCatalogVersionDto {
 
   @Expose()
   dataStandardVersion: string;
+
+  @Expose()
+  certificationType: CertModel;
 
   @Expose()
   isActive: boolean;
@@ -33,6 +37,20 @@ export class CertificationScenarioDto {
 
   @Expose()
   displayOrder: number;
+
+  @Expose()
+  pathGroup: string | null;
+
+  @Expose()
+  pathChoice: number | null;
+
+  @Expose()
+  @Transform(({ value }) => value ?? [])
+  needs: ScenarioNeed[];
+
+  @Expose()
+  @Transform(({ value }) => value ?? [])
+  provides: string[];
 }
 
 /** Row of GET .../certification/scenarios: a domain with its enabled scenarios. */
@@ -90,6 +108,15 @@ export class CertificationStepDto {
 
   @Expose()
   displayOrder: number;
+
+  @Expose()
+  isOptional: boolean;
+
+  @Expose()
+  pathGroup: string | null;
+
+  @Expose()
+  pathChoice: number | null;
 
   @Expose()
   @Type(() => CertificationStepParameterDto)

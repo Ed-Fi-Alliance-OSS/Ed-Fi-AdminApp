@@ -32,6 +32,10 @@ const build = () => {
             displayName: 'Scenario',
             displayOrder: 1,
             isEnabled: true,
+            pathGroup: null,
+            pathChoice: null,
+            needs: null,
+            provides: ['studentUniqueId'],
           },
         ],
       },
@@ -76,6 +80,10 @@ describe('CertificationCatalogController', () => {
       name: 'Scenario',
       displayName: 'Scenario',
       displayOrder: 1,
+      pathGroup: null,
+      pathChoice: null,
+      needs: [],
+      provides: ['studentUniqueId'],
     });
   });
 
