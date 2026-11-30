@@ -41,10 +41,20 @@ function Format-EvidenceLine {
   $clean
 }
 
+# Each project that compiles a file prints the same TS error with a different relative path.
+function Get-EvidenceKey {
+  param([string]$Line)
+  if ($Line -match '([\w.-]+\.tsx?)[(:](\d+)[,:](\d+).*?(error TS\d+:.*)$') {
+    return "$($Matches[1]):$($Matches[2]):$($Matches[3]) $($Matches[4])"
+  }
+  $Line
+}
+
 function Select-Evidence {
   param([object[]]$Entries)
-  @($Entries | ForEach-Object { Format-EvidenceLine $_.Text } | Where-Object { $_ } |
-    Select-Object -Unique | Select-Object -First $script:MaxEvidenceLines)
+  $seen = [System.Collections.Generic.HashSet[string]]::new()
+  @($Entries | ForEach-Object { Format-EvidenceLine $_.Text } |
+    Where-Object { $_ -and $seen.Add((Get-EvidenceKey $_)) } | Select-Object -First $script:MaxEvidenceLines)
 }
 
 # Playwright prints "  N failed" followed by one indented "[project] › file › title" line per scenario.

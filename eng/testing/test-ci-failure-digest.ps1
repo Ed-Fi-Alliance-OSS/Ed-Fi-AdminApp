@@ -99,6 +99,15 @@ Assert-True (@($unknownDigest.Jobs) -contains 'Lint') 'unknown failure lost its 
 $tsDigest = Get-CiFailureDigest -Lines $cases[2].Lines
 Assert-True ($tsDigest.Evidence[0] -like 'fe: src/app/routes/paths.ts*') "buildkit prefix not stripped: $($tsDigest.Evidence[0])"
 
+$sameTsError = @(
+  New-LogLines 'Build & Test (utils)' @("utils: packages/utils/src/lib/enum-values.ts:6:14 - error TS2322: Type 'string' is not assignable to type 'number'.")
+  New-LogLines 'Build & Test (fe)' @("fe: ../utils/src/lib/enum-values.ts(6,14): error TS2322: Type 'string' is not assignable to type 'number'.")
+  New-LogLines 'Build & Test (be)' @("../utils/src/lib/enum-values.ts:6:14 - error TS2322: Type 'string' is not assignable to type 'number'.")
+)
+$dedupedDigest = Get-CiFailureDigest -Lines $sameTsError
+Assert-True ($dedupedDigest.Evidence.Count -eq 1) "same TS error from 3 projects kept $($dedupedDigest.Evidence.Count) lines"
+Assert-True ($dedupedDigest.Jobs.Count -eq 3) 'deduplication dropped the job names'
+
 # --- comment formatting ---
 $marker = '<!-- ci-failure-digest:on-pullrequest.yml -->'
 $hostile = [pscustomobject]@{ Category = 'Unknown'; Jobs = @('evil` job'); Evidence = @('~~~', 'after fence') }
