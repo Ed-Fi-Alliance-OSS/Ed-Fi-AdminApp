@@ -281,7 +281,11 @@ describe('RequestCertificationModal', () => {
       setup();
 
       const options = Array.from(select('Certification Model').options);
-      expect(options.map((o) => o.text)).toEqual(['Select Certification Model', 'SIS', 'MTSS / Interventions']);
+      expect(options.map((o) => o.text)).toEqual([
+        'Select Certification Model',
+        'SIS',
+        'MTSS / Interventions',
+      ]);
       expect(options.every((o) => !o.disabled)).toBe(true);
     });
 

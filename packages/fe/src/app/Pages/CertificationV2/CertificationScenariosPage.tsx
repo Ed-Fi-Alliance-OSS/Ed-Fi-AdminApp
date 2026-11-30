@@ -123,7 +123,9 @@ export const CertificationScenariosPage = () => {
 
   const isAuthenticated = isAuthValidFor(auth, run?.edfiTenantId, run?.odsId);
   const canRunSteps =
-    scenarioStatuses.canExecuteSteps && run !== undefined && isRunnableModel(run.certificationModel);
+    scenarioStatuses.canExecuteSteps &&
+    run !== undefined &&
+    isRunnableModel(run.certificationModel);
 
   const backButtons = (
     <ButtonGroup mt={4} colorScheme="primary">
