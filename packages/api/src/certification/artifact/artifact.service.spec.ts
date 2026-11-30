@@ -46,6 +46,8 @@ type ArtifactServiceInternal = {
   runtimeRoot: string;
   isRuntimeReady: boolean;
   handleDownloadError(message: string): void;
+  extractArtifact(zip: Buffer): void;
+  logger: { warn(message: string): void };
   downloadArtifact(): Promise<Buffer | null>;
   ensureRuntime(): Promise<void>;
   installRuntimeDependencies(): void;
@@ -174,9 +176,9 @@ describe('ArtifactService: downloadArtifact', () => {
   });
 
   it('throws when metadata fetch returns a non-OK status (error mode)', async () => {
-    global.fetch = jest.fn().mockResolvedValueOnce({ ok: false, status: 404 });
+    global.fetch = jest.fn().mockResolvedValueOnce({ ok: false, status: 500 });
 
-    await expect(asInternal(svc).downloadArtifact()).rejects.toThrow(/HTTP 404/);
+    await expect(asInternal(svc).downloadArtifact()).rejects.toThrow(/HTTP 500/);
   });
 
   it('throws when ZIP fetch returns a non-OK status (error mode)', async () => {
@@ -197,7 +199,7 @@ describe('ArtifactService: downloadArtifact', () => {
       .mockResolvedValueOnce({ ok: true, arrayBuffer: async () => new Uint8Array(fakeZip).buffer });
 
     await expect(asInternal(svc).downloadArtifact()).rejects.toThrow(
-      /checksum mismatch.*metadata/i
+      /checksum mismatch.*metadata/i,
     );
   });
 
@@ -267,9 +269,7 @@ describe('ArtifactService: ensureRuntimeReady ref-check', () => {
     fs.mkdirSync(path.join(runtimeRoot, 'node_modules'), { recursive: true });
     fs.writeFileSync(path.join(runtimeRoot, '.ref'), 'v1.0.0', 'utf8'); // stale ref
 
-    const ensureRuntime = jest
-      .spyOn(asInternal(svc), 'ensureRuntime')
-      .mockResolvedValue(undefined);
+    const ensureRuntime = jest.spyOn(asInternal(svc), 'ensureRuntime').mockResolvedValue(undefined);
 
     await svc.ensureRuntimeReady();
 
@@ -280,9 +280,7 @@ describe('ArtifactService: ensureRuntimeReady ref-check', () => {
     fs.mkdirSync(path.join(runtimeRoot, 'node_modules'), { recursive: true });
     // No .ref file
 
-    const ensureRuntime = jest
-      .spyOn(asInternal(svc), 'ensureRuntime')
-      .mockResolvedValue(undefined);
+    const ensureRuntime = jest.spyOn(asInternal(svc), 'ensureRuntime').mockResolvedValue(undefined);
 
     await svc.ensureRuntimeReady();
 
@@ -294,9 +292,7 @@ describe('ArtifactService: ensureRuntimeReady ref-check', () => {
     fs.writeFileSync(path.join(runtimeRoot, '.ref'), 'v2.1.0', 'utf8');
     // No node_modules
 
-    const ensureRuntime = jest
-      .spyOn(asInternal(svc), 'ensureRuntime')
-      .mockResolvedValue(undefined);
+    const ensureRuntime = jest.spyOn(asInternal(svc), 'ensureRuntime').mockResolvedValue(undefined);
 
     await svc.ensureRuntimeReady();
 
@@ -334,7 +330,7 @@ describe('ArtifactService: installRuntimeDependencies', () => {
   it('refuses to install without a lockfile (fails closed)', () => {
     const spawn = jest.spyOn(childProcess, 'spawnSync');
     expect(() => asInternal(service).installRuntimeDependencies()).toThrow(
-      'refusing to install unpinned dependencies'
+      'refusing to install unpinned dependencies',
     );
     expect(spawn).not.toHaveBeenCalled();
   });
@@ -346,7 +342,7 @@ describe('ArtifactService: installRuntimeDependencies', () => {
       .mockReturnValue({ status: 1, stdout: '', stderr: 'boom' } as never);
 
     expect(() => asInternal(service).installRuntimeDependencies()).toThrow(
-      'Bruno runtime dependencies could not be installed'
+      'Bruno runtime dependencies could not be installed',
     );
     expect(spawn).toHaveBeenCalledTimes(1);
     const args = JSON.stringify(spawn.mock.calls[0][1]);
@@ -390,7 +386,153 @@ describe('ArtifactService: installRuntimeDependencies', () => {
 
   it('points brunoCliPath at the CLI installed from the artifact lockfile', () => {
     expect(service.brunoCliPath).toBe(
-      path.join(tmpRoot, 'node_modules', '@usebruno', 'cli', 'bin', 'bru.js')
+      path.join(tmpRoot, 'node_modules', '@usebruno', 'cli', 'bin', 'bru.js'),
     );
+  });
+});
+
+// ---------------------------------------------------------------------------
+// Combined artifact and collections (AC-665)
+// ---------------------------------------------------------------------------
+
+describe('ArtifactService: combined artifact and collections', () => {
+  const fakeZip = makeZipBuffer();
+  const correctHash = sha256(fakeZip);
+  let svc: ArtifactService;
+  let tmpRoot: string;
+
+  const zipResponse = () => ({
+    ok: true,
+    arrayBuffer: async () => new Uint8Array(fakeZip).buffer,
+  });
+  const metadataResponse = (extra: object = {}) => ({
+    ok: true,
+    json: async () => ({ zipFileName: 'certification-v2.2.0.zip', sha256: correctHash, ...extra }),
+  });
+  const fetchedUrls = () => (global.fetch as jest.Mock).mock.calls.map(([url]) => String(url));
+
+  beforeEach(() => {
+    Object.assign(process.env, {
+      ...VALID_ENV,
+      CERT_BRUNO_SRC_REF: 'v2.2.0',
+      CERT_BRUNO_SRC_CHECKSUM: correctHash,
+    });
+    svc = new ArtifactService();
+    tmpRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'artifact-collections-'));
+    asInternal(svc).runtimeRoot = tmpRoot;
+  });
+
+  afterEach(() => {
+    fs.rmSync(tmpRoot, { recursive: true, force: true });
+  });
+
+  it('requests certification-<ref>.metadata.json first', async () => {
+    global.fetch = jest
+      .fn()
+      .mockResolvedValueOnce(metadataResponse())
+      .mockResolvedValueOnce(zipResponse());
+
+    await asInternal(svc).downloadArtifact();
+
+    expect(fetchedUrls()[0]).toMatch(/\/v2\.2\.0\/certification-v2\.2\.0\.metadata\.json$/);
+  });
+
+  it('falls back to sis-<ref> on 404', async () => {
+    asInternal(svc).targetDownloadRef = 'v2.1.0';
+    global.fetch = jest
+      .fn()
+      .mockResolvedValueOnce({ ok: false, status: 404 })
+      .mockResolvedValueOnce({
+        ok: true,
+        json: async () => ({ zipFileName: 'sis-v2.1.0.zip', sha256: correctHash }),
+      })
+      .mockResolvedValueOnce(zipResponse());
+
+    const result = await asInternal(svc).downloadArtifact();
+
+    expect(result).toBeInstanceOf(Buffer);
+    const urls = fetchedUrls();
+    expect(urls[1]).toMatch(/\/sis-v2\.1\.0\.metadata\.json$/);
+    expect(urls[2]).toMatch(/\/v2\.1\.0\/sis-v2\.1\.0\.zip$/);
+  });
+
+  it('does not fall back on 500', async () => {
+    global.fetch = jest.fn().mockResolvedValueOnce({ ok: false, status: 500 });
+
+    await expect(asInternal(svc).downloadArtifact()).rejects.toThrow(/HTTP 500/);
+    expect(global.fetch).toHaveBeenCalledTimes(1);
+  });
+
+  it('reports both URLs when the fallback also fails', async () => {
+    global.fetch = jest
+      .fn()
+      .mockResolvedValueOnce({ ok: false, status: 404 })
+      .mockResolvedValueOnce({ ok: false, status: 404 });
+
+    await expect(asInternal(svc).downloadArtifact()).rejects.toThrow(
+      /certification-v2\.2\.0\.metadata\.json[\s\S]*sis-v2\.2\.0\.metadata\.json/,
+    );
+  });
+
+  it('persists metadata.collections', async () => {
+    global.fetch = jest
+      .fn()
+      .mockResolvedValueOnce(metadataResponse({ collections: ['SIS', 'MTSS'] }))
+      .mockResolvedValueOnce(zipResponse());
+    jest.spyOn(asInternal(svc), 'extractArtifact').mockImplementation(() => undefined);
+    jest.spyOn(asInternal(svc), 'installRuntimeDependencies').mockImplementation(() => undefined);
+
+    await asInternal(svc).ensureRuntime();
+
+    expect(JSON.parse(fs.readFileSync(path.join(tmpRoot, '.collections.json'), 'utf8'))).toEqual([
+      'SIS',
+      'MTSS',
+    ]);
+  });
+
+  it('collections defaults to SIS when metadata has none', async () => {
+    global.fetch = jest
+      .fn()
+      .mockResolvedValueOnce(metadataResponse())
+      .mockResolvedValueOnce(zipResponse());
+    jest.spyOn(asInternal(svc), 'extractArtifact').mockImplementation(() => undefined);
+    jest.spyOn(asInternal(svc), 'installRuntimeDependencies').mockImplementation(() => undefined);
+
+    await asInternal(svc).ensureRuntime();
+
+    expect(svc.collections).toEqual([
+      { certificationType: 'SIS', root: path.join(tmpRoot, 'SIS') },
+    ]);
+  });
+
+  it('collections defaults to SIS when the persisted file is missing', () => {
+    expect(svc.collections).toEqual([
+      { certificationType: 'SIS', root: path.join(tmpRoot, 'SIS') },
+    ]);
+  });
+
+  it('skips an unknown collection with a warning', () => {
+    fs.writeFileSync(path.join(tmpRoot, '.collections.json'), '["SIS","Assessment"]');
+    const warn = jest.spyOn(asInternal(svc).logger, 'warn').mockImplementation(() => undefined);
+
+    expect(svc.collections).toEqual([
+      { certificationType: 'SIS', root: path.join(tmpRoot, 'SIS') },
+    ]);
+    expect(warn).toHaveBeenCalled();
+  });
+
+  it('writes ODS.bru into every collection', async () => {
+    global.fetch = jest
+      .fn()
+      .mockResolvedValueOnce(metadataResponse({ collections: ['SIS', 'MTSS'] }))
+      .mockResolvedValueOnce(zipResponse());
+    jest.spyOn(asInternal(svc), 'extractArtifact').mockImplementation(() => undefined);
+    jest.spyOn(asInternal(svc), 'installRuntimeDependencies').mockImplementation(() => undefined);
+
+    await asInternal(svc).ensureRuntime();
+
+    for (const folder of ['SIS', 'MTSS']) {
+      expect(fs.existsSync(path.join(tmpRoot, folder, 'environments', 'ODS.bru'))).toBe(true);
+    }
   });
 });
