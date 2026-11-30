@@ -161,7 +161,6 @@ describe('RequestCertificationModal', () => {
       expect(select('Environment').value).toBe('1');
       expect(select('Tenant').value).toBe('10');
       expect(select('Data Store').value).toBe('5');
-      expect(select('Certification Model').value).toBe('SIS');
       expect(select('Environment').disabled).toBe(true);
       expect(authForm().dataset).toMatchObject({
         team: '2',
@@ -247,6 +246,7 @@ describe('RequestCertificationModal', () => {
 
     it('enables Start Run once they are validated for the chosen data store', () => {
       setup({ auth: validAuth(10, 5) });
+      choose('Certification Model', 'SIS');
 
       expect(startButton().disabled).toBe(false);
     });
@@ -254,6 +254,7 @@ describe('RequestCertificationModal', () => {
     it('disables Start Run again when the data store changes after validating', () => {
       setup({ lists: { ...single, odss: byId(ods(5), ods(6)) }, auth: validAuth(10, 5) });
       choose('Data Store', 5);
+      choose('Certification Model', 'SIS');
       expect(startButton().disabled).toBe(false);
 
       choose('Data Store', 6);
@@ -272,14 +273,23 @@ describe('RequestCertificationModal', () => {
 
   describe('Certification Model', () => {
     const open = { SIS: { certificationModel: 'SIS', runId: 7, status: 'DRAFT', isOpen: true } };
+    const mtssOpen = {
+      MTSS: { certificationModel: 'MTSS', runId: 8, status: 'DRAFT', isOpen: true },
+    };
 
-    it('lists only SIS', () => {
+    it('lists SIS and MTSS, both enabled', () => {
       setup();
 
-      expect(Array.from(select('Certification Model').options).map((o) => o.text)).toEqual([
-        'Select Certification Model',
-        'SIS',
-      ]);
+      const options = Array.from(select('Certification Model').options);
+      expect(options.map((o) => o.text)).toEqual(['Select Certification Model', 'SIS', 'MTSS']);
+      expect(options.every((o) => !o.disabled)).toBe(true);
+    });
+
+    it('chooses SIS for me when MTSS already has an open run', () => {
+      setup({ auth: validAuth(10, 5), latestByModel: mtssOpen });
+
+      expect(select('Certification Model').value).toBe('SIS');
+      expect(startButton().disabled).toBe(false);
     });
 
     it("reads the chosen data store's runs", () => {
@@ -293,7 +303,7 @@ describe('RequestCertificationModal', () => {
     });
 
     it('disables a model whose run on the data store is open, and says why', () => {
-      setup({ auth: validAuth(10, 5), latestByModel: open });
+      setup({ auth: validAuth(10, 5), latestByModel: { ...open, ...mtssOpen } });
 
       const sis = select('Certification Model').options[1];
       expect(sis.disabled).toBe(true);
@@ -315,6 +325,7 @@ describe('RequestCertificationModal', () => {
         auth: validAuth(10, 5),
         latestByModel: { SIS: { certificationModel: 'SIS', runId: 7, status, isOpen: false } },
       });
+      choose('Certification Model', 'SIS');
 
       expect(select('Certification Model').options[1].disabled).toBe(false);
       expect(screen.queryByText(/already open/)).toBeNull();
@@ -326,6 +337,7 @@ describe('RequestCertificationModal', () => {
     it('starts a run for the data store and model, then opens its Scenarios page', () => {
       mutate.mockImplementation((_variables, options) => options.onSuccess({ runId: 7 }));
       setup({ auth: validAuth(10, 5) });
+      choose('Certification Model', 'SIS');
 
       fireEvent.click(startButton());
 

@@ -29,8 +29,20 @@ const settled = (data: unknown): QueryState => ({ data, isPending: false });
 const loading: QueryState = { data: undefined, isPending: true };
 
 const versions = [
-  { catalogVersionId: 1, artifactVersion: 'v2.1.0', dataStandardVersion: 'v4', isActive: true },
-  { catalogVersionId: 2, artifactVersion: 'v2.1.0', dataStandardVersion: 'v5', isActive: true },
+  {
+    catalogVersionId: 1,
+    artifactVersion: 'v2.1.0',
+    dataStandardVersion: 'v4',
+    isActive: true,
+    certificationType: 'SIS',
+  },
+  {
+    catalogVersionId: 2,
+    artifactVersion: 'v2.1.0',
+    dataStandardVersion: 'v5',
+    isActive: true,
+    certificationType: 'SIS',
+  },
 ];
 const domain = (domainId: number, displayOrder: number) => ({
   domainId,
@@ -126,7 +138,9 @@ describe('useCertificationCatalog', () => {
     const { result } = renderHook(() => useCertificationCatalog(catalogArgs));
 
     expect(optionsFor('catalog-versions')?.enabled).toBe(false);
-    expect(result.current.unsupportedMessage).toMatch(/couldn't read this environment's data standard version/);
+    expect(result.current.unsupportedMessage).toMatch(
+      /couldn't read this environment's data standard version/,
+    );
     expect(result.current.isPending).toBe(false);
   });
 
@@ -245,7 +259,9 @@ describe('useCertificationSteps', () => {
       ]),
     });
 
-    const { result } = renderHook(() => useCertificationSteps({ teamId: 2, edfiTenantId: 10, scenarioId: 52 }));
+    const { result } = renderHook(() =>
+      useCertificationSteps({ teamId: 2, edfiTenantId: 10, scenarioId: 52 }),
+    );
     optionsFor('steps')?.queryFn?.();
 
     expect(result.current.steps.map((s) => s.stepId)).toEqual([1, 2]);
@@ -260,7 +276,9 @@ describe('useCertificationSteps', () => {
   it('is not pending and does not query without a scenario', () => {
     mockQueries({ env: loading });
 
-    const { result } = renderHook(() => useCertificationSteps({ teamId: 2, edfiTenantId: 10, scenarioId: undefined }));
+    const { result } = renderHook(() =>
+      useCertificationSteps({ teamId: 2, edfiTenantId: 10, scenarioId: undefined }),
+    );
 
     expect(optionsFor('steps')?.enabled).toBe(false);
     expect(result.current).toEqual({ steps: [], isPending: false });

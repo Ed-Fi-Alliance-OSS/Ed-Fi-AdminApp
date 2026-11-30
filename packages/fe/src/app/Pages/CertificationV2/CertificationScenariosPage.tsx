@@ -1,6 +1,7 @@
 import {
   Alert,
   AlertIcon,
+  Badge,
   Box,
   Button,
   ButtonGroup,
@@ -31,13 +32,37 @@ import { CertificationRunReviewerComments } from './CertificationRunReviewerComm
 import { CertificationStatusIndicator } from './CertificationStatusIndicator';
 import { isAuthValidFor, useCertificationAuth } from './CertificationAuthContext';
 import { useCertificationSelection } from './useCertificationSelection';
-import { displayNameOf, formatArtifactVersion } from './certificationCatalog';
+import {
+  CERTIFICATION_TYPE_LABEL,
+  displayNameOf,
+  formatArtifactVersion,
+  pathLabelOf,
+} from './certificationCatalog';
 import { useCertificationCatalog } from './useCertificationCatalog';
 import { toRunId, useCertificationRun } from './useCertificationRun';
 import { useCertificationScenarioStatuses } from './useCertificationScenarioStatuses';
 import { SCENARIO_STATUS_DISPLAY, toScenarioDisplayStatus } from './certificationStepResults';
 
 const TITLE = 'Scenarios';
+
+type ScenarioOrder = { displayOrder: number; pathGroup: string | null; pathChoice: number | null };
+
+/** Keeps displayOrder, but pulls the members of a path group next to its first member, by choice. */
+const withPathGroupsTogether = <T extends ScenarioOrder>(scenarios: T[]): T[] => {
+  const ordered: T[] = [];
+  const placed = new Set<T>();
+  for (const scenario of scenarios) {
+    if (placed.has(scenario)) continue;
+    const group = !scenario.pathGroup
+      ? [scenario]
+      : scenarios
+          .filter((other) => other.pathGroup === scenario.pathGroup)
+          .sort((a, b) => (a.pathChoice ?? 0) - (b.pathChoice ?? 0));
+    group.forEach((member) => placed.add(member));
+    ordered.push(...group);
+  }
+  return ordered;
+};
 
 const RunFact = ({ label, children }: { label: string; children: ReactNode }) => (
   <Box>
@@ -67,6 +92,7 @@ export const CertificationScenariosPage = () => {
     sbEnvironmentId: run?.sbEnvironmentId,
     edfiTenantId: run?.edfiTenantId,
     runDataStandardVersion: run?.dataStandardVersion,
+    runCertificationModel: run?.certificationModel,
   });
   const hasCatalog = catalog.catalogVersion !== undefined;
 
@@ -74,7 +100,9 @@ export const CertificationScenariosPage = () => {
     () =>
       catalog.domains
         .filter((domain) => selectedDomainId === '' || String(domain.domainId) === selectedDomainId)
-        .flatMap((domain) => domain.scenarios.map((scenario) => ({ domain, scenario }))),
+        .flatMap((domain) =>
+          withPathGroupsTogether(domain.scenarios).map((scenario) => ({ domain, scenario })),
+        ),
     [catalog.domains, selectedDomainId],
   );
 
@@ -163,7 +191,9 @@ export const CertificationScenariosPage = () => {
           <RunFact label={getOdsTerminology(catalog.sbEnvironment?.version).singular}>
             {run.dataStoreName}
           </RunFact>
-          <RunFact label="Certification Model">{run.certificationModel}</RunFact>
+          <RunFact label="Certification Model">
+            {CERTIFICATION_TYPE_LABEL[run.certificationModel]}
+          </RunFact>
         </SimpleGrid>
 
         <CertificationRunReviewBar
@@ -278,7 +308,14 @@ export const CertificationScenariosPage = () => {
                 return (
                   <Tr key={scenario.scenarioId}>
                     <Td>{displayNameOf(domain)}</Td>
-                    <Td>{displayNameOf(scenario)}</Td>
+                    <Td>
+                      {displayNameOf(scenario)}
+                      {pathLabelOf(scenario) && (
+                        <Badge ml={2} colorScheme="primary">
+                          {pathLabelOf(scenario)}
+                        </Badge>
+                      )}
+                    </Td>
                     <Td>
                       {scenarioStatuses.isUnknown ? (
                         <Text color="gray.600" aria-label="Status not available">

@@ -1,4 +1,6 @@
 import {
+  CERT_MODEL,
+  CertModel,
   CertificationCatalogVersionDto,
   CertificationStepDto,
   CertificationStepParameterDto,
@@ -13,12 +15,26 @@ export const toDataStandardMajor = (odsDsVersion: string | undefined) => {
   return major === undefined ? undefined : `v${Number(major)}`;
 };
 
+export const CERTIFICATION_TYPE_LABEL: Record<CertModel, string> = {
+  SIS: 'SIS',
+  MTSS: 'MTSS / Interventions',
+  ASSESSMENTS: 'Assessments',
+};
+
+/** Only SIS scenarios can be executed for now; the other catalogs are read-only. */
+export const isRunnableModel = (model: CertModel) => model === CERT_MODEL.sis;
+
+export const pathLabelOf = (scenario: { pathChoice: number | null }) =>
+  scenario.pathChoice ? `PATH ${scenario.pathChoice}` : undefined;
+
 /**
- * The active catalog version for the data standard. The catalog sync deactivates the
- * previous version for a data standard when it loads a new one, so at most one matches.
+ * The active catalog version of the certification type for the data standard. The catalog sync
+ * deactivates the previous version for a type and data standard when it loads a new one, so at
+ * most one matches.
  */
 export const selectCatalogVersion = (
   versions: CertificationCatalogVersionDto[],
+  certificationType: CertModel,
   dataStandardVersion: string | undefined,
 ) =>
   dataStandardVersion === undefined
@@ -26,6 +42,7 @@ export const selectCatalogVersion = (
     : versions.find(
         (version) =>
           version.isActive &&
+          version.certificationType === certificationType &&
           version.dataStandardVersion.toLowerCase() === dataStandardVersion.toLowerCase(),
       );
 

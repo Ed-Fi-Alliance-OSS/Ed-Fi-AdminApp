@@ -1,6 +1,7 @@
 import {
   Alert,
   AlertIcon,
+  Badge,
   Box,
   Button,
   ButtonGroup,
@@ -24,6 +25,7 @@ import { useQueryClient } from '@tanstack/react-query';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate, useParams } from 'react-router';
 import {
+  CERT_MODEL,
   CertificationStepDto,
   CertificationStepRunDto,
   CertificationStepRunsDto,
@@ -42,6 +44,7 @@ import { CertificationStatusIndicator } from './CertificationStatusIndicator';
 import { useCertificationSelection } from './useCertificationSelection';
 import {
   displayNameOf,
+  isRunnableModel,
   isUserInputParameter,
   parameterFieldOf,
   stepNameOf,
@@ -82,7 +85,10 @@ export const CertificationPageExecution = () => {
     sbEnvironmentId: certificationRun?.sbEnvironmentId,
     edfiTenantId,
     runDataStandardVersion: certificationRun?.dataStandardVersion,
+    runCertificationModel: certificationRun?.certificationModel,
   });
+  const runModel = certificationRun?.certificationModel ?? CERT_MODEL.sis;
+  const isModelRunnable = isRunnableModel(runModel);
   const selected = useMemo(() => {
     for (const domain of catalog.domains) {
       const scenario = domain.scenarios.find((item) => item.scenarioId === scenarioId);
@@ -341,7 +347,14 @@ export const CertificationPageExecution = () => {
                 const display = STEP_STATUS_DISPLAY[status];
                 return (
                   <Tr key={row.stepId}>
-                    <Td>{stepNameOf(row)}</Td>
+                    <Td>
+                      {stepNameOf(row)}
+                      {row.isOptional && (
+                        <Badge ml={2} colorScheme="gray">
+                          Optional
+                        </Badge>
+                      )}
+                    </Td>
                     <Td>
                       <CertificationStatusIndicator
                         display={display}
@@ -460,6 +473,7 @@ export const CertificationPageExecution = () => {
                     colorScheme="primary"
                     type="button"
                     isDisabled={
+                      !isModelRunnable ||
                       !isAuthenticated ||
                       !canExecuteStep ||
                       !scenarioStatuses.canExecuteSteps ||
@@ -475,6 +489,11 @@ export const CertificationPageExecution = () => {
                     </Text>
                   )}
                 </HStack>
+                {!isModelRunnable && (
+                  <Text mt={2} fontSize="sm" color="gray.600">
+                    {`Running ${runModel} scenarios isn't available yet.`}
+                  </Text>
+                )}
                 {stepsBlocked && (
                   <Text mt={2} fontSize="sm" color="gray.600">
                     Steps can't be executed once the run was sent to review.

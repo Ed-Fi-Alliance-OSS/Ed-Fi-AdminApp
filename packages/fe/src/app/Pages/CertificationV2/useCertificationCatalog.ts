@@ -1,4 +1,6 @@
 import {
+  CERT_MODEL,
+  CertModel,
   CertificationDomainDto,
   CertificationCatalogVersionDto,
   CertificationStepDto,
@@ -63,6 +65,7 @@ type UseCertificationCatalogArgs = {
    * catalog, so it wins over the environment's current version, which can change while a run is open.
    */
   runDataStandardVersion?: string | null;
+  runCertificationModel?: CertModel;
 };
 
 /**
@@ -76,6 +79,7 @@ export const useCertificationCatalog = ({
   sbEnvironmentId,
   edfiTenantId,
   runDataStandardVersion,
+  runCertificationModel = CERT_MODEL.sis,
 }: UseCertificationCatalogArgs) => {
   const hasTarget = sbEnvironmentId !== undefined && edfiTenantId !== undefined;
   const sbEnvironmentQuery = useQuery(
@@ -102,9 +106,13 @@ export const useCertificationCatalog = ({
   const catalogVersion = useMemo(
     () =>
       isSupported
-        ? selectCatalogVersion(catalogVersionsQuery.data ?? [], dataStandardVersion)
+        ? selectCatalogVersion(
+            catalogVersionsQuery.data ?? [],
+            runCertificationModel,
+            dataStandardVersion,
+          )
         : undefined,
-    [isSupported, catalogVersionsQuery.data, dataStandardVersion],
+    [isSupported, catalogVersionsQuery.data, runCertificationModel, dataStandardVersion],
   );
   const catalogVersionId = catalogVersion?.catalogVersionId;
 

@@ -915,4 +915,66 @@ describe('CertificationPageExecution', () => {
       expect(screen.queryByText(/alternateDayName/)).toBeNull();
     });
   });
+
+  describe('an MTSS run', () => {
+    const renderMtss = () => {
+      mockRun({ certificationModel: 'MTSS' });
+      (useCertificationSelection as jest.Mock).mockReturnValue({ scenarioId: 52 });
+      (useCertificationAuth as jest.Mock).mockReturnValue({
+        auth: validAuth,
+        setAuth: jest.fn(),
+        clearAuth: jest.fn(),
+      });
+      render(<CertificationPageExecution />);
+      fireEvent.click(screen.getAllByRole('button', { name: 'Open' })[1]);
+    };
+
+    it('reads the catalog of its model', () => {
+      renderMtss();
+
+      expect(useCertificationCatalog).toHaveBeenCalledWith(
+        expect.objectContaining({ runCertificationModel: 'MTSS' }),
+      );
+    });
+
+    it("disables Execute step and says running MTSS scenarios isn't available yet", () => {
+      renderMtss();
+
+      expect(executeButton().disabled).toBe(true);
+      expect(screen.getByText("Running MTSS scenarios isn't available yet.")).toBeTruthy();
+    });
+
+    it('does not show that text for an SIS run', () => {
+      mockRun({ certificationModel: 'SIS' });
+      (useCertificationSelection as jest.Mock).mockReturnValue({ scenarioId: 52 });
+      (useCertificationAuth as jest.Mock).mockReturnValue({
+        auth: validAuth,
+        setAuth: jest.fn(),
+        clearAuth: jest.fn(),
+      });
+      render(<CertificationPageExecution />);
+      fireEvent.click(screen.getAllByRole('button', { name: 'Open' })[1]);
+
+      expect(executeButton().disabled).toBe(false);
+      expect(screen.queryByText(/isn't available yet/)).toBeNull();
+    });
+  });
+
+  it('marks an optional step', () => {
+    (useCertificationSteps as jest.Mock).mockReturnValue({
+      steps: [
+        { ...steps[0], isOptional: true },
+        { ...steps[1], isOptional: false },
+      ],
+      isPending: false,
+    });
+    renderAuthenticated();
+
+    expect(screen.getAllByText('Optional')).toHaveLength(1);
+    expect(
+      within(screen.getByText('01 - 1st Calendar is valid').closest('tr') as HTMLElement).getByText(
+        'Optional',
+      ),
+    ).toBeTruthy();
+  });
 });
