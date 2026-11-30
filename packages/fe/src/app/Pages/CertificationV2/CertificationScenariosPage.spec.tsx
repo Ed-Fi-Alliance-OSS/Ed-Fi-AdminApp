@@ -637,11 +637,13 @@ describe('CertificationScenariosPage', () => {
         intervention([
           scenario(1, 'Assign a Student to an Intervention', 1),
           scenario(2, 'Associate Staff with Intervention Delivery - [PATH 2]', 2, {
+            displayName: '[PATH 2] Associate Staff with Intervention Delivery',
             pathGroup: 'staff-delivery',
             pathChoice: 2,
           }),
           scenario(3, 'Assigned Versus Delivered Dosage', 3),
           scenario(4, 'Associate Staff with Intervention Delivery - [PATH 1]', 4, {
+            displayName: '[PATH 1] Associate Staff with Intervention Delivery',
             pathGroup: 'staff-delivery',
             pathChoice: 1,
           }),
@@ -651,12 +653,14 @@ describe('CertificationScenariosPage', () => {
 
       expect(scenarioNames()).toEqual([
         'Assign a Student to an Intervention',
-        'Associate Staff with Intervention Delivery - [PATH 1]PATH 1',
-        'Associate Staff with Intervention Delivery - [PATH 2]PATH 2',
+        'Associate Staff with Intervention DeliveryPATH 1',
+        'Associate Staff with Intervention DeliveryPATH 2',
         'Assigned Versus Delivered Dosage',
       ]);
-      expect(within(rowFor('PATH 1] ?PATH 1')).getByText('PATH 1')).toBeTruthy();
-      expect(within(rowFor('PATH 2] ?PATH 2')).getByText('PATH 2')).toBeTruthy();
+      const rows = screen.getAllByRole('row').slice(1);
+      expect(within(rows[1]).getByText('PATH 1')).toBeTruthy();
+      expect(within(rows[2]).getByText('PATH 2')).toBeTruthy();
+      expect(screen.queryByText(/\[PATH/)).toBeNull();
     });
 
     it('shows no PATH label on a scenario outside a path group', () => {

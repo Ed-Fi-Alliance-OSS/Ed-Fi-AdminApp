@@ -37,6 +37,7 @@ import {
   displayNameOf,
   formatArtifactVersion,
   pathLabelOf,
+  scenarioNameWithoutPath,
 } from './certificationCatalog';
 import { useCertificationCatalog } from './useCertificationCatalog';
 import { toRunId, useCertificationRun } from './useCertificationRun';
@@ -305,14 +306,15 @@ export const CertificationScenariosPage = () => {
                       scenarioStatuses.statusByScenarioId[scenario.scenarioId],
                     )
                   ];
+                const pathLabel = pathLabelOf(scenario);
                 return (
                   <Tr key={scenario.scenarioId}>
                     <Td>{displayNameOf(domain)}</Td>
                     <Td>
-                      {displayNameOf(scenario)}
-                      {pathLabelOf(scenario) && (
+                      {scenarioNameWithoutPath(scenario)}
+                      {pathLabel && (
                         <Badge ml={2} colorScheme="primary">
-                          {pathLabelOf(scenario)}
+                          {pathLabel}
                         </Badge>
                       )}
                     </Td>
