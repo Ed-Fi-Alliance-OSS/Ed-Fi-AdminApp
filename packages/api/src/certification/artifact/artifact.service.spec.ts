@@ -392,7 +392,7 @@ describe('ArtifactService: installRuntimeDependencies', () => {
 });
 
 // ---------------------------------------------------------------------------
-// Combined artifact and collections (AC-665)
+// Combined artifact and collections
 // ---------------------------------------------------------------------------
 
 describe('ArtifactService: combined artifact and collections', () => {

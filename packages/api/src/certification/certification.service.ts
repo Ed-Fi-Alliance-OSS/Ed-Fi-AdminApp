@@ -13,6 +13,7 @@ import {
   canTransitionRun,
   certRunAlreadyOpenMessage,
   certRunEventFor,
+  certRunModelNotRunnableMessage,
   isSupportedSisVersion,
   sendToReviewStatus,
 } from '@edanalytics/models';
@@ -66,7 +67,7 @@ export const CERT_RUN_MESSAGES = {
   unsupportedModel: "This Certification Model isn't available yet.",
   unsupportedDataStandard: (odsDsVersion: string | undefined) =>
     `Certification scenarios aren't available yet for Ed-Fi Data Standard ${odsDsVersion ?? '(unknown)'}.`,
-  modelNotRunnable: (model: CertModel) => `Running ${model} scenarios isn't available yet.`,
+  modelNotRunnable: certRunModelNotRunnableMessage,
   alreadyOpen: certRunAlreadyOpenMessage,
 };
 
@@ -236,7 +237,7 @@ export class CertificationService {
       throw new ConflictException(CERT_RUN_MESSAGES.runLocked);
     }
 
-    const step = await this.findRunnableStep(params.stepId, certificationRun);
+    const step = await this.findRunnableStep(params.stepId, certificationRun, sisVersion);
     // The step file is what runs, so it decides which inputs are expected (not the synced catalog rows).
     const inputNames = await readStepInputNames(this.artifactService.sisRoot, stepSegments(step));
     const inputErrors = validateStepInputs(inputNames, params.inputs);
@@ -263,13 +264,13 @@ export class CertificationService {
     }
   }
 
-  /** The catalog is the allowlist: only enabled steps of the active catalog for this version and artifact run. */
+  /** The catalog is the allowlist: only enabled steps of the run's own catalog version, active for this version and artifact, run. */
   private async findRunnableStep(
     stepId: number,
     certificationRun: CertificationRun,
+    sisVersion: string,
   ): Promise<StepCatalog> {
     if (certificationRun.catalogVersionId === null) throw new NotFoundException();
-    const sisVersion = certificationRun.catalogVersion?.dataStandardVersion ?? '';
     const step = await this.stepRepository.findOne({
       where: { stepId },
       relations: { scenario: { domain: { catalogVersion: true } } },

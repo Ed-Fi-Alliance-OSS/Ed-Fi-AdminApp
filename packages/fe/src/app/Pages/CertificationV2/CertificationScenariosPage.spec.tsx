@@ -580,6 +580,18 @@ describe('CertificationScenariosPage', () => {
       expect(openButtons().every((button) => !button.disabled)).toBe(true);
     });
 
+    it('needs no credentials for an MTSS run: no form, and Open Scenario is enabled', () => {
+      (useCertificationRun as jest.Mock).mockReturnValue({
+        run: { ...draftRun, certificationModel: 'MTSS' },
+        isPending: false,
+      });
+      render(<CertificationScenariosPage />);
+
+      expect(screen.queryByTestId('auth-form')).toBeNull();
+      expect(openButtons().length).toBeGreaterThan(0);
+      expect(openButtons().every((button) => !button.disabled)).toBe(true);
+    });
+
     // The button only opens the steps page, where the vendor can still read the results;
     // running a step is what a run in review blocks, and that page's Execute step handles it.
     it.each([

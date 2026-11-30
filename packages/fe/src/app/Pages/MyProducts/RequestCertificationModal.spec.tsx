@@ -281,7 +281,7 @@ describe('RequestCertificationModal', () => {
       setup();
 
       const options = Array.from(select('Certification Model').options);
-      expect(options.map((o) => o.text)).toEqual(['Select Certification Model', 'SIS', 'MTSS']);
+      expect(options.map((o) => o.text)).toEqual(['Select Certification Model', 'SIS', 'MTSS / Interventions']);
       expect(options.every((o) => !o.disabled)).toBe(true);
     });
 
@@ -308,6 +308,10 @@ describe('RequestCertificationModal', () => {
       const sis = select('Certification Model').options[1];
       expect(sis.disabled).toBe(true);
       expect(sis.text).toBe('SIS (a run is already open)');
+      expect(select('Certification Model').options[2].text).toBe(
+        'MTSS / Interventions (a run is already open)',
+      );
+      expect(select('Certification Model').options[2].value).toBe('MTSS');
       expect(select('Certification Model').value).toBe('');
       expect(screen.getByText('A SIS run is already open for this data store.')).toBeTruthy();
       expect(startButton().disabled).toBe(true);

@@ -28,6 +28,7 @@ import { useNavigate } from 'react-router';
 import { edfiTenantQueries, odsQueries, sbEnvironmentQueries } from '../../api';
 import { getOdsTerminology } from '../../helpers';
 import { certificationRunPath } from '../../routes/paths';
+import { CERTIFICATION_TYPE_LABEL } from '../CertificationV2/certificationCatalog';
 import { CertificationAuthenticateForm } from '../CertificationV2/CertificationAuthenticateForm';
 import { isAuthValidFor, useCertificationAuth } from '../CertificationV2/CertificationAuthContext';
 import {
@@ -252,7 +253,9 @@ export const RequestCertificationModal = ({
               >
                 {SUPPORTED_CERT_MODELS.map((model) => (
                   <option key={model} value={model} disabled={isModelOpen(model)}>
-                    {isModelOpen(model) ? `${model} (a run is already open)` : model}
+                    {isModelOpen(model)
+                      ? `${CERTIFICATION_TYPE_LABEL[model]} (a run is already open)`
+                      : CERTIFICATION_TYPE_LABEL[model]}
                   </option>
                 ))}
               </Select>

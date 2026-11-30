@@ -93,6 +93,9 @@ export class CertificationRunSummaryDto {
 export const certRunAlreadyOpenMessage = (certificationModel: CertModel): string =>
   `A ${certificationModel} run is already open for this data store.`;
 
+export const certRunModelNotRunnableMessage = (certificationModel: CertModel): string =>
+  `Running ${certificationModel} scenarios isn't available yet.`;
+
 /** The Certification Models a vendor can start a run for. Others appear when their stories are done. */
 export const SUPPORTED_CERT_MODELS: readonly CertModel[] = [CERT_MODEL.sis, CERT_MODEL.mtss];
 

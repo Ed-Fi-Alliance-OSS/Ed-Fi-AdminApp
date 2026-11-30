@@ -36,6 +36,7 @@ import {
   CERTIFICATION_TYPE_LABEL,
   displayNameOf,
   formatArtifactVersion,
+  isRunnableModel,
   pathLabelOf,
   scenarioNameWithoutPath,
 } from './certificationCatalog';
@@ -121,6 +122,8 @@ export const CertificationScenariosPage = () => {
   });
 
   const isAuthenticated = isAuthValidFor(auth, run?.edfiTenantId, run?.odsId);
+  const canRunSteps =
+    scenarioStatuses.canExecuteSteps && run !== undefined && isRunnableModel(run.certificationModel);
 
   const backButtons = (
     <ButtonGroup mt={4} colorScheme="primary">
@@ -214,7 +217,7 @@ export const CertificationScenariosPage = () => {
           {/* Credentials are only for running steps. While the run is in review no step can run,
               so there is nothing to validate and the form is hidden. The form is also how a
               vendor continues after the token expires or the page reloads. */}
-          {scenarioStatuses.canExecuteSteps && (
+          {canRunSteps && (
             <CertificationAuthenticateForm
               teamId={teamId}
               edfiTenantId={run.edfiTenantId}
@@ -335,7 +338,7 @@ export const CertificationScenariosPage = () => {
                         // Opening is allowed in every run status, so a vendor can still read a
                         // run's results while it's in review. Credentials are only needed when
                         // steps can run; the steps page blocks running.
-                        isDisabled={scenarioStatuses.canExecuteSteps && !isAuthenticated}
+                        isDisabled={canRunSteps && !isAuthenticated}
                         onClick={() =>
                           navigate({
                             pathname: certificationRunExecutionPath(teamId, runId),

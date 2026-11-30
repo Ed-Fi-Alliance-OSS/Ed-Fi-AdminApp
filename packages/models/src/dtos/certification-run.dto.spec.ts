@@ -9,6 +9,7 @@ import {
   canExecuteSteps,
   canTransitionRun,
   certRunAlreadyOpenMessage,
+  certRunModelNotRunnableMessage,
   isOpenRunStatus,
   sendToReviewStatus,
   toCertificationLatestRunDto,
@@ -104,6 +105,12 @@ describe('PostCertificationRunDto', () => {
 describe('run serializers', () => {
   it('says which model already has an open run', () => {
     expect(certRunAlreadyOpenMessage('SIS')).toBe('A SIS run is already open for this data store.');
+  });
+
+  it('says a model whose scenarios cannot run yet is not available', () => {
+    expect(certRunModelNotRunnableMessage('MTSS')).toBe(
+      "Running MTSS scenarios isn't available yet.",
+    );
   });
 
   it('lists SIS and MTSS as supported Certification Models', () => {

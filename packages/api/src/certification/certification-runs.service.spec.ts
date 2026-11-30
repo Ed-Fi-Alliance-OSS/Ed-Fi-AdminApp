@@ -383,6 +383,38 @@ describe('CertificationRunsService', () => {
       expect(runRepository.save).not.toHaveBeenCalled();
     });
 
+    it('refuses MTSS as unsupported when only SIS catalogs are loaded', async () => {
+      catalogVersionRepository.findOne
+        .mockResolvedValueOnce(null)
+        .mockResolvedValueOnce(null)
+        .mockResolvedValueOnce({ catalogVersionId: 3, certificationType: 'SIS' });
+
+      const result = create({ certificationModel: 'MTSS' });
+
+      await expect(result).rejects.toThrow(ValidationHttpException);
+      await expect(result).rejects.toMatchObject({
+        response: {
+          data: {
+            errors: { certificationModel: { message: CERT_RUN_MESSAGES.unsupportedModel } },
+          },
+        },
+      });
+      expect(catalogVersionRepository.findOne.mock.calls[2][0].where).toEqual({
+        isActive: true,
+        artifactVersion: 'v2.1.0',
+      });
+      expect(runRepository.save).not.toHaveBeenCalled();
+    });
+
+    it('answers 503 for MTSS when no catalog at all is loaded', async () => {
+      catalogVersionRepository.findOne.mockResolvedValue(null);
+
+      await expect(create({ certificationModel: 'MTSS' })).rejects.toThrow(
+        ServiceUnavailableException,
+      );
+      expect(runRepository.save).not.toHaveBeenCalled();
+    });
+
     it('refuses a second open run of the same model on the data store', async () => {
       runRepository.findOne.mockResolvedValue(storedRun());
 

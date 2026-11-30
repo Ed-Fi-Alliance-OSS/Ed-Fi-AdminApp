@@ -29,6 +29,7 @@ import {
   CertificationStepDto,
   CertificationStepRunDto,
   CertificationStepRunsDto,
+  certRunModelNotRunnableMessage,
 } from '@edanalytics/models';
 import { certificationRunPath, myProductsPath } from '../../routes/paths';
 import {
@@ -491,7 +492,7 @@ export const CertificationPageExecution = () => {
                 </HStack>
                 {!isModelRunnable && (
                   <Text mt={2} fontSize="sm" color="gray.600">
-                    {`Running ${runModel} scenarios isn't available yet.`}
+                    {certRunModelNotRunnableMessage(runModel)}
                   </Text>
                 )}
                 {stepsBlocked && (

@@ -257,18 +257,27 @@ export class CertificationRunsService {
         })
       : null;
     if (!catalogVersion) {
-      // Scenarios still loading is worth retrying; a data standard with none is not.
-      const loaded = await this.catalogVersionRepository.findOne({
+      // Scenarios still loading is worth retrying; a model or data standard with none is not.
+      const loadedForModel = await this.catalogVersionRepository.findOne({
         where: {
           isActive: true,
           certificationType: certificationModel,
           artifactVersion: currentRef,
         },
       });
-      throw loaded
-        ? new ValidationHttpException(
-            CERT_RUN_MESSAGES.unsupportedDataStandard(sbEnvironment.odsDsVersion),
-          )
+      if (loadedForModel) {
+        throw new ValidationHttpException(
+          CERT_RUN_MESSAGES.unsupportedDataStandard(sbEnvironment.odsDsVersion),
+        );
+      }
+      const loadedForArtifact = await this.catalogVersionRepository.findOne({
+        where: { isActive: true, artifactVersion: currentRef },
+      });
+      throw loadedForArtifact
+        ? new ValidationHttpException({
+            field: 'certificationModel',
+            message: CERT_RUN_MESSAGES.unsupportedModel,
+          })
         : new ServiceUnavailableException(CERT_RUN_MESSAGES.runtimeNotReady);
     }
 
