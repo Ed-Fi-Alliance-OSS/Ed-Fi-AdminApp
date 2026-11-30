@@ -31,4 +31,13 @@ export class StepCatalog {
 
   @Column({ default: true })
   isEnabled: boolean;
+
+  @Column({ default: false })
+  isOptional: boolean;
+
+  @Column({ type: 'varchar', length: 100, nullable: true })
+  pathGroup: string | null;
+
+  @Column({ type: 'int', nullable: true })
+  pathChoice: number | null;
 }

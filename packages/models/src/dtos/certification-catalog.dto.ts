@@ -1,6 +1,8 @@
 import { Expose, Type } from 'class-transformer';
 import { makeSerializer } from '../utils/make-serializer';
 
+export type ScenarioNeed = { scenario: string; vars: string[] };
+
 /** Row of GET .../certification/catalog-versions. `importedAt` is intentionally not exposed. */
 export class CertificationCatalogVersionDto {
   @Expose()
