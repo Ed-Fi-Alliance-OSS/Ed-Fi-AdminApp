@@ -94,7 +94,7 @@ export const certRunAlreadyOpenMessage = (certificationModel: CertModel): string
   `A ${certificationModel} run is already open for this data store.`;
 
 /** The Certification Models a vendor can start a run for. Others appear when their stories are done. */
-export const SUPPORTED_CERT_MODELS: readonly CertModel[] = [CERT_MODEL.sis];
+export const SUPPORTED_CERT_MODELS: readonly CertModel[] = [CERT_MODEL.sis, CERT_MODEL.mtss];
 
 /**
  * Body of POST .../certification/runs. The team and tenant come from the route, and the user

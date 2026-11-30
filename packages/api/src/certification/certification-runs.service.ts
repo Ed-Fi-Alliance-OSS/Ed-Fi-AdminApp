@@ -247,14 +247,23 @@ export class CertificationRunsService {
     const major = Number.parseInt(sbEnvironment.odsDsVersion ?? '', 10);
     const catalogVersion = Number.isInteger(major)
       ? await this.catalogVersionRepository.findOne({
-          where: { isActive: true, artifactVersion: currentRef, dataStandardVersion: `v${major}` },
+          where: {
+            isActive: true,
+            certificationType: certificationModel,
+            artifactVersion: currentRef,
+            dataStandardVersion: `v${major}`,
+          },
           order: { catalogVersionId: 'DESC' },
         })
       : null;
     if (!catalogVersion) {
       // Scenarios still loading is worth retrying; a data standard with none is not.
       const loaded = await this.catalogVersionRepository.findOne({
-        where: { isActive: true, artifactVersion: currentRef },
+        where: {
+          isActive: true,
+          certificationType: certificationModel,
+          artifactVersion: currentRef,
+        },
       });
       throw loaded
         ? new ValidationHttpException(

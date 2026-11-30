@@ -1,4 +1,5 @@
 import {
+  CERT_MODEL,
   CERT_NOT_ALL_SCENARIOS_COMPLETED,
   CERT_RUN_STATUS,
   CERT_SCENARIO_STATUS,
@@ -65,6 +66,7 @@ export const CERT_RUN_MESSAGES = {
   unsupportedModel: "This Certification Model isn't available yet.",
   unsupportedDataStandard: (odsDsVersion: string | undefined) =>
     `Certification scenarios aren't available yet for Ed-Fi Data Standard ${odsDsVersion ?? '(unknown)'}.`,
+  modelNotRunnable: (model: CertModel) => `Running ${model} scenarios isn't available yet.`,
   alreadyOpen: certRunAlreadyOpenMessage,
 };
 
@@ -219,6 +221,11 @@ export class CertificationService {
       throw new ServiceUnavailableException(CERT_RUN_MESSAGES.runtimeNotReady);
     }
     const { certificationRun } = params;
+    if (certificationRun.certificationModel !== CERT_MODEL.sis) {
+      throw new ConflictException(
+        CERT_RUN_MESSAGES.modelNotRunnable(certificationRun.certificationModel),
+      );
+    }
     const sisVersion = certificationRun.catalogVersion?.dataStandardVersion;
     if (!sisVersion || !isSupportedSisVersion(sisVersion)) {
       throw new ValidationHttpException(CERT_RUN_MESSAGES.unsupportedVersion);
@@ -229,7 +236,7 @@ export class CertificationService {
       throw new ConflictException(CERT_RUN_MESSAGES.runLocked);
     }
 
-    const step = await this.findRunnableStep(params.stepId, sisVersion);
+    const step = await this.findRunnableStep(params.stepId, certificationRun);
     // The step file is what runs, so it decides which inputs are expected (not the synced catalog rows).
     const inputNames = await readStepInputNames(this.artifactService.sisRoot, stepSegments(step));
     const inputErrors = validateStepInputs(inputNames, params.inputs);
@@ -257,7 +264,12 @@ export class CertificationService {
   }
 
   /** The catalog is the allowlist: only enabled steps of the active catalog for this version and artifact run. */
-  private async findRunnableStep(stepId: number, sisVersion: string): Promise<StepCatalog> {
+  private async findRunnableStep(
+    stepId: number,
+    certificationRun: CertificationRun,
+  ): Promise<StepCatalog> {
+    if (certificationRun.catalogVersionId === null) throw new NotFoundException();
+    const sisVersion = certificationRun.catalogVersion?.dataStandardVersion ?? '';
     const step = await this.stepRepository.findOne({
       where: { stepId },
       relations: { scenario: { domain: { catalogVersion: true } } },
@@ -270,6 +282,7 @@ export class CertificationService {
       step.isEnabled &&
       scenario.isEnabled &&
       domain.isEnabled &&
+      domain.catalogVersionId === certificationRun.catalogVersionId &&
       isCurrentCatalogVersion(catalogVersion, sisVersion, this.artifactService.currentRef);
     if (!runnable) throw new NotFoundException();
     return step;

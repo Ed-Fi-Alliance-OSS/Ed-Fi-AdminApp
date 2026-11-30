@@ -106,8 +106,8 @@ describe('run serializers', () => {
     expect(certRunAlreadyOpenMessage('SIS')).toBe('A SIS run is already open for this data store.');
   });
 
-  it('lists only SIS as a supported Certification Model', () => {
-    expect(SUPPORTED_CERT_MODELS).toEqual(['SIS']);
+  it('lists SIS and MTSS as supported Certification Models', () => {
+    expect(SUPPORTED_CERT_MODELS).toEqual(['SIS', 'MTSS']);
   });
 
   it('keeps only the exposed run fields', () => {

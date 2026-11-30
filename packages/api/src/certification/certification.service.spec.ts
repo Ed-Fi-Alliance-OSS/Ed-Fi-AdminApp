@@ -83,6 +83,8 @@ const makeRun = (overrides: object = {}) =>
     edfiTenantId: 10,
     odsId: 5,
     status: 'DRAFT',
+    certificationModel: 'SIS',
+    catalogVersionId: 3,
     catalogVersion: { catalogVersionId: 3, dataStandardVersion: 'v5' },
     ...overrides,
   }) as never;
@@ -476,6 +478,29 @@ describe('CertificationService.runStep', () => {
     await expect(run()).rejects.toBeInstanceOf(ServiceUnavailableException);
     expect(runBrunoCli).not.toHaveBeenCalled();
     expect(createRunWorkspace).not.toHaveBeenCalled();
+  });
+
+  it('refuses an MTSS run with 409 before resolving a target or running anything', async () => {
+    const result = run({ certificationRun: makeRun({ certificationModel: 'MTSS' }) });
+
+    await expect(result).rejects.toBeInstanceOf(ConflictException);
+    await expect(result).rejects.toThrow("Running MTSS scenarios isn't available yet.");
+    expect(stepRepository.findOne).not.toHaveBeenCalled();
+    expect(targetService.resolve).not.toHaveBeenCalled();
+    expect(runBrunoCli).not.toHaveBeenCalled();
+  });
+
+  it('returns 404 for a step of another catalog version than the run', async () => {
+    const step = makeStep();
+    step.scenario.domain.catalogVersionId = 4;
+    stepRepository.findOne.mockResolvedValue(step);
+    await expect(run()).rejects.toBeInstanceOf(NotFoundException);
+  });
+
+  it('returns 404 for a run without a catalog version', async () => {
+    await expect(
+      run({ certificationRun: makeRun({ catalogVersionId: null }) }),
+    ).rejects.toBeInstanceOf(NotFoundException);
   });
 
   it.each([
