@@ -311,6 +311,7 @@ describe('CertificationRunsService', () => {
         certificationModel: 'SIS',
         status: 'DRAFT',
         canExecuteSteps: true,
+        catalogVersionId: 3,
         dataStandardVersion: 'v5',
       });
     });

@@ -1,4 +1,5 @@
 import 'reflect-metadata';
+import { CERT_RUN_CATALOG_OUTDATED } from '@edanalytics/models';
 import { fireEvent, render, screen, within } from '@testing-library/react';
 import { CertificationScenariosPage } from './CertificationScenariosPage';
 import { useCertificationSelection } from './useCertificationSelection';
@@ -129,6 +130,7 @@ const draftRun = {
   certificationModel: 'SIS',
   status: 'DRAFT',
   canExecuteSteps: true,
+  catalogVersionId: 2,
   dataStandardVersion: 'v5',
 };
 
@@ -194,6 +196,7 @@ describe('CertificationScenariosPage', () => {
         edfiTenantId: 10,
         runDataStandardVersion: 'v5',
         runCertificationModel: 'SIS',
+        runCatalogVersionId: 2,
       });
     });
 
@@ -577,6 +580,19 @@ describe('CertificationScenariosPage', () => {
 
       expect(screen.queryByTestId('auth-form')).toBeNull();
       expect(openButtons().length).toBeGreaterThan(0);
+      expect(openButtons().every((button) => !button.disabled)).toBe(true);
+    });
+
+    it('needs no credentials when the run catalog is outdated, and says why', () => {
+      (useCertificationCatalog as jest.Mock).mockReturnValue({
+        ...loadedCatalog,
+        catalogVersion: { ...loadedCatalog.catalogVersion, isActive: false },
+        isCatalogOutdated: true,
+      });
+      render(<CertificationScenariosPage />);
+
+      expect(screen.queryByTestId('auth-form')).toBeNull();
+      expect(screen.getByText(CERT_RUN_CATALOG_OUTDATED)).toBeTruthy();
       expect(openButtons().every((button) => !button.disabled)).toBe(true);
     });
 

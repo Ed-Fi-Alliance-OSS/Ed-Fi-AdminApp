@@ -1,5 +1,4 @@
 import {
-  CERT_MODEL,
   CertModel,
   CertificationCatalogVersionDto,
   CertificationStepDto,
@@ -20,9 +19,6 @@ export const CERTIFICATION_TYPE_LABEL: Record<CertModel, string> = {
   MTSS: 'MTSS / Interventions',
   ASSESSMENTS: 'Assessments',
 };
-
-/** Only SIS scenarios can be executed for now; the other catalogs are read-only. */
-export const isRunnableModel = (model: CertModel) => model === CERT_MODEL.sis;
 
 export const pathLabelOf = (scenario: { pathChoice: number | null }) =>
   scenario.pathChoice ? `PATH ${scenario.pathChoice}` : undefined;

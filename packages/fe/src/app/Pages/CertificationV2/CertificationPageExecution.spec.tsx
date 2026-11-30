@@ -1,4 +1,5 @@
 import 'reflect-metadata';
+import { CERT_RUN_CATALOG_OUTDATED } from '@edanalytics/models';
 import { fireEvent, render, screen, within } from '@testing-library/react';
 import { CertificationPageExecution } from './CertificationPageExecution';
 import { useCertificationSelection } from './useCertificationSelection';
@@ -942,6 +943,25 @@ describe('CertificationPageExecution', () => {
 
       expect(executeButton().disabled).toBe(true);
       expect(screen.getByText("Running MTSS scenarios isn't available yet.")).toBeTruthy();
+    });
+
+    it('disables Execute step for an SIS run whose catalog is outdated, and says why', () => {
+      (useCertificationCatalog as jest.Mock).mockReturnValue({
+        ...catalog,
+        isCatalogOutdated: true,
+      });
+      mockRun({ certificationModel: 'SIS' });
+      (useCertificationSelection as jest.Mock).mockReturnValue({ scenarioId: 52 });
+      (useCertificationAuth as jest.Mock).mockReturnValue({
+        auth: validAuth,
+        setAuth: jest.fn(),
+        clearAuth: jest.fn(),
+      });
+      render(<CertificationPageExecution />);
+      fireEvent.click(screen.getAllByRole('button', { name: 'Open' })[1]);
+
+      expect(executeButton().disabled).toBe(true);
+      expect(screen.getByText(CERT_RUN_CATALOG_OUTDATED)).toBeTruthy();
     });
 
     it('does not show that text for an SIS run', () => {

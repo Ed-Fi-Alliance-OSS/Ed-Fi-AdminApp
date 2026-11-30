@@ -379,7 +379,12 @@ export class CertificationRunsService {
   toDto(
     certificationRun: Pick<
       CertificationRun,
-      'certificationRunId' | 'edfiTenantId' | 'odsId' | 'certificationModel' | 'status'
+      | 'certificationRunId'
+      | 'edfiTenantId'
+      | 'odsId'
+      | 'certificationModel'
+      | 'status'
+      | 'catalogVersionId'
     > & {
       catalogVersion: Pick<CatalogVersion, 'dataStandardVersion'> | null;
       ods: Pick<Ods, 'displayName'> | null;
@@ -400,6 +405,7 @@ export class CertificationRunsService {
       certificationModel: certificationRun.certificationModel,
       status: certificationRun.status,
       canExecuteSteps: canExecuteSteps(certificationRun.status),
+      catalogVersionId: certificationRun.catalogVersionId,
       dataStandardVersion: certificationRun.catalogVersion?.dataStandardVersion ?? null,
     });
   }

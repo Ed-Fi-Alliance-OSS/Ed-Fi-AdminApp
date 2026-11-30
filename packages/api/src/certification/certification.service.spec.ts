@@ -68,6 +68,7 @@ const makeStep = () => ({
       catalogVersionId: 3,
       catalogVersion: {
         catalogVersionId: 3,
+        certificationType: 'SIS',
         isActive: true,
         dataStandardVersion: 'v5',
         artifactVersion: 'v2.1.0',
@@ -85,7 +86,13 @@ const makeRun = (overrides: object = {}) =>
     status: 'DRAFT',
     certificationModel: 'SIS',
     catalogVersionId: 3,
-    catalogVersion: { catalogVersionId: 3, dataStandardVersion: 'v5' },
+    catalogVersion: {
+      catalogVersionId: 3,
+      certificationType: 'SIS',
+      isActive: true,
+      dataStandardVersion: 'v5',
+      artifactVersion: 'v2.1.0',
+    },
     ...overrides,
   }) as never;
 
@@ -490,6 +497,28 @@ describe('CertificationService.runStep', () => {
     expect(runBrunoCli).not.toHaveBeenCalled();
   });
 
+  it('refuses an MTSS run with 409, not 503, while the runtime is not ready', async () => {
+    artifactService.isRunTimeReady = false;
+    await expect(
+      run({ certificationRun: makeRun({ certificationModel: 'MTSS' }) }),
+    ).rejects.toBeInstanceOf(ConflictException);
+  });
+
+  it.each([
+    ['inactive', { isActive: false }],
+    ['from an earlier artifact', { artifactVersion: 'v2.0.0' }],
+  ])(
+    'refuses with 409 when the run catalog is %s, before touching the steps',
+    async (_label, change) => {
+      const catalogVersion = { ...makeStep().scenario.domain.catalogVersion, ...change };
+      const result = run({ certificationRun: makeRun({ catalogVersion }) });
+
+      await expect(result).rejects.toBeInstanceOf(ConflictException);
+      await expect(result).rejects.toThrow(CERT_RUN_MESSAGES.catalogOutdated);
+      expect(stepRepository.findOne).not.toHaveBeenCalled();
+    },
+  );
+
   it('returns 404 for a step of another catalog version than the run', async () => {
     const step = makeStep();
     step.scenario.domain.catalogVersionId = 4;
@@ -521,6 +550,14 @@ describe('CertificationService.runStep', () => {
       () => {
         const s = makeStep();
         s.scenario.domain.catalogVersion.dataStandardVersion = 'v4';
+        return s;
+      },
+    ],
+    [
+      'from a non-SIS catalog',
+      () => {
+        const s = makeStep();
+        s.scenario.domain.catalogVersion.certificationType = 'MTSS';
         return s;
       },
     ],

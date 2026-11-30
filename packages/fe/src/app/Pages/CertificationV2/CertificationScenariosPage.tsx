@@ -21,6 +21,7 @@ import {
   chakra,
 } from '@chakra-ui/react';
 import { PageTemplate } from '@edanalytics/common-ui';
+import { CERT_RUN_CATALOG_OUTDATED, isRunnableCertModel } from '@edanalytics/models';
 import { ReactNode, useMemo, useState } from 'react';
 import { useNavigate, useParams } from 'react-router';
 import { getOdsTerminology } from '../../helpers';
@@ -36,7 +37,6 @@ import {
   CERTIFICATION_TYPE_LABEL,
   displayNameOf,
   formatArtifactVersion,
-  isRunnableModel,
   pathLabelOf,
   scenarioNameWithoutPath,
 } from './certificationCatalog';
@@ -95,6 +95,7 @@ export const CertificationScenariosPage = () => {
     edfiTenantId: run?.edfiTenantId,
     runDataStandardVersion: run?.dataStandardVersion,
     runCertificationModel: run?.certificationModel,
+    runCatalogVersionId: run?.catalogVersionId,
   });
   const hasCatalog = catalog.catalogVersion !== undefined;
 
@@ -125,7 +126,8 @@ export const CertificationScenariosPage = () => {
   const canRunSteps =
     scenarioStatuses.canExecuteSteps &&
     run !== undefined &&
-    isRunnableModel(run.certificationModel);
+    isRunnableCertModel(run.certificationModel) &&
+    !catalog.isCatalogOutdated;
 
   const backButtons = (
     <ButtonGroup mt={4} colorScheme="primary">
@@ -236,6 +238,12 @@ export const CertificationScenariosPage = () => {
                   Certification {formatArtifactVersion(catalog.catalogVersion.artifactVersion)}
                 </Text>
                 <Text>Data Standard {catalog.catalogVersion.dataStandardVersion}</Text>
+                {catalog.isCatalogOutdated && (
+                  <Alert status="warning" mt={2}>
+                    <AlertIcon />
+                    {CERT_RUN_CATALOG_OUTDATED}
+                  </Alert>
+                )}
               </>
             ) : (
               <Text color="gray.600">Certification version not available</Text>

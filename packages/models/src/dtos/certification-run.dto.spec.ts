@@ -11,6 +11,7 @@ import {
   certRunAlreadyOpenMessage,
   certRunModelNotRunnableMessage,
   isOpenRunStatus,
+  isRunnableCertModel,
   sendToReviewStatus,
   toCertificationLatestRunDto,
   toCertificationRunDto,
@@ -129,9 +130,16 @@ describe('run serializers', () => {
       certificationModel: 'SIS',
       status: 'DRAFT',
       canExecuteSteps: true,
+      catalogVersionId: 9,
       dataStandardVersion: 'v5',
     };
     expect(toCertificationRunDto({ ...run, createdById: 4 } as never)).toEqual(run);
+  });
+
+  it('lets only SIS runs execute steps', () => {
+    expect(isRunnableCertModel('SIS')).toBe(true);
+    expect(isRunnableCertModel('MTSS')).toBe(false);
+    expect(isRunnableCertModel('ASSESSMENTS')).toBe(false);
   });
 
   it('keeps only the exposed latest-run fields', () => {

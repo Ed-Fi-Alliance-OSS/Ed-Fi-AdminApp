@@ -96,6 +96,14 @@ export const certRunAlreadyOpenMessage = (certificationModel: CertModel): string
 export const certRunModelNotRunnableMessage = (certificationModel: CertModel): string =>
   `Running ${certificationModel} scenarios isn't available yet.`;
 
+export const RUNNABLE_CERT_MODELS: readonly CertModel[] = [CERT_MODEL.sis];
+
+export const isRunnableCertModel = (certificationModel: CertModel): boolean =>
+  RUNNABLE_CERT_MODELS.includes(certificationModel);
+
+export const CERT_RUN_CATALOG_OUTDATED =
+  "This run was started on an earlier certification release, so its steps can't be executed anymore.";
+
 /** The Certification Models a vendor can start a run for. Others appear when their stories are done. */
 export const SUPPORTED_CERT_MODELS: readonly CertModel[] = [CERT_MODEL.sis, CERT_MODEL.mtss];
 
@@ -145,6 +153,9 @@ export class CertificationRunDto {
 
   @Expose()
   canExecuteSteps: boolean;
+
+  @Expose()
+  catalogVersionId: number | null;
 
   /** The data standard of the run's catalog (e.g. `v5`); null for a model without a catalog. */
   @Expose()

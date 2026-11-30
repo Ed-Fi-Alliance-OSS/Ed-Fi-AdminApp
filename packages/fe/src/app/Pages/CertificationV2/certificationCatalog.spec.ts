@@ -4,7 +4,6 @@ import {
   CERTIFICATION_TYPE_LABEL,
   displayNameOf,
   formatArtifactVersion,
-  isRunnableModel,
   isUserInputParameter,
   parameterFieldOf,
   pathLabelOf,
@@ -148,13 +147,6 @@ describe('pathLabelOf', () => {
 
   it('has no label for a scenario outside a path group', () => {
     expect(pathLabelOf({ pathChoice: null })).toBeUndefined();
-  });
-});
-
-describe('isRunnableModel', () => {
-  it('lets only SIS run', () => {
-    expect(isRunnableModel('SIS')).toBe(true);
-    expect(isRunnableModel('MTSS')).toBe(false);
   });
 });
 

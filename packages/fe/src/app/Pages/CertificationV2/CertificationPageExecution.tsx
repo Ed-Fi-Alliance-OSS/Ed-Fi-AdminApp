@@ -29,7 +29,9 @@ import {
   CertificationStepDto,
   CertificationStepRunDto,
   CertificationStepRunsDto,
+  CERT_RUN_CATALOG_OUTDATED,
   certRunModelNotRunnableMessage,
+  isRunnableCertModel,
 } from '@edanalytics/models';
 import { certificationRunPath, myProductsPath } from '../../routes/paths';
 import {
@@ -45,7 +47,6 @@ import { CertificationStatusIndicator } from './CertificationStatusIndicator';
 import { useCertificationSelection } from './useCertificationSelection';
 import {
   displayNameOf,
-  isRunnableModel,
   isUserInputParameter,
   parameterFieldOf,
   stepNameOf,
@@ -87,9 +88,10 @@ export const CertificationPageExecution = () => {
     edfiTenantId,
     runDataStandardVersion: certificationRun?.dataStandardVersion,
     runCertificationModel: certificationRun?.certificationModel,
+    runCatalogVersionId: certificationRun?.catalogVersionId,
   });
   const runModel = certificationRun?.certificationModel ?? CERT_MODEL.sis;
-  const isModelRunnable = isRunnableModel(runModel);
+  const isModelRunnable = isRunnableCertModel(runModel);
   const selected = useMemo(() => {
     for (const domain of catalog.domains) {
       const scenario = domain.scenarios.find((item) => item.scenarioId === scenarioId);
@@ -475,6 +477,7 @@ export const CertificationPageExecution = () => {
                     type="button"
                     isDisabled={
                       !isModelRunnable ||
+                      catalog.isCatalogOutdated ||
                       !isAuthenticated ||
                       !canExecuteStep ||
                       !scenarioStatuses.canExecuteSteps ||
@@ -493,6 +496,11 @@ export const CertificationPageExecution = () => {
                 {!isModelRunnable && (
                   <Text mt={2} fontSize="sm" color="gray.600">
                     {certRunModelNotRunnableMessage(runModel)}
+                  </Text>
+                )}
+                {isModelRunnable && catalog.isCatalogOutdated && (
+                  <Text mt={2} fontSize="sm" color="gray.600">
+                    {CERT_RUN_CATALOG_OUTDATED}
                   </Text>
                 )}
                 {stepsBlocked && (

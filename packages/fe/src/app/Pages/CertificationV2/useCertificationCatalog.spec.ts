@@ -117,6 +117,38 @@ describe('useCertificationCatalog', () => {
     expect(result.current.catalogVersion?.catalogVersionId).toBe(2);
   });
 
+  it("uses the run's own catalog version after a newer one replaced it, and marks it outdated", () => {
+    const replaced = { ...versions[1], isActive: false };
+    const newer = { ...versions[1], catalogVersionId: 5, artifactVersion: 'v2.2.0' };
+    mockQueries({
+      env: settled({ odsDsVersion: '5.2.0' }),
+      versions: settled([newer, replaced]),
+      scenarios: settled([domain(1, 1)]),
+    });
+
+    const { result } = renderHook(() =>
+      useCertificationCatalog({ ...catalogArgs, runCatalogVersionId: 2 }),
+    );
+
+    expect(result.current.catalogVersion?.catalogVersionId).toBe(2);
+    expect(result.current.isCatalogOutdated).toBe(true);
+  });
+
+  it('does not mark an active catalog version outdated', () => {
+    mockQueries({
+      env: settled({ odsDsVersion: '5.2.0' }),
+      versions: settled(versions),
+      scenarios: settled([domain(1, 1)]),
+    });
+
+    const { result } = renderHook(() =>
+      useCertificationCatalog({ ...catalogArgs, runCatalogVersionId: 2 }),
+    );
+
+    expect(result.current.catalogVersion?.catalogVersionId).toBe(2);
+    expect(result.current.isCatalogOutdated).toBe(false);
+  });
+
   // The API refuses these environments with a 400; asking would land on the route error page.
   it('does not request the catalog for data standard 4.0.0 and says why', () => {
     mockQueries({ env: settled({ odsDsVersion: '4.0.0' }), versions: settled(versions) });
