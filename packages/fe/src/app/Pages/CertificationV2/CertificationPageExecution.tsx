@@ -173,6 +173,7 @@ export const CertificationPageExecution = () => {
   const isAuthenticated = isAuthValidFor(auth, edfiTenantId, odsId);
   // No step can run while the run is in or awaiting review, so there is nothing to sign in for.
   const stepsBlocked = !scenarioStatuses.canExecuteSteps;
+  const needsCredentials = !stepsBlocked && isModelRunnable && !catalog.isCatalogOutdated;
 
   const scenariosLocation = runId === undefined ? undefined : certificationRunPath(teamId, runId);
 
@@ -286,7 +287,7 @@ export const CertificationPageExecution = () => {
 
   return (
     <PageTemplate title="Certification">
-      {!stepsBlocked && (
+      {needsCredentials && (
         <Box mb={4} w="30em" maxW="100%">
           {!isAuthenticated && clearReason !== 'user' && (
             <Alert status="info" mb={3}>
@@ -487,7 +488,7 @@ export const CertificationPageExecution = () => {
                   >
                     Execute step
                   </Button>
-                  {!stepsBlocked && !isAuthenticated && (
+                  {needsCredentials && !isAuthenticated && (
                     <Text fontSize="sm" color="gray.600">
                       Validate your credentials above to execute this step.
                     </Text>

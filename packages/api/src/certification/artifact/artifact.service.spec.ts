@@ -505,15 +505,53 @@ describe('ArtifactService: combined artifact and collections', () => {
     ]);
   });
 
-  it('collections defaults to SIS when the persisted file is missing', () => {
+  const cacheRuntime = () => {
+    fs.mkdirSync(path.join(tmpRoot, 'node_modules'));
+    fs.writeFileSync(path.join(tmpRoot, '.ref'), 'v2.2.0', 'utf8');
+  };
+
+  it('restores the persisted collections when the cached runtime is reused', async () => {
+    cacheRuntime();
+    fs.writeFileSync(path.join(tmpRoot, '.collections.json'), '["SIS","MTSS"]');
+    global.fetch = jest.fn();
+
+    await svc.ensureRuntimeReady();
+
+    expect(global.fetch).not.toHaveBeenCalled();
+    expect(svc.collections.map((c) => c.certificationType)).toEqual(['SIS', 'MTSS']);
+  });
+
+  it('collections defaults to SIS when a cached runtime has no persisted file', async () => {
+    cacheRuntime();
+
+    await svc.ensureRuntimeReady();
+
     expect(svc.collections).toEqual([
       { certificationType: 'SIS', root: path.join(tmpRoot, 'SIS') },
     ]);
   });
 
-  it('skips an unknown collection with a warning', () => {
+  it('keeps the downloaded collections when .collections.json cannot be written', async () => {
+    global.fetch = jest
+      .fn()
+      .mockResolvedValueOnce(metadataResponse({ collections: ['SIS', 'MTSS'] }))
+      .mockResolvedValueOnce(zipResponse());
+    jest.spyOn(asInternal(svc), 'extractArtifact').mockImplementation(() => undefined);
+    jest.spyOn(asInternal(svc), 'installRuntimeDependencies').mockImplementation(() => undefined);
+    jest.spyOn(asInternal(svc).logger, 'warn').mockImplementation(() => undefined);
+    fs.mkdirSync(path.join(tmpRoot, '.collections.json'));
+
+    await asInternal(svc).ensureRuntime();
+
+    expect(svc.collections.map((c) => c.certificationType)).toEqual(['SIS', 'MTSS']);
+  });
+
+  it('skips an unknown collection with a warning', async () => {
+    cacheRuntime();
     fs.writeFileSync(path.join(tmpRoot, '.collections.json'), '["SIS","Assessment"]');
     const warn = jest.spyOn(asInternal(svc).logger, 'warn').mockImplementation(() => undefined);
+
+    await svc.ensureRuntimeReady();
 
     expect(svc.collections).toEqual([
       { certificationType: 'SIS', root: path.join(tmpRoot, 'SIS') },

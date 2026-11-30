@@ -917,6 +917,43 @@ describe('CertificationPageExecution', () => {
     });
   });
 
+  describe('a run whose steps credentials cannot enable', () => {
+    const renderSignedOut = () => {
+      (useCertificationSelection as jest.Mock).mockReturnValue({ scenarioId: 52 });
+      render(<CertificationPageExecution />);
+      fireEvent.click(screen.getAllByRole('button', { name: 'Open' })[1]);
+    };
+    const credentialPrompts = () => [
+      screen.queryByTestId('auth-form'),
+      screen.queryByText(/session has expired/),
+      screen.queryByText(/Validate your credentials above/),
+    ];
+
+    it('an MTSS run asks for no credentials', () => {
+      mockRun({ certificationModel: 'MTSS' });
+      renderSignedOut();
+      expect(credentialPrompts()).toEqual([null, null, null]);
+    });
+
+    it('an SIS run on an outdated catalog asks for no credentials', () => {
+      (useCertificationCatalog as jest.Mock).mockReturnValue({
+        ...catalog,
+        isCatalogOutdated: true,
+      });
+      renderSignedOut();
+      expect(credentialPrompts()).toEqual([null, null, null]);
+    });
+
+    it('an MTSS run sent to review still says why steps cannot be executed', () => {
+      mockRun({ certificationModel: 'MTSS' });
+      mockRunState(false, { runId: 7, status: 'IN_REVIEW', canExecuteSteps: false });
+      renderSignedOut();
+      expect(
+        screen.getByText("Steps can't be executed once the run was sent to review."),
+      ).toBeTruthy();
+    });
+  });
+
   describe('an MTSS run', () => {
     const renderMtss = () => {
       mockRun({ certificationModel: 'MTSS' });

@@ -39,7 +39,7 @@ export class ArtifactService {
   }
 
   get collections(): CertificationCollection[] {
-    return this.resolveCollections(this.readPersistedCollections());
+    return this.resolveCollections(this.downloadedCollections);
   }
 
   private resolveCollections(names: string[]): CertificationCollection[] {
@@ -116,6 +116,7 @@ export class ArtifactService {
     if (persistedRef && persistedRef === this.targetDownloadRef && fs.existsSync(nodeModulesDir)) {
       // The persisted ref matches the target download ref, and node_modules exists, so we can skip re-downloading and re-installing.
       this.logger.log(`Bruno runtime up-to-date (ref: ${persistedRef}), skipping download.`);
+      this.downloadedCollections = this.readPersistedCollections();
       this.isRuntimeReady = true;
       return;
     }
