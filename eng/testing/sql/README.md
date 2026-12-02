@@ -9,6 +9,7 @@ production.
 | `cert-demo-run-history.pgsql.sql` | PostgreSQL | Adds five runs to a team (AC-701) so its Run history page has data |
 | `cert-demo-run-history.mssql.sql` | SQL Server | Same as above, in T-SQL |
 | `cert-complete-run-scenarios.pgsql.sql` | PostgreSQL | Marks every scenario of one run as completed (AC-659, Send to Review) |
+| `cert-complete-run-scenarios.mssql.sql` | SQL Server | Same as above, in T-SQL |
 
 ## Run history demo data (AC-701)
 
@@ -124,3 +125,14 @@ table. The runs' scenario rows are removed by cascade.
 `cert-complete-run-scenarios.pgsql.sql` is described in
 [UI Playwright E2E Tests](../README.md): set the run ID at the top, then run the whole script in
 one session against the Admin App PostgreSQL database.
+
+SQL Server: set the run ID in `cert-complete-run-scenarios.mssql.sql` the same way, then run the
+whole script in one batch against the Admin App database:
+
+```powershell
+sqlcmd -S <server> -U <user> -P <password> -d <database> -i eng/testing/sql/cert-complete-run-scenarios.mssql.sql
+```
+
+The last result shows `enabled_scenarios` and `completed_scenarios`; they must be equal for Send
+to Review to be enabled. Running it again is safe: steps that already passed are left as they
+are.

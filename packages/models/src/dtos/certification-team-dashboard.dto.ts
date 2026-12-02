@@ -27,7 +27,7 @@ export class CertificationTeamDashboardCountsDto {
   executingNow: number;
 
   @Expose()
-  certified: number;
+  approved: number;
 }
 
 export class CertificationTeamDashboardRunDto {
@@ -79,7 +79,7 @@ export const toCertificationTeamDashboardCounts = (
   waitingOnUs: statuses.filter((s) => CERT_TEAM_DASHBOARD_WAITING_STATUSES.includes(s)).length,
   readyForReview: statuses.filter((s) => CERT_TEAM_DASHBOARD_REVIEW_STATUSES.includes(s)).length,
   executingNow: statuses.filter(isOpenRunStatus).length,
-  certified: statuses.filter((s) => s === CERT_RUN_STATUS.APPROVED).length,
+  approved: statuses.filter((s) => s === CERT_RUN_STATUS.APPROVED).length,
 });
 
 export const toCertificationTeamDashboardDto = makeSerializer<

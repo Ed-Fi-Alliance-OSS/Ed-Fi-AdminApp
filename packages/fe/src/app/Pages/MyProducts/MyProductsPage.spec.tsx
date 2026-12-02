@@ -79,7 +79,7 @@ jest.mock('./RequestCertificationModal', () => ({
 
 const mockUseCanSee = useCanSeeCertification as jest.Mock;
 const mockUseDashboard = useTeamCertificationDashboard as jest.Mock;
-const counts = { waitingOnUs: 1, readyForReview: 2, executingNow: 3, certified: 4 };
+const counts = { waitingOnUs: 1, readyForReview: 2, executingNow: 3, approved: 4 };
 const dataStores = [{ odsId: 5 }, { odsId: 6 }];
 
 describe('MyProductsPage', () => {

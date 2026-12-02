@@ -76,7 +76,7 @@ describe('CertificationTeamDashboardService.getDashboard', () => {
     expect(find).toHaveBeenCalledWith(
       expect.objectContaining({ where: { certificationRunId: In([9]) } })
     );
-    expect(result.counts.certified).toBe(0);
+    expect(result.counts.approved).toBe(0);
   });
 
   it('counts come from the same rows as the cards', async () => {
@@ -89,7 +89,7 @@ describe('CertificationTeamDashboardService.getDashboard', () => {
       ]
     );
     const { counts } = await service.getDashboard({ teamId: 7, validOdsIds: all });
-    expect(counts).toEqual({ waitingOnUs: 1, readyForReview: 1, executingNow: 2, certified: 1 });
+    expect(counts).toEqual({ waitingOnUs: 1, readyForReview: 1, executingNow: 2, approved: 1 });
   });
 
   it('drops data stores the user cannot read', async () => {
@@ -126,7 +126,7 @@ describe('CertificationTeamDashboardService.getDashboard', () => {
   it('returns zero counts and no data stores when the team has no runs', async () => {
     const { service, find } = setup([], []);
     await expect(service.getDashboard({ teamId: 7, validOdsIds: all })).resolves.toEqual({
-      counts: { waitingOnUs: 0, readyForReview: 0, executingNow: 0, certified: 0 },
+      counts: { waitingOnUs: 0, readyForReview: 0, executingNow: 0, approved: 0 },
       dataStores: [],
     });
     expect(find).not.toHaveBeenCalled();
