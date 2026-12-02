@@ -7,7 +7,10 @@ const pathPartials = {
   certification: {
     dashboard: 'certification/dashboard',
     run: 'certification/runs/:runId',
+    review: 'certification/runs/:runId/review',
+    reviewSteps: 'certification/runs/:runId/review/steps',
     runExecution: 'certification/runs/:runId/execution',
+    runHistory: 'certification/run-history',
   },
   create: 'create',
   edit: 'edit=true',
@@ -28,6 +31,12 @@ const globalPaths = {
   certificationDashboard: {
     index: `/${pathPartials.certification.dashboard}`,
   },
+  certificationReview: {
+    index: `/${pathPartials.certification.review}`,
+  },
+  certificationReviewSteps: {
+    index: `/${pathPartials.certification.reviewSteps}`,
+  },
   integrationProvider: {
     index: `/${pathPartials.integrationProvider.index}`,
     create: `/${pathPartials.integrationProvider.index}/${pathPartials.create}`,
@@ -43,6 +52,7 @@ const asTeamPaths = {
   certification: {
     run: `/${pathPartials.asTeam}/${pathPartials.certification.run}`,
     runExecution: `/${pathPartials.asTeam}/${pathPartials.certification.runExecution}`,
+    runHistory: `/${pathPartials.asTeam}/${pathPartials.certification.runHistory}`,
   },
   integrationApp: {
     view: `/${pathPartials.asTeam}/${pathPartials.integrationProvider.id}/${pathPartials.integrationApp.id}`,
@@ -83,9 +93,40 @@ export const certificationRunPath = (asId: Id, runId: Id) =>
 export const certificationRunExecutionPath = (asId: Id, runId: Id) =>
   replaceKeyIds(asTeamPaths.certification.runExecution, { asId, runId });
 
+/** The review pages' query string; `domain` is the scenarios page's filter, carried to and from the steps page. */
+const reviewQuery = (params: Record<string, string | undefined>) => {
+  const query = new URLSearchParams(
+    Object.entries(params).filter((entry): entry is [string, string] => Boolean(entry[1])),
+  )
+    .toString()
+    .replace(/\+/g, '%20');
+  return query ? `?${query}` : '';
+};
+
+/** The global admin's review page of one certification run, filtered to `domain` when given. */
+export const certificationReviewPath = (runId: Id, domain?: string) =>
+  `${replaceKeyIds(globalPaths.certificationReview.index, { runId })}${reviewQuery({ domain })}`;
+
+/**
+ * The global admin's steps page of one scenario of a run; the scenario goes in the query string,
+ * with the scenarios page's domain filter so Back returns to it.
+ */
+export const certificationReviewStepsPath = (runId: Id, scenarioId: Id, domain?: string) =>
+  `${replaceKeyIds(globalPaths.certificationReviewSteps.index, { runId })}${reviewQuery({
+    scenarioId: String(scenarioId),
+    domain,
+  })}`;
+
 const dynamicGlobalPaths = {
   certificationDashboard: {
     index: () => globalPaths.certificationDashboard.index,
+  },
+  certificationReview: {
+    index: (ids: { runId: Id }) => certificationReviewPath(ids.runId),
+  },
+  certificationReviewSteps: {
+    index: (ids: { runId: Id; scenarioId: Id }) =>
+      certificationReviewStepsPath(ids.runId, ids.scenarioId),
   },
   integrationProvider: {
     index: () => globalPaths.integrationProvider.index,
@@ -103,6 +144,9 @@ const dynamicGlobalPaths = {
     // team-only page; dummy function for TypeScript satisfaction
     index: () => '',
   },
+  runHistory: {
+    index: () => '',
+  },
 };
 
 const dynamicTeamPaths = (asId: Id = 'no-team-given') => ({
@@ -110,8 +154,19 @@ const dynamicTeamPaths = (asId: Id = 'no-team-given') => ({
     // global-only page; dummy function for TypeScript satisfaction
     index: () => '',
   },
+  certificationReview: {
+    // global-only page; dummy function for TypeScript satisfaction
+    index: (_: { runId: Id }) => '',
+  },
+  certificationReviewSteps: {
+    // global-only page; dummy function for TypeScript satisfaction
+    index: (_: { runId: Id; scenarioId: Id }) => '',
+  },
   myProducts: {
     index: () => replaceKeyIds(asTeamPaths.myProducts.index, { asId }),
+  },
+  runHistory: {
+    index: () => replaceKeyIds(asTeamPaths.certification.runHistory, { asId }),
   },
   integrationProvider: {
     index: () => replaceKeyIds(asTeamPaths.integrationProvider.index, { asId }),

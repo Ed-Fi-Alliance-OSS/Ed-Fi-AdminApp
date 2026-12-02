@@ -11,11 +11,13 @@ import {
   canExecuteSteps,
   canTransitionRun,
   certRunAlreadyOpenMessage,
+  certRunEventFor,
   isSupportedSisVersion,
   sendToReviewStatus,
 } from '@edanalytics/models';
 import {
   CertificationRun,
+  CertificationRunEvent,
   CertificationRunScenario,
   EdfiTenant,
   SbEnvironment,
@@ -34,7 +36,7 @@ import {
 import { InjectRepository } from '@nestjs/typeorm';
 import config from 'config';
 import fs from 'fs';
-import { DataSource, FindOptionsWhere, In, IsNull, Not, Repository } from 'typeorm';
+import { DataSource, EntityManager, FindOptionsWhere, In, IsNull, Not, Repository } from 'typeorm';
 import { ValidationHttpException } from '../utils';
 import { ArtifactService } from './artifact/artifact.service';
 import { CertificationTarget, CertificationTargetService } from './certification-target.service';
@@ -137,9 +139,56 @@ const stepSegments = (step: StepCatalog): string[] => [
 ];
 
 /** Columns every run status change must write; statusChangedAt drives the dashboard's waiting time. */
-const statusChange = (status: CertRunStatus) => {
-  const now = new Date();
+const statusChange = (status: CertRunStatus, now = new Date()) => {
   return { status, updatedAt: now, statusChangedAt: now };
+};
+
+/** Who made a status change and what it is recorded against in the run's history. */
+export type TransitionRunOptions = {
+  /** The signed-in user who made the change. */
+  actorId: number;
+  /** The run's catalog version, kept on the history entry. */
+  catalogVersionId: number | null;
+  /** The reviewer's comment the change carries, if any. */
+  commentId?: number;
+  /** Columns written with the status. */
+  extra?: Partial<Pick<CertificationRun, 'submittedAt' | 'statusChangedAt'>>;
+};
+
+/**
+ * Moves a run from one status to another, refusing any change CERT_RUN_TRANSITIONS doesn't
+ * allow, and records the change in the run's history. The update only matches while the run is
+ * still in `from`, so of two concurrent changes the second finds no row, writes no history and
+ * gets a 409. Call it with the transaction's manager: the history entry must commit or roll back
+ * together with the change. `extra` columns are written with it; a `statusChangedAt` in `extra`
+ * also sets `updatedAt` and the entry's `createdAt`, so all of them stay one instant.
+ */
+export const transitionRun = async (
+  em: EntityManager,
+  certificationRunId: number,
+  from: CertRunStatus,
+  to: CertRunStatus,
+  options: TransitionRunOptions,
+): Promise<void> => {
+  if (!canTransitionRun(from, to)) {
+    throw new ConflictException(CERT_RUN_MESSAGES.invalidTransition);
+  }
+  const { actorId, catalogVersionId, commentId, extra = {} } = options;
+  const now = extra.statusChangedAt ?? new Date();
+  const moved = await em
+    .getRepository(CertificationRun)
+    .update({ certificationRunId, status: from }, { ...statusChange(to, now), ...extra });
+  if (moved.affected !== 1) throw new ConflictException(CERT_RUN_MESSAGES.invalidTransition);
+  await em.getRepository(CertificationRunEvent).insert({
+    certificationRunId,
+    event: certRunEventFor(from, to),
+    fromStatus: from,
+    toStatus: to,
+    catalogVersionId,
+    userId: actorId,
+    certificationRunCommentId: commentId ?? null,
+    createdAt: now,
+  });
 };
 
 @Injectable()
@@ -227,28 +276,6 @@ export class CertificationService {
   }
 
   /**
-   * Moves a run to another workflow status, refusing any change CERT_RUN_TRANSITIONS doesn't
-   * allow. No endpoint calls this yet: it is for the review decisions (AC-660). Send to Review
-   * uses sendToReview, which also checks the scenarios.
-   */
-  async changeRunStatus(certificationRunId: number, to: CertRunStatus): Promise<CertificationRun> {
-    const certificationRun = await this.runRepository.findOne({ where: { certificationRunId } });
-    if (!certificationRun) throw new NotFoundException();
-    if (!canTransitionRun(certificationRun.status, to)) {
-      throw new ConflictException(CERT_RUN_MESSAGES.invalidTransition);
-    }
-    const change = statusChange(to);
-    const result = await this.runRepository.update(
-      { certificationRunId, status: certificationRun.status },
-      change,
-    );
-    if (result.affected !== 1) {
-      throw new ConflictException(CERT_RUN_MESSAGES.invalidTransition);
-    }
-    return { ...certificationRun, ...change };
-  }
-
-  /**
    * Sends a Draft or Changes requested run to review (AC-659) and returns its new status. Every
    * enabled scenario of the run's catalog version must be completed, else 409.
    *
@@ -259,6 +286,7 @@ export class CertificationService {
    */
   async sendToReview(
     certificationRun: Pick<CertificationRun, 'certificationRunId' | 'status' | 'catalogVersionId'>,
+    actorId: number,
   ): Promise<CertRunStatus> {
     const { certificationRunId, status: from, catalogVersionId } = certificationRun;
     const to = sendToReviewStatus(from);
@@ -267,10 +295,13 @@ export class CertificationService {
     }
 
     return this.dataSource.transaction(async (em) => {
-      const moved = await em
-        .getRepository(CertificationRun)
-        .update({ certificationRunId, status: from }, statusChange(to));
-      if (moved.affected !== 1) throw new ConflictException(CERT_RUN_MESSAGES.invalidTransition);
+      // submittedAt is the same instant as statusChangedAt; statusChangedAt moves again at pick-up.
+      const submittedAt = new Date();
+      await transitionRun(em, certificationRunId, from, to, {
+        actorId,
+        catalogVersionId,
+        extra: { statusChangedAt: submittedAt, submittedAt },
+      });
 
       const enabledScenario = { isEnabled: true, domain: { isEnabled: true, catalogVersionId } };
       const enabled = await em.getRepository(ScenarioCatalog).count({ where: enabledScenario });
@@ -281,7 +312,7 @@ export class CertificationService {
           scenario: enabledScenario,
         },
       });
-      // Thrown inside the transaction, so the status change above rolls back.
+      // Thrown inside the transaction, so the status change and its history entry roll back.
       if (enabled === 0 || completed !== enabled) {
         throw new ConflictException(CERT_RUN_MESSAGES.notAllScenariosCompleted);
       }

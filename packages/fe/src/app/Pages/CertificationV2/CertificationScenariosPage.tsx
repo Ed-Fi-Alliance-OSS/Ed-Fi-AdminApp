@@ -25,7 +25,9 @@ import { useNavigate, useParams } from 'react-router';
 import { getOdsTerminology } from '../../helpers';
 import { certificationRunExecutionPath, myProductsPath } from '../../routes/paths';
 import { CertificationAuthenticateForm } from './CertificationAuthenticateForm';
+import { CertificationRunAuditHistory } from './CertificationRunAuditHistory';
 import { CertificationRunReviewBar } from './CertificationRunReviewBar';
+import { CertificationRunReviewerComments } from './CertificationRunReviewerComments';
 import { CertificationStatusIndicator } from './CertificationStatusIndicator';
 import { isAuthValidFor, useCertificationAuth } from './CertificationAuthContext';
 import { useCertificationSelection } from './useCertificationSelection';
@@ -175,6 +177,8 @@ export const CertificationScenariosPage = () => {
           isStatusUnknown={scenarioStatuses.isUnknown}
         />
 
+        <CertificationRunReviewerComments teamId={teamId} runId={run.runId} />
+
         <Box w="30em" maxW="100%">
           {/* Credentials are only for running steps. While the run is in review no step can run,
               so there is nothing to validate and the form is hidden. The form is also how a
@@ -320,6 +324,8 @@ export const CertificationScenariosPage = () => {
             </Tbody>
           </Table>
         </Box>
+
+        <CertificationRunAuditHistory teamId={teamId} runId={run.runId} />
 
         {backButtons}
       </chakra.form>

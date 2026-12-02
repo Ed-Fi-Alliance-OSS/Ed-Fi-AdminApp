@@ -1,7 +1,10 @@
 import {
   CatalogVersion,
   CertificationRun,
+  CertificationRunComment,
+  CertificationRunEvent,
   CertificationRunScenario,
+  DomainCatalog,
   EdfiTenant,
   Ods,
   SbEnvironment,
@@ -17,6 +20,8 @@ import { CatalogModule } from './catalog/catalog.module';
 import { CertificationCatalogController } from './certification-catalog.controller';
 import { CertificationDashboardController } from './certification-dashboard.controller';
 import { CertificationDashboardService } from './certification-dashboard.service';
+import { CertificationReviewController } from './certification-review.controller';
+import { CertificationReviewService } from './certification-review.service';
 import { CertificationController } from './certification.controller';
 import {
   CertificationRunsController,
@@ -28,6 +33,8 @@ import { CertificationService } from './certification.service';
 import { CertificationTargetService } from './certification-target.service';
 import { CertificationTokenController } from './certification-token.controller';
 import { CertificationTokenService } from './certification-token.service';
+import { CertificationTeamDashboardController } from './certification-team-dashboard.controller';
+import { CertificationTeamDashboardService } from './certification-team-dashboard.service';
 
 @Module({
   imports: [
@@ -37,9 +44,12 @@ import { CertificationTokenService } from './certification-token.service';
       Ods,
       EdfiTenant,
       SbEnvironment,
+      DomainCatalog,
       ScenarioCatalog,
       StepCatalog,
       CertificationRun,
+      CertificationRunComment,
+      CertificationRunEvent,
       CertificationRunScenario,
       ScenarioStep,
       ScenarioStepError,
@@ -51,11 +61,15 @@ import { CertificationTokenService } from './certification-token.service';
     CertificationTokenController,
     CertificationCatalogController,
     CertificationDashboardController,
+    CertificationReviewController,
     CertificationRunsController,
     CertificationTeamRunsController,
+    CertificationTeamDashboardController,
   ],
   providers: [
     CertificationDashboardService,
+    CertificationTeamDashboardService,
+    CertificationReviewService,
     CertificationService,
     CertificationRunsService,
     CertificationStepRunsService,

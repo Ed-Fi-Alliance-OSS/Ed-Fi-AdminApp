@@ -1,8 +1,17 @@
-import { AuthorizationCache, GetSessionDataDto, Ids, PostCertificationRunDto } from '@edanalytics/models';
+import {
+  AuthorizationCache,
+  CERT_RUN_EVENTS_DEFAULT_LIMIT,
+  CERT_RUN_EVENTS_MAX_LIMIT,
+  GetSessionDataDto,
+  Ids,
+  PostCertificationRunDto,
+} from '@edanalytics/models';
 import { EdfiTenant, SbEnvironment } from '@edanalytics/models-server';
 import {
+  BadRequestException,
   Body,
   Controller,
+  DefaultValuePipe,
   Get,
   NotFoundException,
   Param,
@@ -31,6 +40,11 @@ import {
 import { CertificationRunsService } from './certification-runs.service';
 import { CertificationSupportInterceptor } from './certification-support.interceptor';
 
+const TEAM_RUN_READ = {
+  privilege: 'team.sb-environment:read',
+  subject: { id: '__filtered__', teamId: 'teamId' },
+} as const;
+
 /** Starting a run on one of the team's data stores, and what the Start Run popup needs (AC-651). */
 @ApiTags('Certification')
 @UseInterceptors(SbEnvironmentEdfiTenantInterceptor, CertificationSupportInterceptor)
@@ -47,7 +61,7 @@ export class CertificationRunsController {
     @ReqEdfiTenant() edfiTenant: EdfiTenant,
     @Body() body: PostCertificationRunDto,
     @InjectFilter(CERT_RUN) validOdsIds: Ids,
-    @ReqUser() session?: GetSessionDataDto,
+    @ReqUser() session: GetSessionDataDto,
   ) {
     if (!checkId(body.odsId, validOdsIds)) throw new NotFoundException();
     return this.runsService.createRun({
@@ -56,7 +70,7 @@ export class CertificationRunsController {
       edfiTenant,
       odsId: body.odsId,
       certificationModel: body.certificationModel,
-      userId: session?.id ?? null,
+      userId: session.id,
     });
   }
 
@@ -74,13 +88,25 @@ export class CertificationRunsController {
 }
 
 /**
- * One run by its ID alone. The Scenarios page's address only has the run, so this is how the
- * page learns the run's environment, tenant and data store.
+ * The team's run history, and one run by its ID alone. The Scenarios page's address only has the
+ * run, so this is how the page learns the run's environment, tenant and data store.
  */
 @ApiTags('Certification')
 @Controller('teams/:teamId/certification/runs')
 export class CertificationTeamRunsController {
   constructor(private readonly runsService: CertificationRunsService) {}
+
+  @Get()
+  @Authorize(TEAM_RUN_READ)
+  async getRunHistory(
+    @Param('teamId', new ParseIntPipe()) teamId: number,
+    @AuthCache() authorizationCache: AuthorizationCache,
+  ) {
+    return this.runsService.findTeamRunHistory({
+      teamId,
+      validOdsIds: (edfiTenantId) => authorizationCache?.[CERT_READ]?.[edfiTenantId],
+    });
+  }
 
   /**
    * The guard can only check team membership here, because the tenant isn't in the route.
@@ -88,20 +114,51 @@ export class CertificationTeamRunsController {
    * may not see is a 404.
    */
   @Get(':runId')
-  @Authorize({
-    privilege: 'team.sb-environment:read',
-    subject: { id: '__filtered__', teamId: 'teamId' },
-  })
+  @Authorize(TEAM_RUN_READ)
   async getRun(
     @Param('teamId', new ParseIntPipe()) teamId: number,
     @Param('runId', new ParseIntPipe()) runId: number,
     @AuthCache() authorizationCache: AuthorizationCache,
   ) {
-    const certificationRun = await this.runsService.findTeamRun({
+    const certificationRun = await this.findReadableRun(teamId, runId, authorizationCache);
+    return this.runsService.toDto(certificationRun);
+  }
+
+  @Get(':runId/comments')
+  @Authorize(TEAM_RUN_READ)
+  async getComments(
+    @Param('teamId', new ParseIntPipe()) teamId: number,
+    @Param('runId', new ParseIntPipe()) runId: number,
+    @AuthCache() authorizationCache: AuthorizationCache,
+  ) {
+    const certificationRun = await this.findReadableRun(teamId, runId, authorizationCache);
+    return this.runsService.findRunComments(certificationRun.certificationRunId);
+  }
+
+  /** A page of the run's append-only history, newest first. */
+  @Get(':runId/events')
+  @Authorize(TEAM_RUN_READ)
+  async getEvents(
+    @Param('teamId', new ParseIntPipe()) teamId: number,
+    @Param('runId', new ParseIntPipe()) runId: number,
+    @Query('offset', new DefaultValuePipe(0), new ParseIntPipe()) offset: number,
+    @Query('limit', new DefaultValuePipe(CERT_RUN_EVENTS_DEFAULT_LIMIT), new ParseIntPipe())
+    limit: number,
+    @AuthCache() authorizationCache: AuthorizationCache,
+  ) {
+    if (offset < 0) throw new BadRequestException('offset must be 0 or more.');
+    if (limit < 1 || limit > CERT_RUN_EVENTS_MAX_LIMIT) {
+      throw new BadRequestException(`limit must be between 1 and ${CERT_RUN_EVENTS_MAX_LIMIT}.`);
+    }
+    const certificationRun = await this.findReadableRun(teamId, runId, authorizationCache);
+    return this.runsService.findRunEvents(certificationRun.certificationRunId, { offset, limit });
+  }
+
+  private findReadableRun(teamId: number, runId: number, authorizationCache: AuthorizationCache) {
+    return this.runsService.findTeamRun({
       runId,
       teamId,
       validOdsIds: (edfiTenantId) => authorizationCache?.[CERT_READ]?.[edfiTenantId],
     });
-    return this.runsService.toDto(certificationRun);
   }
 }
