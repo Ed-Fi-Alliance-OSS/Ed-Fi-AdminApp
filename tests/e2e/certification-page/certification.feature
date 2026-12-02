@@ -17,3 +17,35 @@ Feature: Certification happy path (PoC)
     Then all steps report Successful
     When the user goes back to the scenarios
     Then the Schools scenario shows as Successful
+
+  # Every scenario of the run is completed through eng/testing/sql/cert-complete-run-scenarios
+  # (running them all through the UI would take too long), so Send to Review becomes enabled the
+  # same way a fully executed run would. The workflow follows CERT_RUN_TRANSITIONS: Draft →
+  # Ready for review → In review → Changes requested → Ready for review with new changes →
+  # In review → Approved. Approved and Rejected are terminal, so reaching Rejected through the
+  # UI would need a whole new run; instead the status is flipped directly in the database
+  # (skipping the workflow rules) and the run page, which polls the run, must reflect it.
+  Scenario: Vendor sends the run to review and a reviewer approves it after requesting changes
+    Given the user is logged with a valid user
+    And the user click on Environment option
+    And the user enter to environment using the team FullSingleEnvironmentv2 with team ApiTest
+    And the vendor has ODS credentials for the data store
+    When the user requests a new certification for FullSingleEnvironmentv2
+    And the user complete all the scenarios
+    And the user sends the run to review
+    Then the run status shows as Ready for review
+    And the steps can no longer be executed
+    When the reviewer opens the Certification Dashboard
+    And the reviewer picks up the run
+    And the reviewer requests changes on the run
+    Then the run status shows as Changes requested
+    And the steps can be executed again
+    When the user sends the run to review
+    Then the run status shows as Ready for review with new changes
+    When the reviewer opens the Certification Dashboard
+    And the reviewer picks up the run
+    And the reviewer approves the run
+    Then the run status shows as Approved
+    And the steps can no longer be executed
+    When the run status is changed to Rejected directly in the database
+    Then the run status shows as Rejected

@@ -69,22 +69,22 @@ COMMIT;
 -- 5. Check: completed must equal enabled for Send to Review to be enabled.
 SELECT
   (SELECT count(*)
-   FROM cert_demo_params p
-   JOIN cert.certification_run r ON r."certificationRunId" = p.run_id
-   JOIN cert.domain_catalog d ON d."catalogVersionId" = r."catalogVersionId" AND d."isEnabled"
-   JOIN cert.scenario_catalog s ON s."domainId" = d."domainId" AND s."isEnabled") AS enabled_scenarios,
+    FROM cert_demo_params p
+    JOIN cert.certification_run r ON r."certificationRunId" = p.run_id
+    JOIN cert.domain_catalog d ON d."catalogVersionId" = r."catalogVersionId" AND d."isEnabled"
+    JOIN cert.scenario_catalog s ON s."domainId" = d."domainId" AND s."isEnabled") AS enabled_scenarios,
   (SELECT count(*)
-   FROM cert_demo_params p
-   JOIN cert.certification_run r ON r."certificationRunId" = p.run_id
-   JOIN cert.domain_catalog d ON d."catalogVersionId" = r."catalogVersionId" AND d."isEnabled"
-   JOIN cert.scenario_catalog s ON s."domainId" = d."domainId" AND s."isEnabled"
-   JOIN cert.certification_run_scenario rs
-     ON rs."certificationRunId" = r."certificationRunId"
+    FROM cert_demo_params p
+    JOIN cert.certification_run r ON r."certificationRunId" = p.run_id
+    JOIN cert.domain_catalog d ON d."catalogVersionId" = r."catalogVersionId" AND d."isEnabled"
+    JOIN cert.scenario_catalog s ON s."domainId" = d."domainId" AND s."isEnabled"
+    JOIN cert.certification_run_scenario rs
+      ON rs."certificationRunId" = r."certificationRunId"
     AND rs."scenarioId" = s."scenarioId"
     AND rs."status" = 'completed') AS completed_scenarios,
   (SELECT r."status"
-   FROM cert.certification_run r
-   JOIN cert_demo_params p ON p.run_id = r."certificationRunId") AS run_status;
+    FROM cert.certification_run r
+    JOIN cert_demo_params p ON p.run_id = r."certificationRunId") AS run_status;
 
 -- Other handy statements (replace <runId>):
 --

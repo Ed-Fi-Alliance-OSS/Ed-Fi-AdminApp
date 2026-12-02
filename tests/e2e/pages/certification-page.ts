@@ -218,6 +218,49 @@ class CertificationPage {
     })
   }
 
+  /** The run ID of the page's address, set once a run is opened. */
+  runIdFromUrl(): number {
+    const match = this.page.url().match(/\/certification\/runs\/(\d+)/)
+    if (!match) throw new Error(`Not on a certification run page: ${this.page.url()}`)
+    return Number(match[1])
+  }
+
+  /**
+   * Sends the run to review from the Scenarios page: the Send to Review button enables once
+   * every scenario of the run succeeded, and the confirmation's Send posts the transition.
+   */
+  async sendRunToReview() {
+    const send = this.page.getByRole('button', { name: 'Send to Review' })
+    await expect(send).toBeEnabled({ timeout: API_FETCH_TIMEOUT_MS })
+    await send.click()
+    await expect(this.modal).toBeVisible({ timeout: UI_RENDER_TIMEOUT_MS })
+    await this.modal.getByRole('button', { name: 'Send', exact: true }).click()
+    await expect(this.page.getByText('Run sent to review')).toBeVisible({
+      timeout: API_WRITE_TIMEOUT_MS,
+    })
+  }
+
+  /** Asserts the run's workflow status badge (CERT_RUN_STATUS_LABEL) on the Scenarios page. */
+  async expectRunStatus(label: string) {
+    const badge = this.page.locator('.chakra-badge', { hasText: new RegExp(`^${label}$`) })
+    await expect(badge.first()).toBeVisible({ timeout: API_FETCH_TIMEOUT_MS })
+  }
+
+  /** Asserts the run is locked: the review bar explains why steps can't be executed. */
+  async expectStepsLocked() {
+    await expect(this.page.getByText(/Steps can't be executed/)).toBeVisible({
+      timeout: API_FETCH_TIMEOUT_MS,
+    })
+  }
+
+  /** Asserts the run is editable again: no locked note, and Send to Review is offered. */
+  async expectStepsExecutable() {
+    await expect(this.page.getByRole('button', { name: 'Send to Review' })).toBeVisible({
+      timeout: API_FETCH_TIMEOUT_MS,
+    })
+    await expect(this.page.getByText(/Steps can't be executed/)).toHaveCount(0)
+  }
+
   /** The status label of a scenario on the Scenarios page ("Successful" once all its steps pass). */
   async scenarioStatus(name: string): Promise<string> {
     const row = this.tableRows.filter({
