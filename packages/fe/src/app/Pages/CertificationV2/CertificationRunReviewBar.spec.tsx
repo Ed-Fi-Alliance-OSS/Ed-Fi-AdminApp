@@ -17,6 +17,10 @@ jest.mock('../MyProducts/useCanSeeCertification', () => ({ useCanSeeCertificatio
 jest.mock('./useSendCertificationRunToReview', () => ({
   useSendCertificationRunToReview: jest.fn(),
 }));
+// The notice reads the run's history through React Query; its own spec covers what it says.
+jest.mock('./CertificationRunApprovedNotice', () => ({
+  CertificationRunApprovedNotice: () => 'Approved notice',
+}));
 const mockPopBanner = jest.fn();
 jest.mock('../../Layout/FeedbackBanner', () => ({ usePopBanner: () => mockPopBanner }));
 
@@ -151,11 +155,28 @@ describe('CertificationRunReviewBar', () => {
       'IN_REVIEW',
       "Reviewers are checking this run. Steps can't be executed unless they request changes.",
     ],
-    ['APPROVED', "This run was approved. Steps can't be executed."],
     ['REJECTED', "This run was rejected. Steps can't be executed."],
   ] as const)('explains why a %s run is locked', (status, note) => {
     render(bar({ status }));
     expect(screen.getByText(note)).toBeTruthy();
+  });
+
+  it('shows the approved notice instead of a gray note for an APPROVED run', () => {
+    render(bar({ status: 'APPROVED' }));
+    expect(screen.getByText('Approved notice')).toBeTruthy();
+    expect(screen.queryByText("This run was approved. Steps can't be executed.")).toBeNull();
+  });
+
+  it.each([
+    'DRAFT',
+    'CHANGES_REQUESTED',
+    'READY_FOR_REVIEW',
+    'READY_FOR_REVIEW_WITH_CHANGES',
+    'IN_REVIEW',
+    'REJECTED',
+  ] as const)('has no approved notice for a %s run', (status) => {
+    render(bar({ status }));
+    expect(screen.queryByText('Approved notice')).toBeNull();
   });
 
   it.each(['DRAFT', 'CHANGES_REQUESTED'] as const)('has no lock note for a %s run', (status) => {
