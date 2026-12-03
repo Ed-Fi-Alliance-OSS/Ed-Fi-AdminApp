@@ -88,6 +88,9 @@ const catalog = {
           name: 'Calendars',
           displayName: 'Calendars',
           displayOrder: 6,
+          pathGroup: null,
+          pathChoice: null,
+          needs: [],
         },
       ],
     },
@@ -101,6 +104,9 @@ const steps = [
     displayName: '01 - 1st Calendar is valid',
     stepType: 'CREATE',
     displayOrder: 1,
+    isOptional: false,
+    pathGroup: null,
+    pathChoice: null,
     parameters: [
       { parameterId: 484, type: 'input', name: 'schoolId', description: 'FIRST SCHOOL ID' },
       {
@@ -124,6 +130,9 @@ const steps = [
     displayName: null,
     stepType: 'UPDATE',
     displayOrder: 2,
+    isOptional: false,
+    pathGroup: null,
+    pathChoice: null,
     parameters: [
       {
         parameterId: 487,
@@ -180,8 +189,22 @@ const mockStepRuns = (runsByStepId: Record<number, unknown>, queryKey = STEP_RUN
   });
 
 /** What the statuses hook says about the run. */
-const mockRunState = (canExecuteSteps: boolean, run: object | null | undefined = null) =>
-  (useCertificationScenarioStatuses as jest.Mock).mockReturnValue({ run, canExecuteSteps });
+const mockRunState = (
+  canExecuteSteps: boolean,
+  run: object | null | undefined = null,
+  progress: {
+    statusByScenarioId?: Record<number, string>;
+    capturedVarNamesByScenarioId?: Record<number, string[]>;
+  } = {},
+) =>
+  (useCertificationScenarioStatuses as jest.Mock).mockReturnValue({
+    run,
+    canExecuteSteps,
+    isUnknown: false,
+    statusByScenarioId: {},
+    capturedVarNamesByScenarioId: {},
+    ...progress,
+  });
 
 /** The run in the address, which fixes the environment, tenant and data store. */
 const mockRun = (overrides: object = {}) =>
@@ -929,10 +952,16 @@ describe('CertificationPageExecution', () => {
       screen.queryByText(/Validate your credentials above/),
     ];
 
-    it('an MTSS run asks for no credentials', () => {
-      mockRun({ certificationModel: 'MTSS' });
+    it('an ASSESSMENTS run asks for no credentials', () => {
+      mockRun({ certificationModel: 'ASSESSMENTS' });
       renderSignedOut();
       expect(credentialPrompts()).toEqual([null, null, null]);
+    });
+
+    it('an MTSS run asks for credentials', () => {
+      mockRun({ certificationModel: 'MTSS' });
+      renderSignedOut();
+      expect(screen.getByTestId('auth-form')).toBeTruthy();
     });
 
     it('an SIS run on an outdated catalog asks for no credentials', () => {
@@ -944,8 +973,8 @@ describe('CertificationPageExecution', () => {
       expect(credentialPrompts()).toEqual([null, null, null]);
     });
 
-    it('an MTSS run sent to review still says why steps cannot be executed', () => {
-      mockRun({ certificationModel: 'MTSS' });
+    it('an ASSESSMENTS run sent to review still says why steps cannot be executed', () => {
+      mockRun({ certificationModel: 'ASSESSMENTS' });
       mockRunState(false, { runId: 7, status: 'IN_REVIEW', canExecuteSteps: false });
       renderSignedOut();
       expect(
@@ -975,21 +1004,28 @@ describe('CertificationPageExecution', () => {
       );
     });
 
-    it("disables Execute step and alerts that running MTSS scenarios isn't available yet", () => {
-      renderMtss();
+    const renderAssessments = (stepIndex: number) => {
+      mockRun({ certificationModel: 'ASSESSMENTS' });
+      (useCertificationSelection as jest.Mock).mockReturnValue({ scenarioId: 52 });
+      render(<CertificationPageExecution />);
+      fireEvent.click(screen.getAllByRole('button', { name: 'Open' })[stepIndex]);
+    };
+
+    it("disables Execute step and alerts that running ASSESSMENTS scenarios isn't available yet", () => {
+      renderAssessments(1);
 
       expect(executeButton().disabled).toBe(true);
       expect(screen.getByRole('alert').textContent).toBe(
-        "Running MTSS scenarios isn't available yet.",
+        "Running ASSESSMENTS scenarios isn't available yet.",
       );
       expect(screen.queryByText('Ready to execute')).toBeNull();
     });
 
-    it('asks for no parameters on a step that has them', () => {
-      renderMtss(0);
+    it('asks for no parameters on an ASSESSMENTS step that has them', () => {
+      renderAssessments(0);
 
       expect(screen.getByRole('alert').textContent).toBe(
-        "Running MTSS scenarios isn't available yet.",
+        "Running ASSESSMENTS scenarios isn't available yet.",
       );
       expect(screen.queryByText('Enter Validation Parameters')).toBeNull();
       expect(screen.queryByRole('textbox')).toBeNull();
@@ -1040,6 +1076,138 @@ describe('CertificationPageExecution', () => {
 
       expect(executeButton().disabled).toBe(false);
       expect(screen.queryByText(/isn't available yet/)).toBeNull();
+    });
+  });
+
+  describe('an MTSS run with needed values from other scenarios', () => {
+    const PUBLISH = 'Publish and Maintain Intervention Definitions';
+    const blockedMessage = `Run '${PUBLISH}' first.`;
+    const scenarioFixture = (scenarioId: number, name: string, needs: object[] = []) => ({
+      scenarioId,
+      domainId: 17,
+      name,
+      displayName: name,
+      displayOrder: scenarioId,
+      pathGroup: null,
+      pathChoice: null,
+      needs,
+    });
+    const mtssCatalog = {
+      ...catalog,
+      domains: [
+        {
+          ...catalog.domains[0],
+          scenarios: [
+            scenarioFixture(60, PUBLISH),
+            scenarioFixture(52, 'Assign Interventions', [
+              { scenario: PUBLISH, vars: ['interventionId', 'interventionDefinitionId'] },
+            ]),
+          ],
+        },
+      ],
+    };
+    const renderMtss = (stepIndex = 1) => {
+      mockRun({ certificationModel: 'MTSS' });
+      (useCertificationCatalog as jest.Mock).mockReturnValue(mtssCatalog);
+      (useCertificationSelection as jest.Mock).mockReturnValue({ scenarioId: 52 });
+      (useCertificationAuth as jest.Mock).mockReturnValue({
+        auth: validAuth,
+        setAuth: jest.fn(),
+        clearAuth: jest.fn(),
+      });
+      render(<CertificationPageExecution />);
+      fireEvent.click(screen.getAllByRole('button', { name: 'Open' })[stepIndex]);
+    };
+    const publishCaptured = {
+      capturedVarNamesByScenarioId: { 60: ['interventionId', 'interventionDefinitionId'] },
+    };
+
+    it('blocks a step whose needed values do not exist yet', () => {
+      renderMtss();
+
+      expect(screen.getByRole('alert').textContent).toBe(blockedMessage);
+      expect(executeButton().disabled).toBe(true);
+      expect(screen.queryByText('Ready to execute')).toBeNull();
+    });
+
+    it('hides the parameter inputs of a blocked step', () => {
+      renderMtss(0);
+
+      expect(screen.getByRole('alert').textContent).toBe(blockedMessage);
+      expect(screen.queryByText('Enter Validation Parameters')).toBeNull();
+      expect(screen.queryByRole('textbox')).toBeNull();
+    });
+
+    it('does not block while the statuses are unknown', () => {
+      (useCertificationScenarioStatuses as jest.Mock).mockReturnValue({
+        run: { runId: 7 },
+        canExecuteSteps: true,
+        isUnknown: true,
+        statusByScenarioId: {},
+        capturedVarNamesByScenarioId: {},
+      });
+      renderMtss();
+
+      expect(screen.queryByText(blockedMessage)).toBeNull();
+    });
+
+    it('lets the step run once the needed values were captured', () => {
+      mockRunState(true, { runId: 7 }, publishCaptured);
+      renderMtss();
+
+      expect(screen.queryByText(blockedMessage)).toBeNull();
+      expect(screen.getByText('Ready to execute')).toBeTruthy();
+      expect(executeButton().disabled).toBe(false);
+    });
+
+    it('lets the step run when the needed scenario completed', () => {
+      mockRunState(true, { runId: 7 }, { statusByScenarioId: { 60: 'completed' } });
+      renderMtss();
+
+      expect(screen.queryByText(blockedMessage)).toBeNull();
+      expect(executeButton().disabled).toBe(false);
+    });
+
+    describe('with a path whose alternative already passed', () => {
+      const pathSteps = [
+        { ...steps[0], stepId: 301, pathGroup: 'PATH', pathChoice: 1 },
+        { ...steps[1], stepId: 302, pathGroup: 'PATH', pathChoice: 2 },
+      ];
+      const renderRecovered = () => {
+        (useCertificationSteps as jest.Mock).mockReturnValue({
+          steps: pathSteps,
+          isPending: false,
+        });
+        mockStepRuns({ 302: { stepId: 302, status: 'success', inputs: {}, errors: [] } });
+        renderMtss(0);
+      };
+
+      it('labels the untaken path "Not required"', () => {
+        renderRecovered();
+
+        const row = screen.getByText('01 - 1st Calendar is valid').closest('tr') as HTMLElement;
+        expect(within(row).getByText('Not required')).toBeTruthy();
+        expect(within(row).queryByText('Not executed')).toBeNull();
+      });
+
+      it('shows no blocked alert on a "Not required" step', () => {
+        renderRecovered();
+
+        expect(screen.queryByText(blockedMessage)).toBeNull();
+      });
+    });
+
+    it('still shows a failed optional step as failed', () => {
+      (useCertificationSteps as jest.Mock).mockReturnValue({
+        steps: [{ ...steps[0], isOptional: true }, steps[1]],
+        isPending: false,
+      });
+      mockStepRuns({ 189: savedFailure });
+      renderMtss(1);
+
+      const row = screen.getByText('01 - 1st Calendar is valid').closest('tr') as HTMLElement;
+      expect(within(row).getByText('Failed')).toBeTruthy();
+      expect(within(row).getByText('Optional')).toBeTruthy();
     });
   });
 
