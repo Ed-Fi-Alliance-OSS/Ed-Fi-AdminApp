@@ -107,6 +107,7 @@ export class CertificationStepRunsService {
       scenarios: rows.map((row) => ({
         scenarioId: row.scenarioId,
         status: row.status as CertificationScenarioStatusDto['status'],
+        capturedVarNames: Object.keys(row.capturedVars ?? {}),
       })),
     });
   }
