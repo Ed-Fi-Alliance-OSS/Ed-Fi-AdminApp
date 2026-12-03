@@ -59,10 +59,10 @@ export const CreateRoleGlobalPage = () => {
             (type === RoleType.ResourceOwnership &&
               (p.code.startsWith('team.sb-environment') ||
                 p.code.startsWith('team.integration-provider'))) ||
-            (type === RoleType.UserTeam && p.code.startsWith('team.'))
+            (type === RoleType.UserTeam && p.code.startsWith('team.')),
         )
       : undefined,
-    me?.role?.privilegeIds
+    me?.role?.privilegeIds,
   );
   let privilegesError: undefined | string | DependencyErrors = undefined;
   try {
@@ -82,7 +82,7 @@ export const CreateRoleGlobalPage = () => {
               {
                 ...mutationErrCallback({ popGlobalBanner: popBanner, setFormError: setError }),
                 onSuccess: (result) => navigate(`/roles/${result.id}`),
-              }
+              },
             )
             .catch(noop);
         })}

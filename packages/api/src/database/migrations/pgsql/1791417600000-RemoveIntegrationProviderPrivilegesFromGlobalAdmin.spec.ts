@@ -25,7 +25,7 @@ describe('RemoveIntegrationProviderPrivilegesFromGlobalAdmin1791417600000 (pgsql
       await migration.up(queryRunner);
       expect(query).toHaveBeenCalledWith(
         `SELECT "privilegeIds" FROM "role" WHERE "id" = $1 AND "type" = $2`,
-        [2, '"UserGlobal"']
+        [2, '"UserGlobal"'],
       );
     });
 
@@ -75,7 +75,9 @@ describe('RemoveIntegrationProviderPrivilegesFromGlobalAdmin1791417600000 (pgsql
 
       const [[, [written]]] = updateCalls(query);
       expect(written).toEqual(
-        AC644_ALL_PRIVILEGE_CODES.filter((code) => !GLOBAL_ADMIN_WITHHELD_PRIVILEGE_CODES.includes(code))
+        AC644_ALL_PRIVILEGE_CODES.filter(
+          (code) => !GLOBAL_ADMIN_WITHHELD_PRIVILEGE_CODES.includes(code),
+        ),
       );
       expect(written).not.toContain('integration-provider:read');
     });
@@ -90,7 +92,9 @@ describe('RemoveIntegrationProviderPrivilegesFromGlobalAdmin1791417600000 (pgsql
 
       const [[, [written]]] = updateCalls(query);
       expect(written.slice(0, current.length)).toEqual(current);
-      expect(new Set(written)).toEqual(new Set([...current, ...GLOBAL_ADMIN_WITHHELD_PRIVILEGE_CODES]));
+      expect(new Set(written)).toEqual(
+        new Set([...current, ...GLOBAL_ADMIN_WITHHELD_PRIVILEGE_CODES]),
+      );
       expect(written).toHaveLength(new Set(written).size);
     });
 

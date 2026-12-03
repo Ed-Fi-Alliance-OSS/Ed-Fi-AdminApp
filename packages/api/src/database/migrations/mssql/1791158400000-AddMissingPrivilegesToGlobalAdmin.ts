@@ -20,7 +20,7 @@ export class AddMissingPrivilegesToGlobalAdmin1791158400000 implements Migration
   public async up(queryRunner: QueryRunner): Promise<void> {
     const rows: { privilegeIds: string | null }[] = await queryRunner.query(
       `SELECT [privilegeIds] FROM [role] WHERE [id] = @0 AND [type] = @1`,
-      [GLOBAL_ADMIN_ROLE_ID, GLOBAL_ADMIN_ROLE_TYPE]
+      [GLOBAL_ADMIN_ROLE_ID, GLOBAL_ADMIN_ROLE_TYPE],
     );
     if (!rows.length) return;
 

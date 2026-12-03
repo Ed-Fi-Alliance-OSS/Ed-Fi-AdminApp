@@ -91,21 +91,18 @@ export const applicationQueriesV2 = new EntityQueryBuilder({
 })
   .getAll('getAll', { ResDto: GetApplicationDtoV2 })
   .getOne('getOne', { ResDto: GetApplicationDtoV2 })
-  .put(
-    'put',
-    {
-      ResDto: GetApplicationDtoV2,
-      ReqDto: PutApplicationFormDtoV2,
-      // Explicit rather than relying on the builder's default (which happens
-      // to prefix-match `getAll`'s key here only because this `put` has no
-      // custom `path` override). Spelling it out avoids a repeat of the
-      // ApiClient bug this fixes elsewhere (a future `path` override on this
-      // `put` would silently break invalidation again if left implicit).
-      // Uses `putKeysToInvalidate` (not `listKeyToInvalidate`) so the entity's
-      // own `getOne` cache stays invalidated too, alongside the list.
-      keysToInvalidate: putKeysToInvalidate,
-    }
-  )
+  .put('put', {
+    ResDto: GetApplicationDtoV2,
+    ReqDto: PutApplicationFormDtoV2,
+    // Explicit rather than relying on the builder's default (which happens
+    // to prefix-match `getAll`'s key here only because this `put` has no
+    // custom `path` override). Spelling it out avoids a repeat of the
+    // ApiClient bug this fixes elsewhere (a future `path` override on this
+    // `put` would silently break invalidation again if left implicit).
+    // Uses `putKeysToInvalidate` (not `listKeyToInvalidate`) so the entity's
+    // own `getOne` cache stays invalidated too, alongside the list.
+    keysToInvalidate: putKeysToInvalidate,
+  })
   .put(
     'resetCreds',
     {
@@ -119,9 +116,12 @@ export const applicationQueriesV2 = new EntityQueryBuilder({
         kebabCaseName: 'application',
         adminApi: true,
         id: `${base.entity.id}/reset-credential`,
-      })
+      }),
   )
-  .post('post', { ResDto: undefined as unknown as ApplicationResponseV2, ReqDto: PostApplicationFormDtoV2 })
+  .post('post', {
+    ResDto: undefined as unknown as ApplicationResponseV2,
+    ReqDto: PostApplicationFormDtoV2,
+  })
   .delete('delete')
   .build();
 
@@ -133,15 +133,12 @@ export const applicationQueriesV3 = new EntityQueryBuilder({
 })
   .getAll('getAll', { ResDto: GetApplicationDtoV3 })
   .getOne('getOne', { ResDto: GetApplicationDtoV3 })
-  .put(
-    'put',
-    {
-      ResDto: GetApplicationDtoV3,
-      ReqDto: PutApplicationFormDtoV3,
-      // See applicationQueriesV2's `put` for why this is spelled out explicitly.
-      keysToInvalidate: putKeysToInvalidate,
-    }
-  )
+  .put('put', {
+    ResDto: GetApplicationDtoV3,
+    ReqDto: PutApplicationFormDtoV3,
+    // See applicationQueriesV2's `put` for why this is spelled out explicitly.
+    keysToInvalidate: putKeysToInvalidate,
+  })
   .post('post', { ResDto: PostApplicationResponseDtoV3, ReqDto: PostApplicationFormDtoV3 })
   .delete('delete')
   .build();
@@ -151,7 +148,7 @@ export const applicationQueriesV3 = new EntityQueryBuilder({
 // list page queries against - regardless of `applicationId` filtering.
 const apiClientListPathOverride = (
   base: { edfiTenant?: GetEdfiTenantDto; teamId?: string | number },
-  applicationId?: number
+  applicationId?: number,
 ) => {
   const query = applicationId === undefined ? '' : `?applicationId=${applicationId}`;
   return standardPath({
@@ -169,22 +166,18 @@ export const apiClientQueriesV2 = new EntityQueryBuilder({
   includeEdfiTenant: true,
   includeTeam: TeamOptions.Required,
 })
-  .getAll(
-    'getAll',
-    { ResDto: GetApiClientDtoV2 },
-    (base, extras: { applicationId?: number }) =>
-      apiClientListPathOverride(base, extras?.applicationId)
+  .getAll('getAll', { ResDto: GetApiClientDtoV2 }, (base, extras: { applicationId?: number }) =>
+    apiClientListPathOverride(base, extras?.applicationId),
   )
-  .getOne('getOne', { ResDto: GetApiClientDtoV2 },
-    (base) => {
-      return standardPath({
-        edfiTenant: base.edfiTenant,
-        teamId: base.teamId,
-        kebabCaseName: 'apiClient',
-        adminApi: true,
-        id: base.id,
-      });
-    })
+  .getOne('getOne', { ResDto: GetApiClientDtoV2 }, (base) => {
+    return standardPath({
+      edfiTenant: base.edfiTenant,
+      teamId: base.teamId,
+      kebabCaseName: 'apiClient',
+      adminApi: true,
+      id: base.id,
+    });
+  })
   .put(
     'put',
     {
@@ -217,7 +210,7 @@ export const apiClientQueriesV2 = new EntityQueryBuilder({
         kebabCaseName: 'apiClient',
         adminApi: true,
         id: base.entity.id,
-      })
+      }),
   )
   .put(
     'resetCreds',
@@ -232,18 +225,15 @@ export const apiClientQueriesV2 = new EntityQueryBuilder({
         kebabCaseName: 'apiClient',
         adminApi: true,
         id: `${base.entity.id}/reset-credential`,
-      })
+      }),
   )
-  .post(
-    'post',
-    { ResDto: PostApiClientResponseDtoV2, ReqDto: PostApiClientDtoV2 },
-    (base) =>
-      standardPath({
-        edfiTenant: base.edfiTenant,
-        teamId: base.teamId,
-        kebabCaseName: 'apiClient',
-        adminApi: true,
-      })
+  .post('post', { ResDto: PostApiClientResponseDtoV2, ReqDto: PostApiClientDtoV2 }, (base) =>
+    standardPath({
+      edfiTenant: base.edfiTenant,
+      teamId: base.teamId,
+      kebabCaseName: 'apiClient',
+      adminApi: true,
+    }),
   )
   .delete(
     'delete',
@@ -267,10 +257,7 @@ export const apiClientQueriesV2 = new EntityQueryBuilder({
           id: base.id,
         });
       },
-    } as unknown as (
-      base: { id: string | number },
-      extras: unknown
-    ) => string
+    } as unknown as (base: { id: string | number }, extras: unknown) => string,
   )
   .build();
 
@@ -280,22 +267,18 @@ export const apiClientQueriesV3 = new EntityQueryBuilder({
   includeEdfiTenant: true,
   includeTeam: TeamOptions.Required,
 })
-  .getAll(
-    'getAll',
-    { ResDto: GetApiClientDtoV3 },
-    (base, extras: { applicationId?: number }) =>
-      apiClientListPathOverride(base, extras?.applicationId)
+  .getAll('getAll', { ResDto: GetApiClientDtoV3 }, (base, extras: { applicationId?: number }) =>
+    apiClientListPathOverride(base, extras?.applicationId),
   )
-  .getOne('getOne', { ResDto: GetApiClientDtoV3 },
-    (base) => {
-      return standardPath({
-        edfiTenant: base.edfiTenant,
-        teamId: base.teamId,
-        kebabCaseName: 'apiClient',
-        adminApi: true,
-        id: base.id,
-      });
-    })
+  .getOne('getOne', { ResDto: GetApiClientDtoV3 }, (base) => {
+    return standardPath({
+      edfiTenant: base.edfiTenant,
+      teamId: base.teamId,
+      kebabCaseName: 'apiClient',
+      adminApi: true,
+      id: base.id,
+    });
+  })
   .put(
     'put',
     {
@@ -320,7 +303,7 @@ export const apiClientQueriesV3 = new EntityQueryBuilder({
         kebabCaseName: 'apiClient',
         adminApi: true,
         id: base.entity.id,
-      })
+      }),
   )
   .put(
     'resetCreds',
@@ -335,18 +318,15 @@ export const apiClientQueriesV3 = new EntityQueryBuilder({
         kebabCaseName: 'apiClient',
         adminApi: true,
         id: `${base.entity.id}/reset-credential`,
-      })
+      }),
   )
-  .post(
-    'post',
-    { ResDto: PostApiClientResponseDtoV3, ReqDto: PostApiClientDtoV3 },
-    (base) =>
-      standardPath({
-        edfiTenant: base.edfiTenant,
-        teamId: base.teamId,
-        kebabCaseName: 'apiClient',
-        adminApi: true,
-      })
+  .post('post', { ResDto: PostApiClientResponseDtoV3, ReqDto: PostApiClientDtoV3 }, (base) =>
+    standardPath({
+      edfiTenant: base.edfiTenant,
+      teamId: base.teamId,
+      kebabCaseName: 'apiClient',
+      adminApi: true,
+    }),
   )
   .delete(
     'delete',
@@ -370,10 +350,7 @@ export const apiClientQueriesV3 = new EntityQueryBuilder({
           id: base.id,
         });
       },
-    } as unknown as (
-      base: { id: string | number },
-      extras: unknown
-    ) => string
+    } as unknown as (base: { id: string | number }, extras: unknown) => string,
   )
   .build();
 
@@ -394,7 +371,7 @@ export const claimsetQueriesV2 = new EntityQueryBuilder({
         kebabCaseName: 'claimset',
         adminApi: true,
         id: `export?id=${pathParams.ids.join('&id=')}`,
-      })
+      }),
   )
   .getAll('getAll', { ResDto: GetClaimsetMultipleDtoV2 })
   .put('put', { ResDto: GetClaimsetSingleDtoV2, ReqDto: PutClaimsetFormDtoV2 })
@@ -419,7 +396,7 @@ export const claimsetQueriesV2 = new EntityQueryBuilder({
         kebabCaseName: 'claimset',
         adminApi: true,
         id: `import`,
-      })
+      }),
   )
   .post(
     'copy',
@@ -442,7 +419,7 @@ export const claimsetQueriesV2 = new EntityQueryBuilder({
         kebabCaseName: 'claimset',
         adminApi: true,
         id: `copy`,
-      })
+      }),
   )
   .delete('delete')
   .build();
@@ -465,7 +442,7 @@ export const claimsetQueriesV3 = new EntityQueryBuilder({
         kebabCaseName: 'claimset',
         adminApi: true,
         id: `export?id=${pathParams.ids.join('&id=')}`,
-      })
+      }),
   )
   .post(
     'import',
@@ -487,7 +464,7 @@ export const claimsetQueriesV3 = new EntityQueryBuilder({
         kebabCaseName: 'claimset',
         adminApi: true,
         id: `import`,
-      })
+      }),
   )
   .post(
     'copy',
@@ -510,7 +487,7 @@ export const claimsetQueriesV3 = new EntityQueryBuilder({
         kebabCaseName: 'claimset',
         adminApi: true,
         id: `copy`,
-      })
+      }),
   )
   .delete('delete')
   .build();

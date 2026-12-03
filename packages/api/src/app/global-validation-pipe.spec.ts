@@ -21,7 +21,7 @@ describe('createGlobalValidationPipe', () => {
   it('strips an injected primary key from a create body', async () => {
     const result = await pipe.transform(
       { id: 7, teamId: 1, userId: 2, roleId: 3 },
-      bodyOf(PostUserTeamMembershipDto)
+      bodyOf(PostUserTeamMembershipDto),
     );
 
     expect(result).toBeInstanceOf(PostUserTeamMembershipDto);
@@ -32,7 +32,7 @@ describe('createGlobalValidationPipe', () => {
   it('strips server-controlled audit columns and undeclared properties', async () => {
     const result = await pipe.transform(
       { name: 'New team', createdById: 99, modifiedById: 99, isAdmin: true },
-      bodyOf(PostTeamDto)
+      bodyOf(PostTeamDto),
     );
 
     expect(result).toEqual({ name: 'New team' });
@@ -70,7 +70,7 @@ describe('createGlobalValidationPipe', () => {
 
   it('still rejects invalid bodies with the existing validation error shape', async () => {
     await expect(
-      pipe.transform({ teamId: 'not-a-number', userId: 2 }, bodyOf(PostUserTeamMembershipDto))
+      pipe.transform({ teamId: 'not-a-number', userId: 2 }, bodyOf(PostUserTeamMembershipDto)),
     ).rejects.toBeInstanceOf(CustomHttpException);
   });
 });

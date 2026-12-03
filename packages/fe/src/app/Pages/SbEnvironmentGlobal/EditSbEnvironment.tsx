@@ -48,9 +48,9 @@ export const EditSbEnvironment = (props: { sbEnvironment: GetSbEnvironmentDto })
             {
               ...mutationErrCallback({ popGlobalBanner: popBanner, setFormError: setError }),
               onSuccess: goToView,
-            }
+            },
           )
-          .catch(noop)
+          .catch(noop),
       )}
     >
       <FormControl isInvalid={!!errors.name}>

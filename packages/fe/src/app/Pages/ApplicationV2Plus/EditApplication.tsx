@@ -89,12 +89,10 @@ function EditApplicationForm<D extends PutApplicationFormDtoV2 | PutApplicationF
   // reads the resolved response.
   config: {
     queries: {
-      put: (
-        params: Parameters<typeof applicationQueriesV2.put>[0]
-      ) => {
+      put: (params: Parameters<typeof applicationQueriesV2.put>[0]) => {
         mutateAsync: (
           args: { entity: D },
-          options?: MutateOptions<unknown, unknown, { entity: D }, unknown>
+          options?: MutateOptions<unknown, unknown, { entity: D }, unknown>,
         ) => Promise<unknown>;
       };
     };
@@ -118,7 +116,7 @@ function EditApplicationForm<D extends PutApplicationFormDtoV2 | PutApplicationF
     edorgQueries.getAll({
       edfiTenant,
       teamId,
-    })
+    }),
   );
   const profiles = useQuery(profileQueriesV2.getAll({ edfiTenant, teamId }));
   const edorgsByEdorgId = useMemo(() => {
@@ -136,7 +134,7 @@ function EditApplicationForm<D extends PutApplicationFormDtoV2 | PutApplicationF
     claimsetQueries.getAll({
       edfiTenant,
       teamId,
-    }) as UseQueryOptions<Record<string | number, ClaimsetEntity>>
+    }) as UseQueryOptions<Record<string | number, ClaimsetEntity>>,
   );
 
   const { mutateAsync: putApplication } = queries.put({
@@ -149,7 +147,7 @@ function EditApplicationForm<D extends PutApplicationFormDtoV2 | PutApplicationF
   const navigate = useNavigate();
   const goToView = () => {
     navigate(
-      `/as/${teamId}/sb-environments/${edfiTenant.sbEnvironmentId}/edfi-tenants/${edfiTenantId}/applications/${application.id}`
+      `/as/${teamId}/sb-environments/${edfiTenant.sbEnvironmentId}/edfi-tenants/${edfiTenantId}/applications/${application.id}`,
     );
   };
 
@@ -195,24 +193,29 @@ function EditApplicationForm<D extends PutApplicationFormDtoV2 | PutApplicationF
   // same shape as CreateApplicationForm — parameter type is the field-name
   // intersection of both branches (every field here except odsFieldName is
   // identical in name across V2/V3):
-  const field = (
-    name: keyof PutApplicationFormDtoV2 & keyof PutApplicationFormDtoV3
-  ) => name as Path<D>;
+  const field = (name: keyof PutApplicationFormDtoV2 & keyof PutApplicationFormDtoV3) =>
+    name as Path<D>;
   const errorMessage = (
-    name: keyof PutApplicationFormDtoV2 & keyof PutApplicationFormDtoV3
+    name: keyof PutApplicationFormDtoV2 & keyof PutApplicationFormDtoV3,
   ): string | undefined =>
-    (errors as Record<string, { message?: unknown } | undefined>)[name]?.message as string | undefined;
+    (errors as Record<string, { message?: unknown } | undefined>)[name]?.message as
+      string | undefined;
   // Scoped accessor for the one field whose *name* diverges (odsInstanceId
   // vs dataStoreId) — parameterized by props.odsFieldName instead of
   // hardcoded to one branch.
   const odsField = () => props.odsFieldName as unknown as Path<D>;
   const odsErrorMessage = (): string | undefined =>
     (errors as Record<string, { message?: unknown } | undefined>)[props.odsFieldName]?.message as
-      | string
-      | undefined;
+      string | undefined;
 
-  const selectedEdorgs = watch(field('educationOrganizationIds'), defaultValues.educationOrganizationIds as never) as number[];
-  const watchedProfileIds = watch(field('profileIds'), defaultValues.profileIds as never) as number[];
+  const selectedEdorgs = watch(
+    field('educationOrganizationIds'),
+    defaultValues.educationOrganizationIds as never,
+  ) as number[];
+  const watchedProfileIds = watch(
+    field('profileIds'),
+    defaultValues.profileIds as never,
+  ) as number[];
   // Stabilize the array reference so it doesn't change identity on every
   // render (which would otherwise defeat the filteredProfileOptions memo below).
   const selectedProfileIds = useMemo(() => watchedProfileIds || [], [watchedProfileIds]);
@@ -251,7 +254,7 @@ function EditApplicationForm<D extends PutApplicationFormDtoV2 | PutApplicationF
           subLabel: `${v.educationOrganizationId} ${v.discriminatorShort}`,
           discriminator: v.discriminator,
         },
-      ])
+      ]),
     );
   }, [edorgsByEdorgId, selectedEdorgs, selectedOds]);
 
@@ -265,7 +268,7 @@ function EditApplicationForm<D extends PutApplicationFormDtoV2 | PutApplicationF
       }
     });
     return Object.fromEntries(
-      Object.entries(filteredProfiles).map(([, v]) => [v.id, { value: v.id, label: v.name }])
+      Object.entries(filteredProfiles).map(([, v]) => [v.id, { value: v.id, label: v.name }]),
     );
   }, [profiles.data, selectedProfileIds]);
 
@@ -296,7 +299,7 @@ function EditApplicationForm<D extends PutApplicationFormDtoV2 | PutApplicationF
           goToView();
         },
         ...mutationErrCallback({ popGlobalBanner, setFormError }),
-      }
+      },
       // Errors are already surfaced via mutationErrCallback's onError above;
       // this catch only prevents an unhandled promise rejection.
     ).catch(() => undefined);
@@ -334,8 +337,8 @@ function EditApplicationForm<D extends PutApplicationFormDtoV2 | PutApplicationF
               setValue(
                 field('educationOrganizationIds'),
                 selectedEdorgs.filter(
-                  (edorg) => !!edorgsByEdorgId.data[edorgKeyV2({ edorg, ods: value })]
-                ) as never
+                  (edorg) => !!edorgsByEdorgId.data[edorgKeyV2({ edorg, ods: value })],
+                ) as never,
               );
             }}
             // AC-630 follow-up: for V3, selecting a different ODS here no
@@ -359,7 +362,7 @@ function EditApplicationForm<D extends PutApplicationFormDtoV2 | PutApplicationF
                       <Text as="span" mr={2}>
                         {getRelationDisplayName(
                           edorgKeyV2({ edorg: edorgId, ods: selectedOds }),
-                          edorgsByEdorgId
+                          edorgsByEdorgId,
                         )}
                       </Text>
                       {!hasIntegrationProvider && (

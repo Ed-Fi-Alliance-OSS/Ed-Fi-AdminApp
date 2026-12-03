@@ -23,7 +23,10 @@ describe('V3AdminApiVersionStrategy', () => {
         { provide: AdminApiServiceV3, useValue: adminApiServiceV3 },
         { provide: 'IJobQueueService', useValue: { send: jest.fn() } },
         { provide: getRepositoryToken(SbSyncQueue), useValue: { findOneBy: jest.fn() } },
-        { provide: getRepositoryToken(SbEnvironment), useValue: { findOne: jest.fn(), save: jest.fn() } },
+        {
+          provide: getRepositoryToken(SbEnvironment),
+          useValue: { findOne: jest.fn(), save: jest.fn() },
+        },
       ],
     }).compile();
 
@@ -92,7 +95,7 @@ describe('V3AdminApiVersionStrategy', () => {
     expect(mockedAxios.post).toHaveBeenCalledWith(
       'https://localhost/odsv7-adminv3-single-adminapi/connect/register',
       expect.any(String),
-      expect.any(Object)
+      expect.any(Object),
     );
   });
 });

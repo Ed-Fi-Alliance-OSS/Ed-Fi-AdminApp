@@ -129,11 +129,15 @@ export class GetApiClientDtoV3 {
     return this.name;
   }
 
-  static apiUrl(startingBlocks: boolean, domain: string, apiClientName: string, tenantName: string) {
+  static apiUrl(
+    startingBlocks: boolean,
+    domain: string,
+    apiClientName: string,
+    tenantName: string,
+  ) {
     const url = new URL(domain);
     url.protocol = 'https:';
-    if (startingBlocks)
-    {
+    if (startingBlocks) {
       const appName = sanitizeForUrl(apiClientName).slice(0, 40);
       const pathname = trimTrailingSlashes(url.pathname);
 
@@ -220,7 +224,7 @@ export type ApiClientWireDtoV3 = Omit<GetApiClientDtoV3, 'key' | 'displayName'> 
 };
 
 export const toGetApiClientDtoV3 = makeSerializer<GetApiClientDtoV3, ApiClientWireDtoV3>(
-  GetApiClientDtoV3
+  GetApiClientDtoV3,
 );
 
 export const toPostApiClientResponseDtoV3 = makeSerializer(PostApiClientResponseDtoV3);
@@ -245,11 +249,15 @@ export class GetApplicationDtoV3 {
     return this.applicationName;
   }
 
-  static apiUrl(startingBlocks: boolean, domain: string, applicationName: string, tenantName: string) {
+  static apiUrl(
+    startingBlocks: boolean,
+    domain: string,
+    applicationName: string,
+    tenantName: string,
+  ) {
     const url = new URL(domain);
     url.protocol = 'https:';
-    if (startingBlocks)
-    {
+    if (startingBlocks) {
       const appName = sanitizeForUrl(applicationName).slice(0, 40);
       const pathname = trimTrailingSlashes(url.pathname);
 
@@ -720,7 +728,7 @@ export class GetApplicationAssignedToDataStoreDtoV3 {
 }
 
 export const toGetApplicationAssignedToDataStoreDtoV3 = makeSerializer(
-  GetApplicationAssignedToDataStoreDtoV3
+  GetApplicationAssignedToDataStoreDtoV3,
 );
 
 export class PutUpdateDataStoreContextDtoV3 extends PostDataStoreContextDtoV3 {}

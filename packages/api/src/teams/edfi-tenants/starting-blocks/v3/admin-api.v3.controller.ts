@@ -131,7 +131,7 @@ export class AdminApiControllerV3 {
       return queueItem ? toSbSyncQueueDto(queueItem) : undefined;
     } catch (err) {
       Logger.warn(
-        `Could not queue ods-manage job for Admin API job ${data.adminApiJobId}: ${String(err)}`
+        `Could not queue ods-manage job for Admin API job ${data.adminApiJobId}: ${String(err)}`,
       );
       return undefined;
     }
@@ -401,7 +401,8 @@ export class AdminApiControllerV3 {
     if (existingApplication.dataStoreIds.length === 0) {
       throw new ValidationHttpException({
         field: 'educationOrganizationIds',
-        message: 'Application has no associated data store; cannot validate education organizations',
+        message:
+          'Application has no associated data store; cannot validate education organizations',
       });
     }
 
@@ -459,7 +460,10 @@ export class AdminApiControllerV3 {
     // across every credential, regardless of which store each one points at.
     if (
       this.checkApplicationEdorgsForUnsafeOperations(
-        { educationOrganizationIds: dto.educationOrganizationIds, dataStoreIds: existingApplication.dataStoreIds },
+        {
+          educationOrganizationIds: dto.educationOrganizationIds,
+          dataStoreIds: existingApplication.dataStoreIds,
+        },
         validIds,
       )
     ) {
@@ -907,7 +911,7 @@ export class AdminApiControllerV3 {
     // stale-tab race where the client's count is out of date.
     const applicationApiClients = await this.sbService.getApiClients(
       edfiTenant,
-      apiClient.applicationId
+      apiClient.applicationId,
     );
     if (applicationApiClients.length <= 1) {
       // Logged so a stale-tab retry can be told apart from the documented
@@ -915,7 +919,7 @@ export class AdminApiControllerV3 {
       // of 2). The race leaves no 409 behind; a stale tab does.
       Logger.warn(
         `Refused to delete the last credential of Application ${apiClient.applicationId} ` +
-          `(apiClientId ${apiClientId}, credential count ${applicationApiClients.length})`
+          `(apiClientId ${apiClientId}, credential count ${applicationApiClients.length})`,
       );
       throw new CustomHttpException(
         {
@@ -924,7 +928,7 @@ export class AdminApiControllerV3 {
           message:
             'An Application needs at least one credential to work. Create another credential before deleting this one.',
         },
-        409
+        409,
       );
     }
 
@@ -1107,14 +1111,11 @@ export class AdminApiControllerV3 {
       return await this.sbService.copyClaimset(edfiTenant, claimset);
     } catch (PostError: unknown) {
       Logger.error(
-         'Admin API copyClaimset failed: ' +
-           (axios.isAxiosError(PostError)
-             ? PostError.message +
-               ' (status ' +
-               (PostError.response?.status ?? 'unknown') +
-               ')'
-             : String(PostError))
-       );
+        'Admin API copyClaimset failed: ' +
+          (axios.isAxiosError(PostError)
+            ? PostError.message + ' (status ' + (PostError.response?.status ?? 'unknown') + ')'
+            : String(PostError)),
+      );
       if (axios.isAxiosError(PostError)) {
         if (isIAdminApiValidationError(PostError.response?.data)) {
           if (PostError.response.data.errors?.Name?.[0]?.includes('this name already exists')) {
@@ -1231,13 +1232,13 @@ export class AdminApiControllerV3 {
 
       const syncQueue = createdInstance.jobId
         ? await this.tryQueueOdsManageJob({
-              sbEnvironmentId: edfiTenant.sbEnvironmentId,
-              edfiTenantId: edfiTenant.id,
-              adminApiJobId: createdInstance.jobId,
-              operation: 'create',
-              odsName: instance.name,
-              odsId: createdOds.id,
-            })
+            sbEnvironmentId: edfiTenant.sbEnvironmentId,
+            edfiTenantId: edfiTenant.id,
+            adminApiJobId: createdInstance.jobId,
+            operation: 'create',
+            odsName: instance.name,
+            odsId: createdOds.id,
+          })
         : undefined;
 
       return syncQueue ? { id: createdOds.id, syncQueue } : { id: createdOds.id };
@@ -1296,7 +1297,9 @@ export class AdminApiControllerV3 {
     }
 
     if (localOds.status !== 'Created') {
-      throw new BadRequestException("ODS must be in 'Created' status to delete by instanceManageId");
+      throw new BadRequestException(
+        "ODS must be in 'Created' status to delete by instanceManageId",
+      );
     }
 
     const deleted = await this.sbService.deleteInstance(edfiTenant, instanceManageId);
@@ -1311,13 +1314,13 @@ export class AdminApiControllerV3 {
 
     const syncQueue = deleted?.jobId
       ? await this.tryQueueOdsManageJob({
-            sbEnvironmentId: edfiTenant.sbEnvironmentId,
-            edfiTenantId: edfiTenant.id,
-            adminApiJobId: deleted.jobId,
-            operation: 'delete',
-            odsName: localOds.odsInstanceName ?? localOds.dbName,
-            odsId: localOds.id,
-          })
+          sbEnvironmentId: edfiTenant.sbEnvironmentId,
+          edfiTenantId: edfiTenant.id,
+          adminApiJobId: deleted.jobId,
+          operation: 'delete',
+          odsName: localOds.odsInstanceName ?? localOds.dbName,
+          odsId: localOds.id,
+        })
       : undefined;
 
     return syncQueue ? { syncQueue } : {};
@@ -1383,7 +1386,10 @@ export class AdminApiControllerV3 {
   ) {
     {
       try {
-        return await this.sbService.putProfile(edfiTenant, profileId, { ...profile, id: profileId });
+        return await this.sbService.putProfile(edfiTenant, profileId, {
+          ...profile,
+          id: profileId,
+        });
       } catch (error) {
         if (error.response.data.title === 'Validation failed') {
           const errorDefiniton = error.response.data.errors['Definition'][0];
@@ -1414,14 +1420,11 @@ export class AdminApiControllerV3 {
       return await this.sbService.postProfile(edfiTenant, profile);
     } catch (PostError: unknown) {
       Logger.error(
-         'Admin API postProfile failed: ' +
-           (axios.isAxiosError(PostError)
-             ? PostError.message +
-               ' (status ' +
-               (PostError.response?.status ?? 'unknown') +
-               ')'
-             : String(PostError))
-       );
+        'Admin API postProfile failed: ' +
+          (axios.isAxiosError(PostError)
+            ? PostError.message + ' (status ' + (PostError.response?.status ?? 'unknown') + ')'
+            : String(PostError)),
+      );
       if (axios.isAxiosError(PostError)) {
         if (isIAdminApiValidationError(PostError.response?.data)) {
           if (PostError.response.data.errors?.Name?.[0]?.includes('this name already exists')) {
@@ -1429,14 +1432,16 @@ export class AdminApiControllerV3 {
               field: 'name',
               message: 'A profile with this name already exists. Please choose a different name.',
             });
-          } else if (PostError.response.data.errors?.Definition?.[0]?.includes('List of possible elements expected:')) {
+          } else if (
+            PostError.response.data.errors?.Definition?.[0]?.includes(
+              'List of possible elements expected:',
+            )
+          ) {
             const errorDefinition = PostError.response.data.errors['Definition'][0];
-            throw new ValidationHttpException(
-              {
-                field: 'definition',
-                message: `Invalid XML format for definition: ${errorDefinition}`,
-              }
-            );
+            throw new ValidationHttpException({
+              field: 'definition',
+              message: `Invalid XML format for definition: ${errorDefinition}`,
+            });
           } else {
             throw new CustomHttpException(
               {
@@ -1444,7 +1449,7 @@ export class AdminApiControllerV3 {
                 type: 'Error',
                 data: PostError.response.data,
               },
-              400
+              400,
             );
           }
         }

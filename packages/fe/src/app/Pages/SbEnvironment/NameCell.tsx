@@ -12,7 +12,7 @@ export const NameCell = (info: SbaaCellContext<GetSbEnvironmentDto>) => {
   const sbEnvironments = useQuery(
     sbEnvironmentQueries.getAll({
       teamId,
-    })
+    }),
   );
   const View = useReadTeamEntity({
     entity: info.row.original,

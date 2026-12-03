@@ -8,7 +8,10 @@ jest.mock('react', () => ({
   // render), so useState has no dispatcher to attach to. Stub it the same way
   // useMemo is stubbed above: return the initial value, discard updates
   // (nothing in this suite exercises the ODS selector's onChange interaction).
-  useState: (initial: unknown) => [typeof initial === 'function' ? (initial as () => unknown)() : initial, jest.fn()],
+  useState: (initial: unknown) => [
+    typeof initial === 'function' ? (initial as () => unknown)() : initial,
+    jest.fn(),
+  ],
 }));
 
 import { useForm } from 'react-hook-form';
@@ -20,15 +23,27 @@ import { useApplicationConfig } from './applicationConfig';
 
 jest.mock('react-router', () => ({ useNavigate: jest.fn() }));
 jest.mock('react-hook-form', () => ({ useForm: jest.fn() }));
-jest.mock('@tanstack/react-query', () => ({ useQuery: jest.fn(() => ({ data: {} })), useQueryClient: jest.fn() }));
-jest.mock('@hookform/resolvers/class-validator', () => ({ classValidatorResolver: jest.fn((Dto) => Dto) }));
+jest.mock('@tanstack/react-query', () => ({
+  useQuery: jest.fn(() => ({ data: {} })),
+  useQueryClient: jest.fn(),
+}));
+jest.mock('@hookform/resolvers/class-validator', () => ({
+  classValidatorResolver: jest.fn((Dto) => Dto),
+}));
 jest.mock('../../Layout/FeedbackBanner', () => ({ usePopBanner: jest.fn(() => jest.fn()) }));
 jest.mock('../../helpers', () => ({
   useTeamEdfiTenantNavContextLoaded: jest.fn(),
   getRelationDisplayName: jest.fn(() => '-'),
-  useOdsTerminology: jest.fn(() => ({ singular: 'ODS', plural: 'Ods', listTitle: 'ODS', createTitle: 'Create ODS' })),
+  useOdsTerminology: jest.fn(() => ({
+    singular: 'ODS',
+    plural: 'Ods',
+    listTitle: 'ODS',
+    createTitle: 'Create ODS',
+  })),
 }));
-jest.mock('../../helpers/mutationErrCallback', () => ({ mutationErrCallback: jest.fn(() => ({})) }));
+jest.mock('../../helpers/mutationErrCallback', () => ({
+  mutationErrCallback: jest.fn(() => ({})),
+}));
 jest.mock('../../helpers/EntitySelectors', () => ({
   SelectClaimsetV2: () => null,
   SelectEdorg: () => null,
@@ -36,9 +51,23 @@ jest.mock('../../helpers/EntitySelectors', () => ({
   SelectProfile: () => null,
   SelectVendorV2: () => null,
 }));
-jest.mock('../../api', () => ({ applicationQueriesV2: { put: jest.fn() }, edorgQueries: { getAll: jest.fn() }, profileQueriesV2: { getAll: jest.fn() }, queryKey: jest.fn() }));
-jest.mock('../../api-v2', () => ({ QUERY_KEYS: { edfiTenants: 'edfiTenants', applications: 'applications', integrationProviders: 'integrationProviders', integrationApps: 'integrationApps' } }));
-jest.mock('@edanalytics/common-ui', () => ({ Icons: { Delete: () => null, InfoCircle: () => null } }));
+jest.mock('../../api', () => ({
+  applicationQueriesV2: { put: jest.fn() },
+  edorgQueries: { getAll: jest.fn() },
+  profileQueriesV2: { getAll: jest.fn() },
+  queryKey: jest.fn(),
+}));
+jest.mock('../../api-v2', () => ({
+  QUERY_KEYS: {
+    edfiTenants: 'edfiTenants',
+    applications: 'applications',
+    integrationProviders: 'integrationProviders',
+    integrationApps: 'integrationApps',
+  },
+}));
+jest.mock('@edanalytics/common-ui', () => ({
+  Icons: { Delete: () => null, InfoCircle: () => null },
+}));
 jest.mock('./applicationConfig', () => ({
   useApplicationConfig: Object.assign(jest.fn(), { match: jest.fn() }),
   getDataStoreIds: jest.requireActual('./applicationEntity').getDataStoreIds,
@@ -93,7 +122,11 @@ const setup = (version: 'v2' | 'v3', claimsetGetAll = jest.fn()) => {
   const putMutateAsync = jest.fn().mockResolvedValue(undefined);
   mockUseNavigate.mockReturnValue(jest.fn());
   mockUseQueryClient.mockReturnValue({ invalidateQueries: jest.fn() });
-  mockUseNavContext.mockReturnValue({ edfiTenantId: 3, teamId: 1, edfiTenant: { id: 3, sbEnvironmentId: 2 } });
+  mockUseNavContext.mockReturnValue({
+    edfiTenantId: 3,
+    teamId: 1,
+    edfiTenant: { id: 3, sbEnvironmentId: 2 },
+  });
   mockUseClaimsetConfig.mockReturnValue({ queries: { getAll: claimsetGetAll } });
   // handleSubmit's submit callback merges the real `defaultValues` passed to
   // useForm(...) with a couple overrides, mirroring how react-hook-form
@@ -106,10 +139,8 @@ const setup = (version: 'v2' | 'v3', claimsetGetAll = jest.fn()) => {
     control: {},
     watch: jest.fn(() => []),
     setValue: jest.fn(),
-    handleSubmit:
-      (submit: (data: Record<string, unknown>) => Promise<void>) =>
-      () =>
-        submit({ ...options.defaultValues, id: 1, applicationName: 'App' }),
+    handleSubmit: (submit: (data: Record<string, unknown>) => Promise<void>) => () =>
+      submit({ ...options.defaultValues, id: 1, applicationName: 'App' }),
     setError: jest.fn(),
     formState: { errors: {}, isSubmitting: false },
   }));
@@ -118,7 +149,9 @@ const setup = (version: 'v2' | 'v3', claimsetGetAll = jest.fn()) => {
     queries: { put: jest.fn(() => ({ mutateAsync: putMutateAsync })) },
     PutFormDto: class PutFormDtoStub {},
   };
-  mockMatch.mockImplementation((handlers: Record<string, (cfg: typeof config) => unknown>) => handlers[version](config));
+  mockMatch.mockImplementation((handlers: Record<string, (cfg: typeof config) => unknown>) =>
+    handlers[version](config),
+  );
   return { putMutateAsync };
 };
 
@@ -145,7 +178,7 @@ describe('EditApplication', () => {
     await form.props.onSubmit();
     expect(putMutateAsync).toHaveBeenCalledWith(
       expect.objectContaining({ entity: expect.objectContaining({ integrationProviderId: 42 }) }),
-      expect.anything()
+      expect.anything(),
     );
   });
 

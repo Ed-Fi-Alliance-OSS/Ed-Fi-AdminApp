@@ -49,9 +49,9 @@ export const EditRole = (props: { role: GetRoleDto }) => {
             {
               ...mutationErrCallback({ popGlobalBanner: popBanner, setFormError: setError }),
               onSuccess: goToView,
-            }
+            },
           )
-          .catch(noop)
+          .catch(noop),
       )}
     >
       <FormControl isInvalid={!!errors.id}>

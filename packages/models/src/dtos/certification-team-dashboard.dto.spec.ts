@@ -36,17 +36,19 @@ describe('toCertificationTeamDashboardCounts', () => {
         'READY_FOR_REVIEW_WITH_CHANGES',
         'APPROVED',
         'REJECTED',
-      ] as CertRunStatus[])
+      ] as CertRunStatus[]),
     ).toEqual({ waitingOnUs: 2, readyForReview: 3, executingNow: 5, approved: 1 });
   });
 
   it('executingNow is every open status and never counts Approved or Rejected', () => {
-    expect(toCertificationTeamDashboardCounts(['APPROVED', 'REJECTED'] as CertRunStatus[])).toEqual({
-      waitingOnUs: 0,
-      readyForReview: 0,
-      executingNow: 0,
-      approved: 1,
-    });
+    expect(toCertificationTeamDashboardCounts(['APPROVED', 'REJECTED'] as CertRunStatus[])).toEqual(
+      {
+        waitingOnUs: 0,
+        readyForReview: 0,
+        executingNow: 0,
+        approved: 1,
+      },
+    );
   });
 
   it('empty input gives zeros', () => {

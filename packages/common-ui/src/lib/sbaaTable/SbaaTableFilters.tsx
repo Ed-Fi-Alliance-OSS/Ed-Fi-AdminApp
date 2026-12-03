@@ -150,7 +150,7 @@ const Filters = () => {
   const filterableColumns = table.getAllFlatColumns().filter(
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     (column: SbaaColumn<any> & WithMetaType) =>
-      column.getCanFilter() && !column.getIsFiltered() && column.columnDef.meta?.type
+      column.getCanFilter() && !column.getIsFiltered() && column.columnDef.meta?.type,
   );
 
   const { columnFilters } = table.state;

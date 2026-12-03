@@ -12,7 +12,7 @@ export class RolesService {
   constructor(
     @InjectRepository(Role)
     private rolesRepository: Repository<Role>,
-    private readonly privilegeGrantGuard: PrivilegeGrantGuardService
+    private readonly privilegeGrantGuard: PrivilegeGrantGuardService,
   ) {}
 
   async create(createRoleDto: PostRoleDto, actorId: number) {
@@ -23,13 +23,13 @@ export class RolesService {
     }
     if (createRoleDto.type !== RoleType.UserTeam) {
       throw new BadRequestException(
-        `Attempting to update invalid role type (${createRoleDto.type})`
+        `Attempting to update invalid role type (${createRoleDto.type})`,
       );
     }
     await this.privilegeGrantGuard.assertCanGrant(
       actorId,
       uniqueReqPrivileges,
-      createRoleDto.teamId
+      createRoleDto.teamId,
     );
     return this.rolesRepository.save({
       teamId: createRoleDto.teamId,
@@ -94,13 +94,13 @@ export class RolesService {
         };
       }
       const addedPrivileges = uniqueReqPrivileges.filter(
-        (code) => !(old.privilegeIds ?? []).includes(code)
+        (code) => !(old.privilegeIds ?? []).includes(code),
       );
       const missing = await this.privilegeGrantGuard.findMissing(
         actorId,
         addedPrivileges,
         teamId,
-        `role ${id}`
+        `role ${id}`,
       );
       if (missing.length) {
         return {

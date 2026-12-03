@@ -23,7 +23,7 @@ export class RolesGlobalService {
     private usersRepository: Repository<User>,
     @InjectRepository(Ownership)
     private ownershipsRepository: Repository<Ownership>,
-    private readonly privilegeGrantGuard: PrivilegeGrantGuardService
+    private readonly privilegeGrantGuard: PrivilegeGrantGuardService,
   ) {}
   async create(createRoleDto: PostRoleDto, actorId: number) {
     const uniqueReqPrivileges = _.uniq(createRoleDto.privilegeIds);
@@ -50,8 +50,15 @@ export class RolesGlobalService {
     if (uniqueReqPrivileges.some((code) => !PRIVILEGES[code])) {
       throw new BadRequestException('Invalid privileges');
     }
-    const addedPrivileges = uniqueReqPrivileges.filter((code) => !(old.privilegeIds ?? []).includes(code));
-    await this.privilegeGrantGuard.assertCanGrant(actorId, addedPrivileges, undefined, `role ${id}`);
+    const addedPrivileges = uniqueReqPrivileges.filter(
+      (code) => !(old.privilegeIds ?? []).includes(code),
+    );
+    await this.privilegeGrantGuard.assertCanGrant(
+      actorId,
+      addedPrivileges,
+      undefined,
+      `role ${id}`,
+    );
     return this.rolesRepository.save({
       ...old,
       name: updateRoleDto.name,
@@ -65,7 +72,7 @@ export class RolesGlobalService {
     id: number,
     user: GetUserDto,
     force: boolean,
-    checkAbility: CheckAbilityType
+    checkAbility: CheckAbilityType,
   ): Promise<undefined>;
   async remove(id: number, user: GetUserDto, force = false, checkAbility?: CheckAbilityType) {
     const old = await this.findOne(id).catch(throwNotFound);
@@ -128,10 +135,10 @@ export class RolesGlobalService {
             type: 'Error',
             title: 'Insufficient privileges for force delete',
             message: `You don't have permission to delete this role because it's still being used by ${joinStrsNice(
-              unauthorizedFks
+              unauthorizedFks,
             )} and you lack the privileges necessary to modify those.`,
           },
-          403
+          403,
         );
       }
     }

@@ -186,7 +186,7 @@ export const odsQueries = new EntityQueryBuilder({
       teamId: base.teamId,
       kebabCaseName: 'ods',
       id: `${odsId}/row-count`,
-    })
+    }),
   )
   .build();
 
@@ -303,7 +303,7 @@ export const roleQueries = new EntityQueryBuilder({
         }),
       ],
     },
-    (base) => `${baseUrl}/roles/${base.id}?force=true`
+    (base) => `${baseUrl}/roles/${base.id}?force=true`,
   )
   .build();
 
@@ -318,7 +318,7 @@ export const sbEnvironmentQueriesGlobal = new EntityQueryBuilder({
   .put(
     'registerMeta',
     { ReqDto: PutSbEnvironmentMeta, ResDto: GetSbEnvironmentDto },
-    (base) => `${baseUrl}/sb-environments/${base.entity.id}/meta-arn`
+    (base) => `${baseUrl}/sb-environments/${base.entity.id}/meta-arn`,
   )
   .post('post', { ReqDto: PostSbEnvironmentDto, ResDto: PostSbEnvironmentResponseDto })
   .delete('delete', {
@@ -346,12 +346,12 @@ export const sbEnvironmentQueriesGlobal = new EntityQueryBuilder({
         ['edfi-tenants'],
       ],
     },
-    (base) => `${baseUrl}/sb-environments/${base.entity.id}/refresh-resources`
+    (base) => `${baseUrl}/sb-environments/${base.entity.id}/refresh-resources`,
   )
   .put(
     'reloadTenants',
     { ReqDto: Id, ResDto: OperationResultDto },
-    (base) => `${baseUrl}/sb-environments/${base.entity.id}/reload-tenants`
+    (base) => `${baseUrl}/sb-environments/${base.entity.id}/reload-tenants`,
   )
   .build();
 
@@ -365,8 +365,16 @@ export const sbEnvironmentQueries = new EntityQueryBuilder({
   .put('put', { ReqDto: PutSbEnvironmentDto, ResDto: GetSbEnvironmentDto })
   .put('registerMeta', { ReqDto: PutSbEnvironmentMeta, ResDto: GetSbEnvironmentDto })
   .post('post', { ReqDto: PostSbEnvironmentDto, ResDto: PostSbEnvironmentResponseDto })
-  .post('checkEdFiVersionAndTenantMode', { ReqDto: Object, ResDto: Object }, () => `${baseUrl}/sb-environments/checkEdFiVersionAndTenantMode`)
-  .post('validateAdminApiUrl', { ReqDto: Object, ResDto: Object }, () => `${baseUrl}/sb-environments/validateAdminApiUrl`)
+  .post(
+    'checkEdFiVersionAndTenantMode',
+    { ReqDto: Object, ResDto: Object },
+    () => `${baseUrl}/sb-environments/checkEdFiVersionAndTenantMode`,
+  )
+  .post(
+    'validateAdminApiUrl',
+    { ReqDto: Object, ResDto: Object },
+    () => `${baseUrl}/sb-environments/validateAdminApiUrl`,
+  )
   .delete('delete')
   .build();
 
@@ -392,19 +400,19 @@ export const edfiTenantQueriesGlobal = new EntityQueryBuilder({
     'v2Keygen',
     { ReqDto: Id, ResDto: OperationResultDto },
     (base) =>
-      `${baseUrl}/sb-environments/${base.sbEnvironmentId}/edfi-tenants/${base.entity.id}/admin-api-v2-keygen`
+      `${baseUrl}/sb-environments/${base.sbEnvironmentId}/edfi-tenants/${base.entity.id}/admin-api-v2-keygen`,
   )
   .put(
     'registerApiManual',
     { ReqDto: PutEdfiTenantAdminApi, ResDto: OperationResultDto },
     (base) =>
-      `${baseUrl}/sb-environments/${base.sbEnvironmentId}/edfi-tenants/${base.entity.id}/update-admin-api`
+      `${baseUrl}/sb-environments/${base.sbEnvironmentId}/edfi-tenants/${base.entity.id}/update-admin-api`,
   )
   .put(
     'registerApiAuto',
     { ReqDto: PutEdfiTenantAdminApiRegister, ResDto: OperationResultDto },
     (base) =>
-      `${baseUrl}/sb-environments/${base.sbEnvironmentId}/edfi-tenants/${base.entity.id}/register-admin-api`
+      `${baseUrl}/sb-environments/${base.sbEnvironmentId}/edfi-tenants/${base.entity.id}/register-admin-api`,
   )
   .put(
     'refreshResources',
@@ -428,13 +436,13 @@ export const edfiTenantQueriesGlobal = new EntityQueryBuilder({
       ],
     },
     (base) =>
-      `${baseUrl}/sb-environments/${base.sbEnvironmentId}/edfi-tenants/${base.entity.id}/refresh-resources`
+      `${baseUrl}/sb-environments/${base.sbEnvironmentId}/edfi-tenants/${base.entity.id}/refresh-resources`,
   )
   .put(
     'checkConnection',
     { ReqDto: Id, ResDto: OperationResultDto },
     (base) =>
-      `${baseUrl}/sb-environments/${base.sbEnvironmentId}/edfi-tenants/${base.entity.id}/check-admin-api`
+      `${baseUrl}/sb-environments/${base.sbEnvironmentId}/edfi-tenants/${base.entity.id}/check-admin-api`,
   )
   .delete('delete')
   .build();
@@ -475,7 +483,7 @@ export const teamQueries = new EntityQueryBuilder({
   .getAll(
     'navSearchList',
     { ResDto: EnvNavDto },
-    (base, extras: { teamId: number }) => `${baseUrl}/teams/${extras.teamId}/env-nav`
+    (base, extras: { teamId: number }) => `${baseUrl}/teams/${extras.teamId}/env-nav`,
   )
   .delete('delete', { keysToInvalidate: alsoMyTeams(listKeyToInvalidate) })
   .build();
@@ -553,16 +561,22 @@ export const applicationQueriesV1 = new EntityQueryBuilder({
       }),
     ],
   })
-  .put('resetCredential', { ResDto: undefined as unknown as ApplicationResponseV1, ReqDto: Id }, (base) =>
-    standardPath({
-      edfiTenant: base.edfiTenant,
-      teamId: base.teamId,
-      kebabCaseName: 'application',
-      adminApi: true,
-      id: `${base.entity.id}/reset-credential`,
-    })
+  .put(
+    'resetCredential',
+    { ResDto: undefined as unknown as ApplicationResponseV1, ReqDto: Id },
+    (base) =>
+      standardPath({
+        edfiTenant: base.edfiTenant,
+        teamId: base.teamId,
+        kebabCaseName: 'application',
+        adminApi: true,
+        id: `${base.entity.id}/reset-credential`,
+      }),
   )
-  .post('post', { ResDto: undefined as unknown as ApplicationResponseV1, ReqDto: PostApplicationForm })
+  .post('post', {
+    ResDto: undefined as unknown as ApplicationResponseV1,
+    ReqDto: PostApplicationForm,
+  })
   .delete('delete')
   .build();
 
@@ -621,7 +635,7 @@ export const odsManageJobQueries = {
     queryFn: () =>
       methods.getOne(
         `teams/${params.teamId}/edfi-tenants/${params.edfiTenantId}/odss/jobs/${params.operation}/${params.jobId}`,
-        OdsManageJobDto
+        OdsManageJobDto,
       ),
     refetchInterval: params.refetchInterval,
     // A 404 means "not found or not allowed", which will not change by retrying.
@@ -639,7 +653,7 @@ export function usePrivilegeCache<
     teamId?: string | number;
     edfiTenantId?: string | number;
     sbEnvironmentId?: string | number;
-  }
+  },
 >(config: ConfigType[]) {
   const wholeCache = usePrivilegeCacheQueryNew(config.map((c) => ({ ...c, privilege: undefined })));
   return wholeCache.map((cache, i) => {
@@ -667,7 +681,7 @@ export function usePrivilegeCacheQueryNew<
     teamId?: string | number;
     edfiTenantId?: string | number;
     sbEnvironmentId?: string | number;
-  }
+  },
 >(config: ConfigType[]) {
   return useQueries({
     queries: config.map((c): UseQueryOptions<FeAuthCache> => {
@@ -688,7 +702,7 @@ export function usePrivilegeCacheQueryNew<
           return apiClient.get(
             `/auth/cache${c.teamId !== undefined ? `/${c.teamId}` : ''}${
               query === '' ? '' : `?${query}`
-            }`
+            }`,
           );
         },
       };

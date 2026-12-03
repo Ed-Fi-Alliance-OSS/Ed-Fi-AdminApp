@@ -103,7 +103,7 @@ describe('useOdsActions', () => {
     expect(mockInstancesDelete).toHaveBeenCalledWith({ edfiTenant: { id: 3 }, teamId: 1 });
     expect(instancesMutateAsync).toHaveBeenCalledWith(
       { id: 77 },
-      expect.objectContaining({ onSuccess: expect.any(Function) })
+      expect.objectContaining({ onSuccess: expect.any(Function) }),
     );
     expect(odsMutateAsync).not.toHaveBeenCalled();
   });
@@ -133,7 +133,7 @@ describe('useOdsActions', () => {
     expect(mockOdsDelete).toHaveBeenCalledWith({ edfiTenant: { id: 3 }, teamId: 1 });
     expect(odsMutateAsync).toHaveBeenCalledWith(
       { id: 5 },
-      expect.objectContaining({ onSuccess: expect.any(Function) })
+      expect.objectContaining({ onSuccess: expect.any(Function) }),
     );
     expect(instancesMutateAsync).not.toHaveBeenCalled();
   });
@@ -147,7 +147,9 @@ describe('useOdsActions', () => {
     expect(setQueryDataSpy).toHaveBeenCalledWith(['odss-list-key'], expect.any(Function));
     expect(setQueryDataSpy).toHaveBeenCalledWith(['odss-detail-key'], expect.any(Function));
 
-    const updateList = setQueryDataSpy.mock.calls[0][1] as (arg: Record<number, GetOdsDto>) => Record<number, GetOdsDto>;
+    const updateList = setQueryDataSpy.mock.calls[0][1] as (
+      arg: Record<number, GetOdsDto>,
+    ) => Record<number, GetOdsDto>;
     const updateDetail = setQueryDataSpy.mock.calls[1][1] as (arg: GetOdsDto) => GetOdsDto;
     const cachedList = {
       5: Object.assign(new GetOdsDto(), {
@@ -199,7 +201,7 @@ describe('useOdsActions', () => {
         syncQueue: { id: 'job-4', state: 'created' },
         linkTo: '/as/1/sb-environments/2/edfi-tenants/3/odss/jobs/delete/job-4',
         subject: 'ODS deletion',
-      })
+      }),
     );
   });
 

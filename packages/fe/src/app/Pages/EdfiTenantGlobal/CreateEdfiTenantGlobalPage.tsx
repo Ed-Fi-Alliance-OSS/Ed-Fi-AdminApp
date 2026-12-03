@@ -47,9 +47,9 @@ export const CreateEdfiTenantGlobalPage = () => {
                     navigate(`/sb-environments/${sbEnvironment.id}/edfi-tenants/${result.id}`);
                   },
                   ...mutationErrCallback({ setFormError: setError, popGlobalBanner: popBanner }),
-                }
+                },
               )
-              .catch(noop)
+              .catch(noop),
           )}
         >
           <FormControl isRequired isInvalid={!!errors.name}>

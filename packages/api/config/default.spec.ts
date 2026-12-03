@@ -47,7 +47,9 @@ describe('default.js SESSION_SECRET', () => {
   });
 
   it('passes through an array of secrets fetched from AWS Secrets Manager', async () => {
-    const send = jest.fn().mockResolvedValue({ SecretString: JSON.stringify(['new-aws-secret', 'old-aws-secret']) });
+    const send = jest
+      .fn()
+      .mockResolvedValue({ SecretString: JSON.stringify(['new-aws-secret', 'old-aws-secret']) });
     (SecretsManagerClient as unknown as jest.Mock).mockImplementation(() => ({ send }));
 
     const result = await resolveSessionSecret({
@@ -66,8 +68,10 @@ describe('default.js SESSION_SECRET', () => {
       resolveSessionSecret({
         AWS_SESSION_SECRET: 'arn:aws:secretsmanager:session-secret',
         AWS_REGION: 'us-east-2',
-      })
-    ).rejects.toThrow('No client config values defined for the session secret when requesting secrets');
+      }),
+    ).rejects.toThrow(
+      'No client config values defined for the session secret when requesting secrets',
+    );
   });
 });
 

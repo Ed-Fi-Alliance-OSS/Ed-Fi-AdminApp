@@ -20,12 +20,12 @@ export const AuthStrategyBadge = (props: {
     ? authOverride
       ? { colorScheme: 'blue' }
       : authDefault
-      ? { colorScheme: 'gray', color: 'gray.600', fontStyle: 'italic' }
-      : { colorScheme: 'orange' }
+        ? { colorScheme: 'gray', color: 'gray.600', fontStyle: 'italic' }
+        : { colorScheme: 'orange' }
     : { colorScheme: 'red' };
   return (
     <Badge textTransform="none" {...badgeProps}>
-      {hasAtAll ? authOverride ?? authDefault ?? 'Auth strategy unknown' : 'Denied'}
+      {hasAtAll ? (authOverride ?? authDefault ?? 'Auth strategy unknown') : 'Denied'}
     </Badge>
   );
 };

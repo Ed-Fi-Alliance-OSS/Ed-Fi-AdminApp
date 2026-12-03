@@ -73,7 +73,7 @@ export const Standard = ({ enableRowSelection }: { enableRowSelection: boolean }
       } else {
         const facetedData = prepData(
           columnFilters.filter((f) => f.id !== columnId),
-          sortParams
+          sortParams,
         );
         return () => [
           Math.min(...facetedData.map((p) => p[columnId as keyof Person] as number)),
@@ -87,7 +87,7 @@ export const Standard = ({ enableRowSelection }: { enableRowSelection: boolean }
       if (['firstName', 'lastName'].includes(columnId)) {
         const facetedData = prepData(
           columnFilters.filter((f) => f.id !== columnId),
-          sortParams
+          sortParams,
         );
         const result = new Map<string, number>();
         facetedData.forEach((p) => {
@@ -114,7 +114,7 @@ export const Standard = ({ enableRowSelection }: { enableRowSelection: boolean }
       enableRowSelection={enableRowSelection}
       data={data.slice(
         paginationState.pageIndex * paginationState.pageSize,
-        (paginationState.pageIndex + 1) * paginationState.pageSize
+        (paginationState.pageIndex + 1) * paginationState.pageSize,
       )}
       rowCount={data.length}
       columns={[

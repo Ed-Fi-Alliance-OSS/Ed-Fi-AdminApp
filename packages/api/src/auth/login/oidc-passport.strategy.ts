@@ -46,7 +46,7 @@ export class AdminAppOidcStrategy {
   constructor(
     private readonly options: AdminAppOidcStrategyOptions,
     private readonly _verify: OidcVerify,
-    name: string
+    name: string,
   ) {
     this.name = name;
   }
@@ -56,7 +56,7 @@ export class AdminAppOidcStrategy {
     const callbacks = this as unknown as PassportCallbacks;
     if (!req.session) {
       return callbacks.error(
-        new Error('OIDC authentication requires session support. Did you forget express-session?')
+        new Error('OIDC authentication requires session support. Did you forget express-session?'),
       );
     }
 
@@ -70,7 +70,7 @@ export class AdminAppOidcStrategy {
 
   private async authorizationRequest(
     req: express.Request,
-    authOptions?: { state?: string }
+    authOptions?: { state?: string },
   ): Promise<void> {
     const callbacks = this as unknown as PassportCallbacks;
     const { config, callbackURL, scope, usePKCE, sessionKey } = this.options;
@@ -86,7 +86,7 @@ export class AdminAppOidcStrategy {
       sessionState.code_verifier = client.randomPKCECodeVerifier();
       params.set(
         'code_challenge',
-        await client.calculatePKCECodeChallenge(sessionState.code_verifier)
+        await client.calculatePKCECodeChallenge(sessionState.code_verifier),
       );
       params.set('code_challenge_method', 'S256');
     }
@@ -97,7 +97,7 @@ export class AdminAppOidcStrategy {
 
   private async authorizationCodeGrant(
     req: express.Request,
-    query: URLSearchParams
+    query: URLSearchParams,
   ): Promise<void> {
     const callbacks = this as unknown as PassportCallbacks;
     const { config, callbackURL, usePKCE, sessionKey } = this.options;

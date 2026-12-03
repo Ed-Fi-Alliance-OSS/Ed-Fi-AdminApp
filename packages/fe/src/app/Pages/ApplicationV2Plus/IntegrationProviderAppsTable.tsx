@@ -16,26 +16,28 @@ export function IntegrationProviderAppsTable() {
   return (
     <SbaaTableAllInOne
       data={integrationProviderApps}
-      columns={[
-        {
-          header: 'Name',
-          accessorKey: 'applicationName',
-          cell: NameCell as SbaaColumnDef<GetApplicationDtoV2 & GetIntegrationAppDto>['cell'],
-        },
-        {
-          header: 'Integration Provider',
-          accessorKey: 'integrationProviderName',
-        },
-        {
-          header: 'Education Organization',
-          accessorKey: 'edorgNames',
-          accessorFn: (row) => row.edorgNames.join(', '),
-        },
-        {
-          header: 'ODS',
-          accessorKey: 'odsName',
-        },
-      ] as SbaaColumnDef<GetApplicationDtoV2 & GetIntegrationAppDto>[]}
+      columns={
+        [
+          {
+            header: 'Name',
+            accessorKey: 'applicationName',
+            cell: NameCell as SbaaColumnDef<GetApplicationDtoV2 & GetIntegrationAppDto>['cell'],
+          },
+          {
+            header: 'Integration Provider',
+            accessorKey: 'integrationProviderName',
+          },
+          {
+            header: 'Education Organization',
+            accessorKey: 'edorgNames',
+            accessorFn: (row) => row.edorgNames.join(', '),
+          },
+          {
+            header: 'ODS',
+            accessorKey: 'odsName',
+          },
+        ] as SbaaColumnDef<GetApplicationDtoV2 & GetIntegrationAppDto>[]
+      }
     />
   );
 }

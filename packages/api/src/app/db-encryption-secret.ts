@@ -20,13 +20,15 @@ export interface DbEncryptionSecret {
  * with a known key.
  */
 export function assertValidDbEncryptionSecret(
-  secret: DbEncryptionSecret | undefined
+  secret: DbEncryptionSecret | undefined,
 ): asserts secret is DbEncryptionSecret & { KEY: string } {
   const key = secret?.KEY;
   if (!key || !VALID_KEY_PATTERN.test(key)) {
     throw new Error('DB_ENCRYPTION_SECRET.KEY must be a 64-character hex string');
   }
   if (KNOWN_SAMPLE_KEYS.includes(key.toLowerCase())) {
-    throw new Error('DB_ENCRYPTION_SECRET.KEY must be configured to a value other than the committed sample key');
+    throw new Error(
+      'DB_ENCRYPTION_SECRET.KEY must be configured to a value other than the committed sample key',
+    );
   }
 }
