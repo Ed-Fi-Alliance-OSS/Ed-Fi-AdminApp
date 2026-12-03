@@ -26,7 +26,16 @@ This folder contains local engineering and test automation scripts used by Admin
 
   Requirements: `npm` on PATH (queries the registry and unpacks the `npm` CLI package to inspect its bundled dependencies); network access to the npm registry and `api.github.com`. Optionally pass `-GitHubToken` (or set `$env:GITHUB_TOKEN`/`$env:GH_TOKEN`) to raise the unauthenticated GitHub API rate limit.
 
+- `ci-failure-digest.ps1` — Functions used by `.github/workflows/ci-failure-digest.yml` to classify the output of `gh run view --log-failed` (Node engine mismatch, lock-file drift, TypeScript build, Docker Hub rate limit, unit tests, E2E scenarios, E2E sync timeout, compose startup, dependency review, Nx target, otherwise `Unknown`) and format the PR comment. Dot-source it. To classify a past run locally:
+
+  ```powershell
+  gh run view <run-id> -R Ed-Fi-Alliance-OSS/Ed-Fi-AdminApp --log-failed > failed.log
+  pwsh -c '. ./eng/helpers/ci-failure-digest.ps1; Get-CiFailureDigest -Lines (Get-Content failed.log)'
+  ```
+
 ### `eng\testing`
+
+- `test-ci-failure-digest.ps1` — No-network smoke test for `eng/helpers/ci-failure-digest.ps1`: one log excerpt per failure category, plus checks that log text cannot break out of the comment's code fence. Run it with `pwsh ./eng/testing/test-ci-failure-digest.ps1`.
 
 - `run-bruno.ps1` — Main runner for Bruno API tests, including optional service startup, auth bootstrap, token acquisition, and collection/request filters.
 - `run-e2e-ui.ps1` — Main runner for the Playwright BDD UI E2E suite. Checks prerequisites (Node dependencies, Playwright Chromium, TLS certificate), downloads the ODS Minimal Template backup (cached after the first run), regenerates `compose/.env` (patching it for SQL Server when `-DbEngine mssql` is used), starts Docker Compose services via `start-services-target.ps1`, waits for the Admin App API/frontend/Keycloak (and, for MSSQL, the Admin App database) to be ready, creates the local Keycloak test user, and runs `npm run test:e2e:bdd`. Supports `-DbEngine <pgsql|mssql>` to choose the Admin App's database engine (default `pgsql`; ODS/API databases always stay on PostgreSQL), `-Rebuild` to rebuild images first, and `-StopServices` to tear down the stack after the run, `-SkipV1` to skip the Ed-Fi v6 topology and `@v1` scenarios, `-KeepEnvFile` to reuse the existing `compose/.env`, and `-ServiceStartTimeoutMinutes` to bound image pull/start (default 20). Note: unless `-KeepEnvFile` is passed, this script regenerates `compose/.env` from `compose/.env.example` on every run, overwriting any local customizations you may have made to `compose/.env`.
