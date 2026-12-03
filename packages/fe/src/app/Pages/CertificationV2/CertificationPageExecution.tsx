@@ -402,7 +402,12 @@ export const CertificationPageExecution = () => {
                 bg="gray.50"
               >
                 {/* Orange asks for input; a step with nothing to fill in gets a neutral blue note. */}
-                {parameterDefinitions.length > 0 ? (
+                {!isModelRunnable ? (
+                  <Alert status="info" mb={4}>
+                    <AlertIcon />
+                    {certRunModelNotRunnableMessage(runModel)}
+                  </Alert>
+                ) : parameterDefinitions.length > 0 ? (
                   <Box
                     mb={4}
                     p={3}
@@ -437,27 +442,28 @@ export const CertificationPageExecution = () => {
                   </Box>
                 )}
 
-                {parameterDefinitions.map((parameter) => {
-                  const { label, hint } = parameterFieldOf(parameter);
-                  return (
-                    <FormControl key={parameter.parameterId} mb={4}>
-                      <FormLabel>{label}</FormLabel>
-                      <Input
-                        placeholder={hint ?? `Enter ${label.toLowerCase()}`}
-                        value={parameterValues[parameter.parameterId] ?? ''}
-                        onChange={(event) => {
-                          const { stepId } = validatedStep;
-                          const { value } = event.target;
-                          setTypedValuesByStep((prev) => ({
-                            ...prev,
-                            [stepId]: { ...prev[stepId], [parameter.parameterId]: value },
-                          }));
-                        }}
-                      />
-                      {hint && <FormHelperText>Format: {hint}</FormHelperText>}
-                    </FormControl>
-                  );
-                })}
+                {isModelRunnable &&
+                  parameterDefinitions.map((parameter) => {
+                    const { label, hint } = parameterFieldOf(parameter);
+                    return (
+                      <FormControl key={parameter.parameterId} mb={4}>
+                        <FormLabel>{label}</FormLabel>
+                        <Input
+                          placeholder={hint ?? `Enter ${label.toLowerCase()}`}
+                          value={parameterValues[parameter.parameterId] ?? ''}
+                          onChange={(event) => {
+                            const { stepId } = validatedStep;
+                            const { value } = event.target;
+                            setTypedValuesByStep((prev) => ({
+                              ...prev,
+                              [stepId]: { ...prev[stepId], [parameter.parameterId]: value },
+                            }));
+                          }}
+                        />
+                        {hint && <FormHelperText>Format: {hint}</FormHelperText>}
+                      </FormControl>
+                    );
+                  })}
 
                 {runError?.kind === 'api' && (
                   <Alert status="error" mb={3}>
@@ -494,11 +500,6 @@ export const CertificationPageExecution = () => {
                     </Text>
                   )}
                 </HStack>
-                {!isModelRunnable && (
-                  <Text mt={2} fontSize="sm" color="gray.600">
-                    {certRunModelNotRunnableMessage(runModel)}
-                  </Text>
-                )}
                 {isModelRunnable && catalog.isCatalogOutdated && (
                   <Text mt={2} fontSize="sm" color="gray.600">
                     {CERT_RUN_CATALOG_OUTDATED}

@@ -955,7 +955,7 @@ describe('CertificationPageExecution', () => {
   });
 
   describe('an MTSS run', () => {
-    const renderMtss = () => {
+    const renderMtss = (stepIndex = 1) => {
       mockRun({ certificationModel: 'MTSS' });
       (useCertificationSelection as jest.Mock).mockReturnValue({ scenarioId: 52 });
       (useCertificationAuth as jest.Mock).mockReturnValue({
@@ -964,7 +964,7 @@ describe('CertificationPageExecution', () => {
         clearAuth: jest.fn(),
       });
       render(<CertificationPageExecution />);
-      fireEvent.click(screen.getAllByRole('button', { name: 'Open' })[1]);
+      fireEvent.click(screen.getAllByRole('button', { name: 'Open' })[stepIndex]);
     };
 
     it('reads the catalog of its model', () => {
@@ -975,11 +975,24 @@ describe('CertificationPageExecution', () => {
       );
     });
 
-    it("disables Execute step and says running MTSS scenarios isn't available yet", () => {
+    it("disables Execute step and alerts that running MTSS scenarios isn't available yet", () => {
       renderMtss();
 
       expect(executeButton().disabled).toBe(true);
-      expect(screen.getByText("Running MTSS scenarios isn't available yet.")).toBeTruthy();
+      expect(screen.getByRole('alert').textContent).toBe(
+        "Running MTSS scenarios isn't available yet.",
+      );
+      expect(screen.queryByText('Ready to execute')).toBeNull();
+    });
+
+    it('asks for no parameters on a step that has them', () => {
+      renderMtss(0);
+
+      expect(screen.getByRole('alert').textContent).toBe(
+        "Running MTSS scenarios isn't available yet.",
+      );
+      expect(screen.queryByText('Enter Validation Parameters')).toBeNull();
+      expect(screen.queryByRole('textbox')).toBeNull();
     });
 
     it('disables Execute step for an SIS run whose catalog is outdated, and says why', () => {
