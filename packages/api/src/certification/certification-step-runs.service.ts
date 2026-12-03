@@ -20,6 +20,7 @@ import {
 import { Injectable, NotFoundException } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { EntityManager, In, Repository } from 'typeorm';
+import { sanitizeCapturedVars } from './runner/captured-vars';
 
 /** A saved step run as the pages show it, with its own errors out of `errors`. */
 export const toSavedStepRunDto = (
@@ -107,7 +108,7 @@ export class CertificationStepRunsService {
       scenarios: rows.map((row) => ({
         scenarioId: row.scenarioId,
         status: row.status as CertificationScenarioStatusDto['status'],
-        capturedVarNames: Object.keys(row.capturedVars ?? {}),
+        capturedVarNames: Object.keys(sanitizeCapturedVars(row.capturedVars ?? {}) ?? {}),
       })),
     });
   }

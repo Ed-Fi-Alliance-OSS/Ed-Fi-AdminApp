@@ -160,6 +160,15 @@ describe('CertificationStepRunsService.findScenarioStatuses', () => {
     service = makeService({ runScenarioRepository, stepRunRepository, stepErrorRepository });
   });
 
+  it('lists no captured names for a row whose captured vars the blocking check would reject', async () => {
+    runScenarioRepository.find.mockResolvedValue([
+      { scenarioId: 1, status: 'completed', capturedVars: { a: 1, resourceBaseUrl: 'x' } },
+      { scenarioId: 2, status: 'completed', capturedVars: { nested: { a: 1 } } },
+    ]);
+    const { scenarios } = await findStatuses();
+    expect(scenarios.map((scenario) => scenario.capturedVarNames)).toEqual([[], []]);
+  });
+
   it('returns the run with canExecuteSteps and its scenario statuses', async () => {
     await expect(findStatuses()).resolves.toEqual({
       run: { runId: 7, status: 'DRAFT', canExecuteSteps: true },
