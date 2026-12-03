@@ -65,7 +65,7 @@ import { validateStepInputs } from './runner/step-inputs';
 export const CERT_RUN_MESSAGES = {
   runtimeNotReady:
     "Certification isn't available yet because its test scenarios are still loading. Try again in a minute.",
-  unsupportedVersion: "This SIS version isn't supported yet. Supported: v5.",
+  unsupportedVersion: "This Ed-Fi Data Standard version isn't supported yet. Supported: v5.",
   busyScenario: 'Another step of this scenario is running. Wait for it to finish, then try again.',
   atCapacity: 'Too many certification steps are running right now. Try again in a minute.',
   runLocked: "This certification run can't take new step results in its current status.",
@@ -83,7 +83,7 @@ export const CERT_RUN_MESSAGES = {
 export interface RunStepParams {
   sbEnvironment: SbEnvironment;
   edfiTenant: EdfiTenant;
-  /** The team's run, loaded with its catalog version. It fixes the data store and SIS version. */
+  /** The team's run, loaded with its catalog version. It fixes the data store and data standard version. */
   certificationRun: CertificationRun;
   stepId: number;
   token: string;
@@ -102,7 +102,7 @@ export const openRunWhere = (
   status: Not(In([...CERT_RUN_CLOSED_STATUSES])),
 });
 
-/** A catalog version is current when it's active, matches the requested SIS version, and matches the loaded artifact. */
+/** A catalog version is current when it's active, matches the requested data standard version, and matches the loaded artifact. */
 export const isCurrentCatalogVersion = (
   catalogVersion: { isActive: boolean; dataStandardVersion: string; artifactVersion: string },
   sisVersion: string,
@@ -127,7 +127,7 @@ const describeKeys = (value: unknown): string =>
     ? Object.keys(value).slice(0, 50).join(', ') || 'none'
     : 'none';
 
-/** [sisVersion, domain, scenario, fileName], straight from the catalog. */
+/** [dataStandardVersion, domain, scenario, fileName], straight from the catalog. */
 const stepSegments = (step: StepCatalog): string[] => [
   step.scenario.domain.catalogVersion.dataStandardVersion,
   step.scenario.domain.name,
