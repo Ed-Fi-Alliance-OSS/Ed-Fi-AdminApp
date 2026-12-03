@@ -32,7 +32,7 @@ export const EditVendor = (props: { vendor: GetVendorDto }) => {
   const { teamId, edfiTenant } = useTeamEdfiTenantNavContextLoaded();
   const goToView = () =>
     navigate(
-      `/as/${teamId}/sb-environments/${edfiTenant.sbEnvironmentId}/edfi-tenants/${edfiTenant.id}/vendors/${params.vendorId}`
+      `/as/${teamId}/sb-environments/${edfiTenant.sbEnvironmentId}/edfi-tenants/${edfiTenant.id}/vendors/${params.vendorId}`,
     );
   const putVendor = vendorQueriesV1.put({
     edfiTenant,
@@ -59,9 +59,9 @@ export const EditVendor = (props: { vendor: GetVendorDto }) => {
             {
               ...mutationErrCallback({ popGlobalBanner: popBanner, setFormError: setError }),
               onSuccess: goToView,
-            }
+            },
           )
-          .catch(noop)
+          .catch(noop),
       )}
     >
       <FormControl isInvalid={!!errors.company}>

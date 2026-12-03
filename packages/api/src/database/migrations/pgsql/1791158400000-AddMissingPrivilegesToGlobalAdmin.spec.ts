@@ -22,7 +22,7 @@ describe('AddMissingPrivilegesToGlobalAdmin1791158400000 (pgsql) up()', () => {
     await migration.up(queryRunner);
     expect(query).toHaveBeenCalledWith(
       `SELECT "privilegeIds" FROM "role" WHERE "id" = $1 AND "type" = $2`,
-      [2, '"UserGlobal"']
+      [2, '"UserGlobal"'],
     );
   });
 

@@ -117,8 +117,8 @@ import config from 'config';
     },
     {
       provide: APP_GUARD,
-      useClass: ThrottlerGuard
-    }
+      useClass: ThrottlerGuard,
+    },
   ],
   exports: [SbEnvironmentEdfiTenantInterceptor],
 })

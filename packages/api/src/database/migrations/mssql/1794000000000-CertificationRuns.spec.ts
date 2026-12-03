@@ -13,7 +13,8 @@ describe('CertificationRuns1794000000000 (mssql) SQL', () => {
     await new CertificationRuns1794000000000()[direction](queryRunner);
     return (queryRunner.query as jest.Mock).mock.calls.map(([sql]) => String(sql));
   };
-  const statement = (sql: string[], fragment: string) => sql.find((s) => s.includes(fragment)) ?? '';
+  const statement = (sql: string[], fragment: string) =>
+    sql.find((s) => s.includes(fragment)) ?? '';
 
   it('drops the process tables before creating the run tables', async () => {
     const sql = await sqlOf('up');
@@ -43,7 +44,9 @@ describe('CertificationRuns1794000000000 (mssql) SQL', () => {
   it('allows one open run per tenant and model when there is no ODS', async () => {
     const index = statement(await sqlOf('up'), '[UQ_cert_certification_run_open_no_ods]');
     expect(index).toContain('([edfiTenantId], [certificationModel])');
-    expect(index).toContain(`[odsId] IS NULL AND [status] <> 'approved' AND [status] <> 'rejected'`);
+    expect(index).toContain(
+      `[odsId] IS NULL AND [status] <> 'approved' AND [status] <> 'rejected'`,
+    );
   });
 
   it.each(['_ods]', '_team]', '_createdBy]', '_catalogVersion]'])(
@@ -60,7 +63,9 @@ describe('CertificationRuns1794000000000 (mssql) SQL', () => {
     expect(step).toContain('[certificationRunId]');
     expect(step).toContain('[responseStatus]');
     expect(step).toContain('[responseSnapshot]');
-    expect(step).toContain('[UQ_cert_scenario_step_run_step] UNIQUE ([certificationRunId], [stepId])');
+    expect(step).toContain(
+      '[UQ_cert_scenario_step_run_step] UNIQUE ([certificationRunId], [stepId])',
+    );
     expect(statement(sql, 'CREATE TABLE [cert].[certification_run_scenario] (')).toContain(
       'PRIMARY KEY ([certificationRunId], [scenarioId])',
     );

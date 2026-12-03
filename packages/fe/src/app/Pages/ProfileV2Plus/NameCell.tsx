@@ -13,7 +13,7 @@ export const NameCell = (info: SbaaCellContext<ProfileEntity>) => {
     queries.getAll({
       teamId,
       edfiTenant,
-    })
+    }),
   );
 
   const actions = useProfileActions(info.row.original);

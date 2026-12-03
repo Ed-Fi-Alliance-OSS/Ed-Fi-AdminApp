@@ -15,7 +15,7 @@ export class UserTeamMembershipsService {
   constructor(
     @InjectRepository(UserTeamMembership)
     private userTeamMembershipsRepository: Repository<UserTeamMembership>,
-    private readonly privilegeGrantGuard: PrivilegeGrantGuardService
+    private readonly privilegeGrantGuard: PrivilegeGrantGuardService,
   ) {}
 
   async create(createUserTeamMembershipDto: PostUserTeamMembershipDto, actorId: number) {
@@ -25,7 +25,7 @@ export class UserTeamMembershipsService {
       {
         kind: 'team-membership',
         teamId: createUserTeamMembershipDto.teamId,
-      }
+      },
     );
     // Build from explicit scalars only: relation keys left in the body (e.g. `role`, `team`)
     // would otherwise override the checked FK columns on save.
@@ -35,7 +35,7 @@ export class UserTeamMembershipsService {
         userId: createUserTeamMembershipDto.userId,
         roleId: createUserTeamMembershipDto.roleId,
         createdById: createUserTeamMembershipDto.createdById,
-      })
+      }),
     );
   }
 
@@ -53,7 +53,7 @@ export class UserTeamMembershipsService {
     teamId: number,
     id: number,
     updateUserTeamMembershipDto: PutUserTeamMembershipDto,
-    actorId: number
+    actorId: number,
   ) {
     const old = await this.findOne(teamId, id);
     const nextRoleId = resolveNextRoleId(updateUserTeamMembershipDto, old.roleId);
@@ -62,7 +62,7 @@ export class UserTeamMembershipsService {
       nextRoleId,
       { kind: 'team-membership', teamId },
       old.roleId ?? null,
-      `membership ${id}`
+      `membership ${id}`,
     );
     // Only roleId/modifiedById are updatable; the body must not move the membership.
     const updated = applyDtoUpdates(old, updateUserTeamMembershipDto, ['roleId', 'modifiedById']);

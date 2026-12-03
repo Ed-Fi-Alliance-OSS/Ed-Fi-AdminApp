@@ -34,7 +34,7 @@ describe('splitActions', () => {
 
     it('overflows irrelevant actions first', () => {
       const { visible, hidden } = splitActions(
-        build(['a', 'b', 'c', 'd'], { irrelevant: { isIrrelevant: true } })
+        build(['a', 'b', 'c', 'd'], { irrelevant: { isIrrelevant: true } }),
       );
       expect(keys(visible)).toEqual(['a', 'b', 'c']);
       expect(keys(hidden)).toEqual(['d', 'irrelevant']);
@@ -44,7 +44,7 @@ describe('splitActions', () => {
   describe('overflowOnly actions', () => {
     it('do not count toward the inline target, so four regular actions stay inline', () => {
       const { visible, hidden } = splitActions(
-        build(['a', 'b', 'c', 'd'], { pinned: { overflowOnly: true } })
+        build(['a', 'b', 'c', 'd'], { pinned: { overflowOnly: true } }),
       );
       expect(keys(visible)).toEqual(['a', 'b', 'c', 'd']);
       expect(keys(hidden)).toEqual(['pinned']);
@@ -55,7 +55,7 @@ describe('splitActions', () => {
         build(['a', 'b', 'c', 'd', 'e'], {
           pinned: { overflowOnly: true },
           irrelevant: { isIrrelevant: true },
-        })
+        }),
       );
       expect(keys(visible)).toEqual(['a', 'b', 'c']);
       expect(keys(hidden)).toEqual(['d', 'e', 'irrelevant', 'pinned']);
@@ -64,7 +64,7 @@ describe('splitActions', () => {
     it('stay in the menu with a custom target', () => {
       const { visible, hidden } = splitActions(
         build(['a', 'b', 'c'], { pinned: { overflowOnly: true } }),
-        2
+        2,
       );
       expect(keys(visible)).toEqual(['a', 'b']);
       expect(keys(hidden)).toEqual(['c', 'pinned']);
@@ -73,7 +73,7 @@ describe('splitActions', () => {
     it('are shown inline when every action is requested (show === true)', () => {
       const { visible, hidden } = splitActions(
         build(['a', 'b'], { pinned: { overflowOnly: true } }),
-        true
+        true,
       );
       expect(keys(visible)).toEqual(['a', 'b', 'pinned']);
       expect(hidden).toEqual([]);
@@ -83,7 +83,7 @@ describe('splitActions', () => {
   describe('pending actions', () => {
     it('are appended to the inline buttons without displacing any', () => {
       const { visible, hidden } = splitActions(
-        build(['a', 'b', 'c', 'd'], { busy: { isPending: true } })
+        build(['a', 'b', 'c', 'd'], { busy: { isPending: true } }),
       );
       expect(keys(visible)).toEqual(['a', 'b', 'c', 'busy']);
       expect(keys(hidden)).toEqual(['d']);
@@ -91,7 +91,7 @@ describe('splitActions', () => {
 
     it('promote every adjacent pending action, not just the first', () => {
       const { visible, hidden } = splitActions(
-        build(['a', 'b', 'c', 'd'], { e: { isPending: true }, f: { isPending: true } })
+        build(['a', 'b', 'c', 'd'], { e: { isPending: true }, f: { isPending: true } }),
       );
       expect(keys(visible)).toEqual(['a', 'b', 'c', 'e', 'f']);
       expect(keys(hidden)).toEqual(['d']);
@@ -99,7 +99,7 @@ describe('splitActions', () => {
 
     it('take precedence over overflowOnly, so a running action stays visible', () => {
       const { visible, hidden } = splitActions(
-        build(['a', 'b', 'c', 'd'], { pinned: { overflowOnly: true, isPending: true } })
+        build(['a', 'b', 'c', 'd'], { pinned: { overflowOnly: true, isPending: true } }),
       );
       expect(keys(visible)).toEqual(['a', 'b', 'c', 'd', 'pinned']);
       expect(hidden).toEqual([]);

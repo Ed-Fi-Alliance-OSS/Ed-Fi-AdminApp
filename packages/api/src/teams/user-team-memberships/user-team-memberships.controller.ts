@@ -9,11 +9,7 @@ import { Body, Controller, Delete, Get, Param, ParseIntPipe, Post, Put } from '@
 import { ReqUser } from '../../auth/helpers/user.decorator';
 import { UserTeamMembershipsService as UserTeamMembershipsService } from './user-team-memberships.service';
 import { ApiTags } from '@nestjs/swagger';
-import {
-  UserTeamMembership,
-  addUserCreating,
-  addUserModifying,
-} from '@edanalytics/models-server';
+import { UserTeamMembership, addUserCreating, addUserModifying } from '@edanalytics/models-server';
 import { Authorize } from '../../auth/authorization';
 
 @ApiTags('UserTeamMembership')
@@ -32,13 +28,13 @@ export class UserTeamMembershipsController {
   async create(
     @Body() createUserTeamMembershipDto: PostUserTeamMembershipDto,
     @ReqUser() session: GetSessionDataDto,
-    @Param('teamId', new ParseIntPipe()) teamId: number
+    @Param('teamId', new ParseIntPipe()) teamId: number,
   ) {
     return toGetUserTeamMembershipDto(
       await this.userTeamMembershipService.create(
         addUserCreating({ ...createUserTeamMembershipDto, teamId }, session),
-        session.id
-      )
+        session.id,
+      ),
     );
   }
 
@@ -65,10 +61,10 @@ export class UserTeamMembershipsController {
   async findOne(
     @Param('userTeamMembershipId', new ParseIntPipe())
     userTeamMembershipId: number,
-    @Param('teamId', new ParseIntPipe()) teamId: number
+    @Param('teamId', new ParseIntPipe()) teamId: number,
   ) {
     return toGetUserTeamMembershipDto(
-      await this.userTeamMembershipService.findOne(teamId, +userTeamMembershipId)
+      await this.userTeamMembershipService.findOne(teamId, +userTeamMembershipId),
     );
   }
 
@@ -85,15 +81,15 @@ export class UserTeamMembershipsController {
     userTeamMembershipId: number,
     @Param('teamId', new ParseIntPipe()) teamId: number,
     @Body() updateUserTeamMembershipDto: PutUserTeamMembershipDto,
-    @ReqUser() session: GetSessionDataDto
+    @ReqUser() session: GetSessionDataDto,
   ) {
     return toGetUserTeamMembershipDto(
       await this.userTeamMembershipService.update(
         teamId,
         userTeamMembershipId,
         addUserModifying({ ...updateUserTeamMembershipDto, teamId }, session),
-        session.id
-      )
+        session.id,
+      ),
     );
   }
 
@@ -110,7 +106,7 @@ export class UserTeamMembershipsController {
     @Param('userTeamMembershipId', new ParseIntPipe())
     userTeamMembershipId: number,
     @Param('teamId', new ParseIntPipe()) teamId: number,
-    @ReqUser() session: GetSessionDataDto
+    @ReqUser() session: GetSessionDataDto,
   ) {
     return this.userTeamMembershipService.remove(teamId, +userTeamMembershipId, session);
   }

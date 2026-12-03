@@ -49,7 +49,7 @@ module.exports = {
       const secretValueRaw = await secretsClient.send(
         new GetSecretValueCommand({
           SecretId: this.AWS_AUTH0_CONFIG_SECRET,
-        })
+        }),
       );
       if (secretValueRaw.SecretString === undefined) {
         throw new Error('No client config values defined for auth0 when requesting secrets');
@@ -69,7 +69,7 @@ module.exports = {
   DB_CONNECTION_STRING: defer(function () {
     // Derive Postgres sslmode safely without JSON.parse
     const sslRaw = this.DB_SSL;
-    const ssl = (sslRaw === true || sslRaw === 'true') ? 'require' : 'disable';
+    const ssl = sslRaw === true || sslRaw === 'true' ? 'require' : 'disable';
     const engine = this.DB_ENGINE || 'pgsql';
     if (this.AWS_DB_SECRET) {
       // eslint-disable-next-line no-async-promise-executor
@@ -80,7 +80,7 @@ module.exports = {
         const secretValueRaw = await secretsClient.send(
           new GetSecretValueCommand({
             SecretId: this.AWS_DB_SECRET,
-          })
+          }),
         );
 
         if (secretValueRaw.SecretString === undefined) {
@@ -108,9 +108,9 @@ module.exports = {
         // DriverUtils already calls decodeURIComponent on the credentials, so without encoding
         // here it decodes a value that was never encoded and throws outright on a '%'.
         const connString = `mssql://${encodeURIComponent(MSSQL_DB_USERNAME)}:${encodeURIComponent(
-          MSSQL_DB_PASSWORD
+          MSSQL_DB_PASSWORD,
         )}@${MSSQL_DB_HOST}:${MSSQL_DB_PORT}/${encodeURIComponent(
-          MSSQL_DB_DATABASE
+          MSSQL_DB_DATABASE,
         )}?encrypt=${this.DB_SSL}&trustServerCertificate=${this.DB_TRUST_CERTIFICATE}`;
 
         return connString;
@@ -123,7 +123,7 @@ module.exports = {
         DB_USERNAME,
         DB_PASSWORD,
         DB_HOST,
-        ssl
+        ssl,
       );
     }
   }),
@@ -138,7 +138,7 @@ module.exports = {
         const secretValueRaw = await secretsClient.send(
           new GetSecretValueCommand({
             SecretId: this.AWS_DB_ENCRYPTION_SECRET,
-          })
+          }),
         );
 
         if (secretValueRaw.SecretString === undefined) {
@@ -171,11 +171,13 @@ module.exports = {
         .send(
           new GetSecretValueCommand({
             SecretId: this.AWS_SESSION_SECRET,
-          })
+          }),
         )
         .then((secretValueRaw) => {
           if (secretValueRaw.SecretString === undefined) {
-            throw new Error('No client config values defined for the session secret when requesting secrets');
+            throw new Error(
+              'No client config values defined for the session secret when requesting secrets',
+            );
           }
 
           const secret = JSON.parse(secretValueRaw.SecretString);
@@ -206,9 +208,9 @@ module.exports = {
   RATE_LIMIT_LIMIT: 100,
 
   USE_PKCE: true,
-  
+
   // Default to false for local development, can be overridden in production with environment variable. Set to true to enable SSL verification.
-  SSL_VERIFICATION: false, 
+  SSL_VERIFICATION: false,
 
   // Set the _minimum_ log level. This uses NestJs logging, so the allowed values are: verbose, debug, log, warn, error, fatal
   LOG_LEVEL: 'log',

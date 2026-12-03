@@ -11,7 +11,7 @@ export class TeamsGlobalService {
     @InjectRepository(Team)
     private teamsRepository: Repository<Team>,
     @InjectEntityManager()
-    private readonly entityManager: EntityManager
+    private readonly entityManager: EntityManager,
   ) {}
   create(createTeamDto: PostTeamDto) {
     return this.teamsRepository.save(this.teamsRepository.create(withoutId(createTeamDto)));

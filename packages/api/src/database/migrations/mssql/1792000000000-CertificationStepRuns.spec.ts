@@ -22,7 +22,11 @@ describe('CertificationStepRuns1792000000000 (mssql) SQL', () => {
 
   it('uses filtered unique indexes for the nullable odsId', async () => {
     const sql = await upSql();
-    expect(sql).toMatch(/UNIQUE INDEX \[UQ_cert_certification_process_ods\][\s\S]*WHERE \[odsId\] IS NOT NULL/);
-    expect(sql).toMatch(/UNIQUE INDEX \[UQ_cert_certification_process_no_ods\][\s\S]*WHERE \[odsId\] IS NULL/);
+    expect(sql).toMatch(
+      /UNIQUE INDEX \[UQ_cert_certification_process_ods\][\s\S]*WHERE \[odsId\] IS NOT NULL/,
+    );
+    expect(sql).toMatch(
+      /UNIQUE INDEX \[UQ_cert_certification_process_no_ods\][\s\S]*WHERE \[odsId\] IS NULL/,
+    );
   });
 });

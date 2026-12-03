@@ -28,7 +28,7 @@ export interface CreateMssqlConfigOptions {
  * runtime pool. Keep the three in step until they are consolidated.
  */
 export async function createMssqlConfig(
-  options: CreateMssqlConfigOptions = {}
+  options: CreateMssqlConfigOptions = {},
 ): Promise<sql.config> {
   const connectionString = await config.DB_CONNECTION_STRING;
   const urlParts = new URL(connectionString);
@@ -134,7 +134,7 @@ export function describeMissingDatabase(target: UnreachableDatabase): string[] {
 
   if (server !== COMPOSE_MSSQL_SERVICE) {
     lines.push(
-      `If it does not exist, create it and restart the API -- migrations run automatically: CREATE DATABASE [${databaseName}]`
+      `If it does not exist, create it and restart the API -- migrations run automatically: CREATE DATABASE [${databaseName}]`,
     );
     return lines;
   }
@@ -147,7 +147,7 @@ export function describeMissingDatabase(target: UnreachableDatabase): string[] {
     '  1. Create the database, keeping existing data:',
     `     docker exec ${COMPOSE_MSSQL_SERVICE} /bin/bash -c '/opt/mssql-tools18/bin/sqlcmd -C -S localhost -U sa -P "$MSSQL_SA_PASSWORD" -Q "CREATE DATABASE [${databaseName}]"'`,
     `  2. Re-initialize SQL Server from scratch. THIS DESTROYS ALL ADMIN APP DATA in ${COMPOSE_MSSQL_VOLUME}:`,
-    `     cd compose && ./stop.ps1 && docker volume rm ${COMPOSE_MSSQL_VOLUME} && ./start-services.ps1 -MSSQL`
+    `     cd compose && ./stop.ps1 && docker volume rm ${COMPOSE_MSSQL_VOLUME} && ./start-services.ps1 -MSSQL`,
   );
 
   return lines;

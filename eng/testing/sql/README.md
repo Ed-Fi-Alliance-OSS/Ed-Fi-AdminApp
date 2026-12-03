@@ -4,25 +4,25 @@ Helpers for trying the Certification pages by hand. They write straight to the A
 database and skip the workflow rules, so run them **only on test databases**, never in
 production.
 
-| Script | Engine | What it does |
-| --- | --- | --- |
-| `cert-demo-run-history.pgsql.sql` | PostgreSQL | Adds five runs to a team (AC-701) so its Run history page has data |
-| `cert-demo-run-history.mssql.sql` | SQL Server | Same as above, in T-SQL |
+| Script                                  | Engine     | What it does                                                          |
+| --------------------------------------- | ---------- | --------------------------------------------------------------------- |
+| `cert-demo-run-history.pgsql.sql`       | PostgreSQL | Adds five runs to a team (AC-701) so its Run history page has data    |
+| `cert-demo-run-history.mssql.sql`       | SQL Server | Same as above, in T-SQL                                               |
 | `cert-complete-run-scenarios.pgsql.sql` | PostgreSQL | Marks every scenario of one run as completed (AC-659, Send to Review) |
-| `cert-complete-run-scenarios.mssql.sql` | SQL Server | Same as above, in T-SQL |
+| `cert-complete-run-scenarios.mssql.sql` | SQL Server | Same as above, in T-SQL                                               |
 
 ## Run history demo data (AC-701)
 
 The script gives one team five runs on one data store, in different statuses and with
 different progress:
 
-| Status | Model | Started | Completed scenarios |
-| --- | --- | --- | --- |
-| `APPROVED` | SIS | 30 days ago | all |
-| `REJECTED` | SIS | 20 days ago | about half |
-| `DRAFT` | SIS | 10 days ago | about a third |
-| `IN_REVIEW` | MTSS | 5 days ago | all |
-| `READY_FOR_REVIEW` | ASSESSMENTS | 1 day ago | all |
+| Status             | Model       | Started     | Completed scenarios |
+| ------------------ | ----------- | ----------- | ------------------- |
+| `APPROVED`         | SIS         | 30 days ago | all                 |
+| `REJECTED`         | SIS         | 20 days ago | about half          |
+| `DRAFT`            | SIS         | 10 days ago | about a third       |
+| `IN_REVIEW`        | MTSS        | 5 days ago  | all                 |
+| `READY_FOR_REVIEW` | ASSESSMENTS | 1 day ago   | all                 |
 
 ### Before you run it
 

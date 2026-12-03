@@ -9,14 +9,12 @@ import { useSbSyncQueueActions } from './useSbSyncQueueActions';
 
 export const SbSyncQueuePage = () => {
   const params = useParams() as { sbSyncQueueId: string };
-  const sbSyncQueue = useQuery(
-    {
-      ...sbSyncQueueQueries.getOne({
-        id: params.sbSyncQueueId,
-      }),
-      refetchInterval: syncQueueRefetchInterval,
-    }
-  ).data;
+  const sbSyncQueue = useQuery({
+    ...sbSyncQueueQueries.getOne({
+      id: params.sbSyncQueueId,
+    }),
+    refetchInterval: syncQueueRefetchInterval,
+  }).data;
   const actions = useSbSyncQueueActions(sbSyncQueue);
   return (
     <PageTemplate

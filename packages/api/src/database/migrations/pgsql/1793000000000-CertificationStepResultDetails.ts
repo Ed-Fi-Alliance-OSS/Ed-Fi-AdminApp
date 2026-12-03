@@ -19,10 +19,10 @@ export class CertificationStepResultDetails1793000000000 implements MigrationInt
       await queryRunner.query(`ALTER TABLE "cert"."scenario_step_error" DROP COLUMN "${column}"`);
     }
     await queryRunner.query(
-      `ALTER TABLE "cert"."scenario_step_error" ADD "kind" character varying(50) NOT NULL`
+      `ALTER TABLE "cert"."scenario_step_error" ADD "kind" character varying(50) NOT NULL`,
     );
     await queryRunner.query(
-      `ALTER TABLE "cert"."scenario_step_error" ADD "field" character varying(500) NULL`
+      `ALTER TABLE "cert"."scenario_step_error" ADD "field" character varying(500) NULL`,
     );
     for (const column of ['expected', 'observed', 'message']) {
       await queryRunner.query(`ALTER TABLE "cert"."scenario_step_error" ADD "${column}" text NULL`);
@@ -36,7 +36,7 @@ export class CertificationStepResultDetails1793000000000 implements MigrationInt
       await queryRunner.query(`ALTER TABLE "cert"."scenario_step_error" DROP COLUMN "${column}"`);
     }
     await queryRunner.query(
-      `ALTER TABLE "cert"."scenario_step_error" ADD "property" character varying(500) NULL`
+      `ALTER TABLE "cert"."scenario_step_error" ADD "property" character varying(500) NULL`,
     );
     await queryRunner.query(`ALTER TABLE "cert"."scenario_step_error" ADD "description" text NULL`);
     await queryRunner.query(`ALTER TABLE "cert"."scenario_step_error" ADD "validation" text NULL`);

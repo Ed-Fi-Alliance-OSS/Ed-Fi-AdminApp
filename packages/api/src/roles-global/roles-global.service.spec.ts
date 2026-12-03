@@ -8,7 +8,12 @@ import { CheckAbilityType } from '../auth/authorization';
 import { PrivilegeGrantGuardService } from '../auth/authorization/privilege-grant-guard.service';
 import { RolesGlobalService } from './roles-global.service';
 
-const mockRole = { id: 1, name: 'Admin', privilegeIds: ['me:read', 'role:read'], displayName: 'Admin' };
+const mockRole = {
+  id: 1,
+  name: 'Admin',
+  privilegeIds: ['me:read', 'role:read'],
+  displayName: 'Admin',
+};
 
 const mockRoleRepo = {
   save: jest.fn(async (entity) => ({ ...mockRole, ...entity, id: entity.id ?? 1 })),
@@ -43,15 +48,25 @@ describe('RolesGlobalService', () => {
   });
 
   it('create() saves a new role with unique privilege ids', async () => {
-    const dto = { name: 'Editor', privilegeIds: ['me:read', 'role:read', 'me:read'], type: 'UserGlobal', teamId: null } as unknown as PostRoleDto;
+    const dto = {
+      name: 'Editor',
+      privilegeIds: ['me:read', 'role:read', 'me:read'],
+      type: 'UserGlobal',
+      teamId: null,
+    } as unknown as PostRoleDto;
     await service.create(dto, 42);
     expect(mockRoleRepo.save).toHaveBeenCalledWith(
-      expect.objectContaining({ privilegeIds: ['me:read', 'role:read'] })
+      expect.objectContaining({ privilegeIds: ['me:read', 'role:read'] }),
     );
   });
 
   it('create() throws BadRequestException for invalid privileges', async () => {
-    const dto = { name: 'Bad', privilegeIds: ['nonexistent:priv'], type: 'UserGlobal', teamId: null } as unknown as PostRoleDto;
+    const dto = {
+      name: 'Bad',
+      privilegeIds: ['nonexistent:priv'],
+      type: 'UserGlobal',
+      teamId: null,
+    } as unknown as PostRoleDto;
     await expect(service.create(dto, 42)).rejects.toThrow(BadRequestException);
   });
 
@@ -80,7 +95,12 @@ describe('RolesGlobalService', () => {
   it('remove() with force proceeds when checkAbility allows', async () => {
     mockUserRepo.findBy.mockResolvedValueOnce([{ id: 5 }]);
     const checkAbility = jest.fn(() => true);
-    const result = await service.remove(1, { id: 99 } as unknown as GetUserDto, true, checkAbility as unknown as CheckAbilityType);
+    const result = await service.remove(
+      1,
+      { id: 99 } as unknown as GetUserDto,
+      true,
+      checkAbility as unknown as CheckAbilityType,
+    );
     expect(mockRoleRepo.remove).toHaveBeenCalled();
     expect(result).toBeUndefined();
   });
@@ -88,24 +108,46 @@ describe('RolesGlobalService', () => {
   it('remove() with force throws when checkAbility denies user update', async () => {
     mockUserRepo.findBy.mockResolvedValueOnce([{ id: 5 }]);
     const checkAbility = jest.fn(() => false);
-    await expect(service.remove(1, { id: 99 } as unknown as GetUserDto, true, checkAbility as unknown as CheckAbilityType)).rejects.toThrow();
+    await expect(
+      service.remove(
+        1,
+        { id: 99 } as unknown as GetUserDto,
+        true,
+        checkAbility as unknown as CheckAbilityType,
+      ),
+    ).rejects.toThrow();
   });
 
   it('create() checks all requested codes without team context', async () => {
-    const dto = { name: 'Editor', privilegeIds: ['me:read', 'role:read', 'me:read'], type: 'UserGlobal', teamId: null } as unknown as PostRoleDto;
+    const dto = {
+      name: 'Editor',
+      privilegeIds: ['me:read', 'role:read', 'me:read'],
+      type: 'UserGlobal',
+      teamId: null,
+    } as unknown as PostRoleDto;
     await service.create(dto, 42);
     expect(mockGuard.assertCanGrant).toHaveBeenCalledWith(42, ['me:read', 'role:read']);
   });
 
   it('create() does not save when the guard rejects', async () => {
     mockGuard.assertCanGrant.mockRejectedValueOnce(new Error('403'));
-    const dto = { name: 'Editor', privilegeIds: ['me:read', 'user:update'], type: 'UserGlobal', teamId: null } as unknown as PostRoleDto;
+    const dto = {
+      name: 'Editor',
+      privilegeIds: ['me:read', 'user:update'],
+      type: 'UserGlobal',
+      teamId: null,
+    } as unknown as PostRoleDto;
     await expect(service.create(dto, 42)).rejects.toThrow('403');
     expect(mockRoleRepo.save).not.toHaveBeenCalled();
   });
 
   it('create() rejects invalid codes before calling the guard', async () => {
-    const dto = { name: 'Bad', privilegeIds: ['nonexistent:priv'], type: 'UserGlobal', teamId: null } as unknown as PostRoleDto;
+    const dto = {
+      name: 'Bad',
+      privilegeIds: ['nonexistent:priv'],
+      type: 'UserGlobal',
+      teamId: null,
+    } as unknown as PostRoleDto;
     await expect(service.create(dto, 42)).rejects.toThrow(BadRequestException);
     expect(mockGuard.assertCanGrant).not.toHaveBeenCalled();
   });
@@ -119,7 +161,10 @@ describe('RolesGlobalService', () => {
 
   it('update() checks only newly added codes', async () => {
     // existing mockRole holds ['me:read', 'role:read']
-    const dto = { name: 'Admin', privilegeIds: ['me:read', 'role:read', 'user:update'] } as unknown as PutRoleDto;
+    const dto = {
+      name: 'Admin',
+      privilegeIds: ['me:read', 'role:read', 'user:update'],
+    } as unknown as PutRoleDto;
     await service.update(1, dto, 42);
     expect(mockGuard.assertCanGrant).toHaveBeenCalledWith(42, ['user:update'], undefined, 'role 1');
   });
@@ -133,7 +178,10 @@ describe('RolesGlobalService', () => {
 
   it('update() does not save when the guard rejects', async () => {
     mockGuard.assertCanGrant.mockRejectedValueOnce(new Error('403'));
-    const dto = { name: 'Admin', privilegeIds: ['me:read', 'user:update'] } as unknown as PutRoleDto;
+    const dto = {
+      name: 'Admin',
+      privilegeIds: ['me:read', 'user:update'],
+    } as unknown as PutRoleDto;
     await expect(service.update(1, dto, 42)).rejects.toThrow('403');
     expect(mockRoleRepo.save).not.toHaveBeenCalled();
   });

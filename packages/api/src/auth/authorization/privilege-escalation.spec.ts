@@ -100,7 +100,9 @@ describe('AC-644 privilege escalation (real guard + real AuthService)', () => {
       return m ? { ...m, role: roles[m.roleId] } : null;
     }),
     findOneByOrFail: jest.fn(async ({ id, teamId }) => {
-      const m = memberships.find((x) => x.id === id && (teamId === undefined || x.teamId === teamId));
+      const m = memberships.find(
+        (x) => x.id === id && (teamId === undefined || x.teamId === teamId),
+      );
       if (!m) throw new Error('not found');
       return { ...m };
     }),
@@ -170,8 +172,8 @@ describe('AC-644 privilege escalation (real guard + real AuthService)', () => {
           TEAM_ID,
           MEMBERSHIP_ID,
           { roleId: 11 } as PutUserTeamMembershipDto,
-          ACTOR_ID
-        )
+          ACTOR_ID,
+        ),
       ).rejects.toMatchObject({ status: 403 });
       expect(saved).toHaveLength(0);
     });
@@ -185,8 +187,8 @@ describe('AC-644 privilege escalation (real guard + real AuthService)', () => {
             name: 'Escalate',
             privilegeIds: ['team.role:read', RESET_CREDENTIALS],
           } as PostRoleDto,
-          ACTOR_ID
-        )
+          ACTOR_ID,
+        ),
       ).rejects.toMatchObject({ status: 403 });
       expect(saved).toHaveLength(0);
     });
@@ -196,8 +198,8 @@ describe('AC-644 privilege escalation (real guard + real AuthService)', () => {
       await expect(
         teamMemberships.create(
           { teamId: 8, userId: ACTOR_ID, roleId: 20 } as PostUserTeamMembershipDto,
-          ACTOR_ID
-        )
+          ACTOR_ID,
+        ),
       ).rejects.toMatchObject({ status: 403 });
       expect(saved).toHaveLength(0);
     });
@@ -207,7 +209,7 @@ describe('AC-644 privilege escalation (real guard + real AuthService)', () => {
         TEAM_ID,
         MEMBERSHIP_ID,
         { roleId: 12 } as PutUserTeamMembershipDto,
-        ACTOR_ID
+        ACTOR_ID,
       );
       expect(saved).toHaveLength(1);
     });
@@ -215,7 +217,9 @@ describe('AC-644 privilege escalation (real guard + real AuthService)', () => {
 
   describe('global path', () => {
     it('blocks the actor from assigning themselves the Global admin role', async () => {
-      await expect(globalUsers.update(ACTOR_ID, { roleId: 2 } as PutUserDto, ACTOR_ID)).rejects.toMatchObject({ status: 403 });
+      await expect(
+        globalUsers.update(ACTOR_ID, { roleId: 2 } as PutUserDto, ACTOR_ID),
+      ).rejects.toMatchObject({ status: 403 });
       expect(saved).toHaveLength(0);
     });
 
@@ -227,8 +231,8 @@ describe('AC-644 privilege escalation (real guard + real AuthService)', () => {
             name: 'Escalate',
             privilegeIds: ['me:read', 'user:delete'],
           } as PostRoleDto,
-          ACTOR_ID
-        )
+          ACTOR_ID,
+        ),
       ).rejects.toMatchObject({ status: 403 });
       expect(saved).toHaveLength(0);
     });
@@ -247,8 +251,8 @@ describe('AC-644 privilege escalation (real guard + real AuthService)', () => {
             name: 'Team role via global endpoint',
             privilegeIds: ['team.role:create'],
           } as PostRoleDto,
-          ACTOR_ID
-        )
+          ACTOR_ID,
+        ),
       ).rejects.toMatchObject({ status: 403 });
       expect(saved).toHaveLength(0);
     });
@@ -262,7 +266,7 @@ describe('AC-644 privilege escalation (real guard + real AuthService)', () => {
           name: 'Team role via global endpoint',
           privilegeIds: ['team.user:read'],
         } as PostRoleDto,
-        ACTOR_ID
+        ACTOR_ID,
       );
       expect(saved).toHaveLength(1);
     });

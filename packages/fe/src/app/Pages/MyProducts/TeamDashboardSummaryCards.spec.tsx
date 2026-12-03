@@ -7,7 +7,7 @@ describe('TeamDashboardSummaryCards', () => {
     render(
       <TeamDashboardSummaryCards
         counts={{ waitingOnUs: 3, readyForReview: 4, executingNow: 5, approved: 6 }}
-      />
+      />,
     );
     for (const [label, value] of [
       ['Submissions waiting on us', '3'],

@@ -112,7 +112,7 @@ describe('createMssqlConfig', () => {
     const database = 'sbaa#1';
 
     mutableConfig.DB_CONNECTION_STRING = `mssql://${encodeURIComponent(
-      user
+      user,
     )}:${encodeURIComponent(password)}@edfiadminapp-mssql:1433/${encodeURIComponent(database)}`;
 
     const result = await createMssqlConfig();
@@ -151,7 +151,7 @@ describe('findMissingDatabase', () => {
     await findMissingDatabase();
 
     expect(ConnectionPoolMock).toHaveBeenCalledWith(
-      expect.objectContaining({ database: 'master', server: 'edfiadminapp-mssql' })
+      expect.objectContaining({ database: 'master', server: 'edfiadminapp-mssql' }),
     );
     expect(request.input).toHaveBeenCalledWith('databaseName', expect.anything(), 'sbaa');
     expect(request.query).toHaveBeenCalledWith('SELECT DB_ID(@databaseName) AS id');

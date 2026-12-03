@@ -23,16 +23,16 @@ export class CreateAuditLog1792000000001 implements MigrationInterface {
     `);
     await queryRunner.query(`CREATE INDEX [IDX_audit_log_timestamp] ON [audit_log] ([timestamp])`);
     await queryRunner.query(
-      `CREATE INDEX [IDX_audit_log_actorUsername] ON [audit_log] ([actorUsername])`
+      `CREATE INDEX [IDX_audit_log_actorUsername] ON [audit_log] ([actorUsername])`,
     );
   }
 
   public async down(queryRunner: QueryRunner): Promise<void> {
     await queryRunner.query(
-      `IF OBJECT_ID('[audit_log]', 'U') IS NOT NULL DROP INDEX [IDX_audit_log_actorUsername] ON [audit_log]`
+      `IF OBJECT_ID('[audit_log]', 'U') IS NOT NULL DROP INDEX [IDX_audit_log_actorUsername] ON [audit_log]`,
     );
     await queryRunner.query(
-      `IF OBJECT_ID('[audit_log]', 'U') IS NOT NULL DROP INDEX [IDX_audit_log_timestamp] ON [audit_log]`
+      `IF OBJECT_ID('[audit_log]', 'U') IS NOT NULL DROP INDEX [IDX_audit_log_timestamp] ON [audit_log]`,
     );
     await queryRunner.query(`IF OBJECT_ID('[audit_log]', 'U') IS NOT NULL DROP TABLE [audit_log]`);
   }

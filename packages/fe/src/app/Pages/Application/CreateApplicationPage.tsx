@@ -63,13 +63,13 @@ export const CreateApplicationPage = () => {
                     `/as/${teamId}/sb-environments/${edfiTenant.sbEnvironmentId}/edfi-tenants/${edfiTenant.id}/applications/${data.applicationId}`,
                     {
                       state: data,
-                    }
+                    },
                   );
                 },
                 ...mutationErrCallback({ popGlobalBanner: popBanner, setFormError: setError }),
-              }
+              },
             )
-            .catch(noop)
+            .catch(noop),
         )}
       >
         <FormControl isInvalid={!!errors.applicationName}>

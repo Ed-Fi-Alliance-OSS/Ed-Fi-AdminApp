@@ -130,7 +130,7 @@ describe('AuthController', () => {
       expect(request.session.destroy).toHaveBeenCalled();
       expect(getEndSessionUrl).not.toHaveBeenCalled();
       expect(response.redirect).toHaveBeenCalledWith(
-        `http://frontend/unauthenticated?msg=${encodeURIComponent(SIGNED_OUT_MESSAGE)}`
+        `http://frontend/unauthenticated?msg=${encodeURIComponent(SIGNED_OUT_MESSAGE)}`,
       );
     });
 
@@ -221,7 +221,11 @@ describe('AuthController', () => {
         message: 'Database connection error during authentication',
         fragment: 'temporarily unavailable',
       },
-      { name: 'an unmapped error', message: 'something unexpected', fragment: 'was not successful' },
+      {
+        name: 'an unmapped error',
+        message: 'something unexpected',
+        fragment: 'was not successful',
+      },
     ];
 
     it.each(errorBranches)(
@@ -236,7 +240,7 @@ describe('AuthController', () => {
 
         expect(request.logIn).not.toHaveBeenCalled();
         expect(response.redirect).toHaveBeenCalledWith(expect.stringContaining(fragment));
-      }
+      },
     );
 
     it('redirects with the mapped message when request.logIn fails', () => {
@@ -245,7 +249,7 @@ describe('AuthController', () => {
       request.query = {};
       (request.logIn as jest.Mock).mockImplementation(
         (_user: unknown, callback: (err?: Error) => void) =>
-          callback(new Error('session regeneration failed'))
+          callback(new Error('session regeneration failed')),
       );
 
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -260,14 +264,14 @@ describe('AuthController', () => {
       const request = buildRequest({});
       request.query = { state: JSON.stringify({ redirect: '/teams' }) };
       (request.session.save as jest.Mock).mockImplementation((callback: (err?: Error) => void) =>
-        callback(new Error('session store unavailable'))
+        callback(new Error('session store unavailable')),
       );
 
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
       controller.oidcLoginCallback('3' as any, request, response);
 
       expect(response.redirect).toHaveBeenCalledWith(
-        expect.stringContaining('/unauthenticated?msg=')
+        expect.stringContaining('/unauthenticated?msg='),
       );
       expect(response.redirect).not.toHaveBeenCalledWith('http://frontend/teams');
     });
@@ -307,7 +311,7 @@ describe('AuthController', () => {
           actorType: 'user',
           sourceIpAddress: '10.0.0.5',
           oidcIssuer: 'https://idp.example/realms/3',
-        })
+        }),
       );
       expect(JSON.stringify(record.mock.calls)).not.toContain('secret-id-token');
     });
@@ -329,7 +333,7 @@ describe('AuthController', () => {
           details: reason,
           sourceIpAddress: '10.0.0.5',
           oidcIssuer: 'https://idp.example/realms/3',
-        })
+        }),
       );
       expect(JSON.stringify(event)).not.toContain('secret-token');
     });
@@ -347,7 +351,7 @@ describe('AuthController', () => {
           eventType: 'LoginFailure',
           actorUsername: 'claim@example.org',
           details: reason,
-        })
+        }),
       );
       const redirectUrl = (response.redirect as jest.Mock).mock.calls[0][0];
       expect(redirectUrl).not.toContain('claim@example.org');
@@ -360,7 +364,7 @@ describe('AuthController', () => {
 
       expect(record).toHaveBeenCalledTimes(1);
       expect(record).toHaveBeenCalledWith(
-        expect.objectContaining({ eventType: 'LoginFailure', details: 'error' })
+        expect.objectContaining({ eventType: 'LoginFailure', details: 'error' }),
       );
     });
 
@@ -368,7 +372,7 @@ describe('AuthController', () => {
       mockAuthenticate(null, user, { idToken: 'secret-id-token' });
       const request = callbackRequest();
       (request.session.save as jest.Mock).mockImplementation((cb: (err?: Error) => void) =>
-        cb(new Error('store down'))
+        cb(new Error('store down')),
       );
 
       callback(request);
@@ -403,7 +407,7 @@ describe('AuthController', () => {
           actorUsername: 'jane@example.org',
           actorType: 'user',
           oidcIssuer: 'https://idp.example/realms/3',
-        })
+        }),
       );
       const serialized = JSON.stringify(record.mock.calls);
       expect(serialized).not.toContain('secret-id-token');
@@ -415,7 +419,7 @@ describe('AuthController', () => {
 
       expect(record).toHaveBeenCalledTimes(1);
       expect(record).toHaveBeenCalledWith(
-        expect.objectContaining({ eventType: 'Logout', actorUsername: null, actorType: null })
+        expect.objectContaining({ eventType: 'Logout', actorUsername: null, actorType: null }),
       );
     });
 
@@ -428,7 +432,7 @@ describe('AuthController', () => {
         {} as any,
         // eslint-disable-next-line @typescript-eslint/no-explicit-any
         { getEndSessionUrl, getSoleOidcId, getIssuer } as any,
-        new AuditEventRecorder(queue, true)
+        new AuditEventRecorder(queue, true),
       );
       const request = buildRequest({});
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -450,11 +454,11 @@ describe('AuthController', () => {
         {} as any,
         // eslint-disable-next-line @typescript-eslint/no-explicit-any
         { getEndSessionUrl, getSoleOidcId, getIssuer } as any,
-        new AuditEventRecorder(queue, true)
+        new AuditEventRecorder(queue, true),
       );
       mockAuthenticate(
         Object.assign(new Error(USER_NOT_FOUND), { username: `a\n${'x'.repeat(10000)}` }),
-        false
+        false,
       );
 
       // eslint-disable-next-line @typescript-eslint/no-explicit-any

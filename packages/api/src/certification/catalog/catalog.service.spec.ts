@@ -52,7 +52,7 @@ type CatalogServiceInternal = {
     artifactVersion: string,
     certificationType: CertModel,
     dataStandardVersion: string,
-    versionRoot: string
+    versionRoot: string,
   ): Promise<void>;
   parseDomains(versionRoot: string): ParsedDomainLike[];
   parseMeta(folderBruPath: string): BruMetaLike;
@@ -147,7 +147,7 @@ describe('CatalogService', () => {
 
     service = new CatalogService(
       catalogVersionRepo as unknown as Repository<CatalogVersion>,
-      dataSource as unknown as DataSource
+      dataSource as unknown as DataSource,
     );
   });
 
@@ -170,7 +170,7 @@ describe('CatalogService', () => {
     root: string,
     dsv: string,
     scenario: string,
-    files: Record<string, string>
+    files: Record<string, string>,
   ) => {
     const dir = path.join(root, dsv, 'Domain', scenario);
     fs.mkdirSync(dir, { recursive: true });
@@ -215,12 +215,12 @@ describe('CatalogService', () => {
       expect(qb.where).toHaveBeenNthCalledWith(
         1,
         'dataStandardVersion = :dsv AND certificationType = :certificationType AND isActive = :isActive',
-        { dsv: 'v5', certificationType: 'SIS', isActive: true }
+        { dsv: 'v5', certificationType: 'SIS', isActive: true },
       );
       expect(qb.where).toHaveBeenNthCalledWith(
         2,
         'dataStandardVersion = :dsv AND certificationType = :certificationType AND isActive = :isActive',
-        { dsv: 'v5', certificationType: 'MTSS', isActive: true }
+        { dsv: 'v5', certificationType: 'MTSS', isActive: true },
       );
       expect(createdOf(CatalogVersion)).toEqual([
         expect.objectContaining({ certificationType: 'SIS', dataStandardVersion: 'v5' }),
@@ -321,7 +321,7 @@ describe('CatalogService', () => {
         service.sync('v2.1.0', [
           { certificationType: 'MTSS', root: mtssRoot },
           { certificationType: 'SIS', root: sisRoot },
-        ])
+        ]),
       ).resolves.toEqual(['MTSS v5']);
 
       expect(errorSpy).toHaveBeenCalledWith(expect.stringContaining('MTSS'));
@@ -338,7 +338,7 @@ describe('CatalogService', () => {
       });
 
       await expect(
-        asInternal(service).syncVersion('v2.1.0', 'MTSS', 'v5', path.join(mtssRoot, 'v5'))
+        asInternal(service).syncVersion('v2.1.0', 'MTSS', 'v5', path.join(mtssRoot, 'v5')),
       ).rejects.toThrow(ScenarioConfigError);
       expect(dataSource.transaction).not.toHaveBeenCalled();
     });
@@ -376,7 +376,9 @@ describe('CatalogService', () => {
     ]);
 
     expect(skipped).toEqual(['SIS']);
-    expect(warnSpy).toHaveBeenCalledWith('SIS root not found: /missing-root; skipping catalog sync');
+    expect(warnSpy).toHaveBeenCalledWith(
+      'SIS root not found: /missing-root; skipping catalog sync',
+    );
   });
 
   it('sync should process only version directories sorted', async () => {
@@ -402,21 +404,21 @@ describe('CatalogService', () => {
       'v2.1.0',
       'SIS',
       'v1',
-      path.join('/sis', 'v1')
+      path.join('/sis', 'v1'),
     );
     expect(syncVersionSpy).toHaveBeenNthCalledWith(
       2,
       'v2.1.0',
       'SIS',
       'v10',
-      path.join('/sis', 'v10')
+      path.join('/sis', 'v10'),
     );
     expect(syncVersionSpy).toHaveBeenNthCalledWith(
       3,
       'v2.1.0',
       'SIS',
       'v2',
-      path.join('/sis', 'v2')
+      path.join('/sis', 'v2'),
     );
   });
 
@@ -471,7 +473,7 @@ describe('CatalogService', () => {
     expect(qb.set).toHaveBeenCalledWith({ isActive: false });
     expect(qb.where).toHaveBeenCalledWith(
       'dataStandardVersion = :dsv AND certificationType = :certificationType AND isActive = :isActive',
-      { dsv: 'v4', certificationType: 'SIS', isActive: true }
+      { dsv: 'v4', certificationType: 'SIS', isActive: true },
     );
     expect(qb.execute).toHaveBeenCalledTimes(1);
 
@@ -484,11 +486,11 @@ describe('CatalogService', () => {
         artifactVersion: 'v2.1.0',
         dataStandardVersion: 'v4',
         isActive: true,
-      })
+      }),
     );
     expect(manager.create).toHaveBeenCalledWith(
       StepCatalog,
-      expect.objectContaining({ fileName: '01 - Create record.bru' })
+      expect.objectContaining({ fileName: '01 - Create record.bru' }),
     );
   });
 
@@ -505,7 +507,7 @@ describe('CatalogService', () => {
       fs.mkdirSync(scenarioDir, { recursive: true });
       fs.writeFileSync(
         path.join(scenarioDir, '01 - 1st Student is valid.bru'),
-        'meta {\n  name: 01 - 1st Student is valid\n  seq: 1\n}\n'
+        'meta {\n  name: 01 - 1st Student is valid\n  seq: 1\n}\n',
       );
 
       const [domain] = asInternal(service).parseDomains(root);
@@ -539,7 +541,7 @@ describe('CatalogService', () => {
         '  2. __UPDATE__',
         '  3. __DELETE__',
         '}',
-      ].join('\n')
+      ].join('\n'),
     );
 
     const map = asInternal(service).parseStepTypeMap('/scenario/folder.bru');

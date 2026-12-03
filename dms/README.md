@@ -7,11 +7,11 @@ A minimal [Ed-Fi Data Management Service (DMS)](https://github.com/Ed-Fi-Allianc
 stack that runs from published images. It does not need a DMS checkout or a local .NET install,
 and it is independent of the Admin App Docker setup in [`compose/`](../compose/readme.md).
 
-| Container | What it is | Host URL |
-|---|---|---|
-| `adminapp-dms-api` | DMS (Ed-Fi API), `edfialliance/ed-fi-api` | <http://localhost:8090> |
-| `adminapp-dms-config` | Configuration Service, with built-in (self-contained) OAuth | <http://localhost:8091> |
-| `adminapp-dms-postgresql` | PostgreSQL 18, shared by both services | `localhost:5436` |
+| Container                 | What it is                                                  | Host URL                |
+| ------------------------- | ----------------------------------------------------------- | ----------------------- |
+| `adminapp-dms-api`        | DMS (Ed-Fi API), `edfialliance/ed-fi-api`                   | <http://localhost:8090> |
+| `adminapp-dms-config`     | Configuration Service, with built-in (self-contained) OAuth | <http://localhost:8091> |
+| `adminapp-dms-postgresql` | PostgreSQL 18, shared by both services                      | `localhost:5436`        |
 
 Ports are set in `.env`. The containers share the `dms-local` Docker network and the
 `adminapp-dms` Compose project.
@@ -81,12 +81,12 @@ The setup steps are trimmed ports of `eng/docker-compose` in the DMS repository:
 
 All of these are git-ignored:
 
-| File | Purpose | Removed by `stop-dms.ps1 -v` |
-|---|---|---|
-| `.env` | Your settings, copied from `.env.example` | no |
-| `.dms-versions.json` | Pinned image digests and versions | no (only `-Update` changes it) |
-| `.credentials.json` | DMS client application key and secret | yes |
-| `.apischema/` | ApiSchema files extracted from the DMS image | yes |
+| File                 | Purpose                                      | Removed by `stop-dms.ps1 -v`   |
+| -------------------- | -------------------------------------------- | ------------------------------ |
+| `.env`               | Your settings, copied from `.env.example`    | no                             |
+| `.dms-versions.json` | Pinned image digests and versions            | no (only `-Update` changes it) |
+| `.credentials.json`  | DMS client application key and secret        | yes                            |
+| `.apischema/`        | ApiSchema files extracted from the DMS image | yes                            |
 
 To pin explicitly instead, set `DMS_IMAGE`, `CONFIGURATION_SERVICE_IMAGE` and/or
 `SCHEMA_TOOLS_VERSION` in `.env`.

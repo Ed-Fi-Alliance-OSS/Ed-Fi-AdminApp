@@ -14,7 +14,7 @@ export const NameCell = (info: SbaaCellContext<GetClaimsetDto>) => {
     claimsetQueriesV1.getAll({
       teamId,
       edfiTenant,
-    })
+    }),
   );
 
   const actions = useClaimsetActions({

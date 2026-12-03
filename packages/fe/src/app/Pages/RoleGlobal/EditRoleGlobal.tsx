@@ -38,12 +38,12 @@ export const hasGlobalPrivileges = (privileges: PutRoleDto['privilegeIds']) =>
 
 export const hasNewTeamImpersonation = (
   privileges: PutRoleDto['privilegeIds'],
-  existing: GetRoleDto['privilegeIds']
+  existing: GetRoleDto['privilegeIds'],
 ) => hasTeamImpersonation(privileges) && !hasTeamImpersonation(existing);
 
 export const hasNewGlobalPrivileges = (
   privileges: PutRoleDto['privilegeIds'],
-  existing: GetRoleDto['privilegeIds']
+  existing: GetRoleDto['privilegeIds'],
 ) => hasGlobalPrivileges(privileges) && !hasGlobalPrivileges(existing);
 
 export const EditRoleGlobal = (props: { role: GetRoleDto }) => {
@@ -59,7 +59,7 @@ export const EditRoleGlobal = (props: { role: GetRoleDto }) => {
   const role = useQuery(
     roleQueries.getOne({
       id: params.roleId,
-    })
+    }),
   ).data;
   const me = useMe().data;
   const privileges = Object.values(PRIVILEGES);
@@ -71,11 +71,11 @@ export const EditRoleGlobal = (props: { role: GetRoleDto }) => {
             (role.type === RoleType.ResourceOwnership &&
               (p.code.startsWith('team.sb-environment') ||
                 p.code.startsWith('team.integration-provider'))) ||
-            (role.type === RoleType.UserTeam && p.code.startsWith('team.'))
+            (role.type === RoleType.UserTeam && p.code.startsWith('team.')),
         )
       : undefined,
     me?.role?.privilegeIds,
-    role?.privilegeIds
+    role?.privilegeIds,
   );
   const {
     register,
@@ -112,8 +112,8 @@ export const EditRoleGlobal = (props: { role: GetRoleDto }) => {
       ? "It looks like you're adding new team impersonation ability and global privileges. Are you sure you want to do that?"
       : "It looks like you're adding new team impersonation ability to this role. Are you sure you want to do that?"
     : adminPrivileges
-    ? "It looks like you're adding new global privileges. Are you sure you want to do that?"
-    : null;
+      ? "It looks like you're adding new global privileges. Are you sure you want to do that?"
+      : null;
 
   const formRef = useRef<HTMLFormElement>(null);
   return role ? (
@@ -126,9 +126,9 @@ export const EditRoleGlobal = (props: { role: GetRoleDto }) => {
             {
               ...mutationErrCallback({ popGlobalBanner: popBanner, setFormError: setError }),
               onSuccess: goToView,
-            }
+            },
           )
-          .catch(noop)
+          .catch(noop),
       )}
     >
       <FormControl maxW="form-width" isInvalid={!!errors.name}>
@@ -170,7 +170,7 @@ export const EditRoleGlobal = (props: { role: GetRoleDto }) => {
         <ConfirmAction
           action={() => {
             formRef.current?.dispatchEvent(
-              new Event('submit', { bubbles: true, cancelable: true })
+              new Event('submit', { bubbles: true, cancelable: true }),
             );
           }}
           skipConfirmation={confirmBody === null}

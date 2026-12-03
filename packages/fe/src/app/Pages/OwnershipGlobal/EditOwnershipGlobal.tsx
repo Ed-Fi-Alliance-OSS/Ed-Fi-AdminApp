@@ -60,7 +60,7 @@ export const EditOwnershipGlobal = (props: { ownership: GetOwnershipDto }) => {
             {
               ...mutationErrCallback({ popGlobalBanner: popBanner, setFormError: setError }),
               onSuccess: goToView,
-            }
+            },
           )
           .catch(noop);
       })}
@@ -72,14 +72,14 @@ export const EditOwnershipGlobal = (props: { ownership: GetOwnershipDto }) => {
         {ownership.edorg
           ? ownership.edorg.displayName
           : ownership.ods
-          ? ownership.ods.displayName
-          : ownership.edfiTenant
-          ? ownership.edfiTenant.displayName
-          : ownership.sbEnvironment
-          ? ownership.sbEnvironment.displayName
-          : ownership.integrationProvider
-          ? ownership.integrationProvider.name
-          : '-'}
+            ? ownership.ods.displayName
+            : ownership.edfiTenant
+              ? ownership.edfiTenant.displayName
+              : ownership.sbEnvironment
+                ? ownership.sbEnvironment.displayName
+                : ownership.integrationProvider
+                  ? ownership.integrationProvider.name
+                  : '-'}
       </Text>
       <FormControl w="form-width" isInvalid={!!errors.roleId}>
         <FormLabel>Role</FormLabel>

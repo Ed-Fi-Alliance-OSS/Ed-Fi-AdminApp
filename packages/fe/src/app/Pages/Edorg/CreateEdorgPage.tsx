@@ -74,9 +74,9 @@ export const CreateEdorg = () => {
               {
                 ...mutationErrCallback({ popGlobalBanner: popBanner, setFormError: setError }),
                 onSuccess: goToView,
-              }
+              },
             )
-            .catch(noop)
+            .catch(noop),
         )}
       >
         <FormControl w="form-width" isInvalid={!!errors.EdOrgId}>

@@ -56,9 +56,9 @@ export const EditSbEnvironmentMeta = (props: { sbEnvironment: GetSbEnvironmentDt
                   regarding: regarding(sbEnvironment),
                 });
               },
-            }
+            },
           )
-          .catch(noop)
+          .catch(noop),
       )}
     >
       <FormControl isInvalid={!!errors.arn}>

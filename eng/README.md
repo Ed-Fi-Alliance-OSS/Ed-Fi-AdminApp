@@ -45,6 +45,7 @@ This folder contains local engineering and test automation scripts used by Admin
   ```
 
 For full usage, flags, and troubleshooting:
+
 - `run-bruno.ps1` — see [API Bruno E2E Tests](testing/README.md#api-bruno-e2e-tests)
 - `run-e2e-ui.ps1` — see [UI Playwright E2E Tests](testing/README.md#ui-playwright-e2e-tests)
 

@@ -40,7 +40,7 @@ export const EdorgsPage = () => {
     edorgQueries.getAll({
       teamId,
       edfiTenant,
-    })
+    }),
   );
 
   const actions = useEdorgsActions({});

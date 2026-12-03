@@ -170,11 +170,7 @@ describe('CertificationAuthenticateForm', () => {
       const tree = (edfiTenantId: number) => (
         <CertificationAuthProvider>
           <Probe />
-          <CertificationAuthenticateForm
-            teamId={2}
-            edfiTenantId={edfiTenantId}
-            odsId={5}
-          />
+          <CertificationAuthenticateForm teamId={2} edfiTenantId={edfiTenantId} odsId={5} />
         </CertificationAuthProvider>
       );
       const { rerender } = render(tree(10));

@@ -16,7 +16,7 @@ import { IPrivilege, PrivilegeCode } from '@edanalytics/models';
 export const filterGrantablePrivileges = (
   privileges: IPrivilege[] | undefined,
   held: readonly PrivilegeCode[] | undefined,
-  alreadyOnRole: readonly PrivilegeCode[] = []
+  alreadyOnRole: readonly PrivilegeCode[] = [],
 ): IPrivilege[] | undefined => {
   if (privileges === undefined || held === undefined) return undefined;
   const grantable = new Set<PrivilegeCode>([...held, ...alreadyOnRole, 'me:read']);

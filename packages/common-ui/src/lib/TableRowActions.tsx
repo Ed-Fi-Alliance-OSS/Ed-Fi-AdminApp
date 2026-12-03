@@ -25,14 +25,14 @@ export const splitActions = (actions: ActionsType, show?: number | undefined | t
     show === true
       ? hidden.length
       : // show default, which is 4 buttons
-      show === undefined
-      ? hidden.length === 4
-        ? // ...all of them being actions if no overflow necessary
-          4
-        : // or only 3 actions if 1 button is overflow
-          3
-      : // show custom number
-        show
+        show === undefined
+        ? hidden.length === 4
+          ? // ...all of them being actions if no overflow necessary
+            4
+          : // or only 3 actions if 1 button is overflow
+            3
+        : // show custom number
+          show,
   );
   hidden.push(...overflowOnly);
   // Promote pending actions in one pass (splicing inside forEach would skip

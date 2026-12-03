@@ -64,9 +64,9 @@ export const RegisterSbEnvironmentAdminApiAuto = (props: {
                 popBanner(result);
                 goToView();
               },
-            }
+            },
           )
-          .catch(noop)
+          .catch(noop),
       )}
     >
       <FormControl isInvalid={!!errors.adminRegisterUrl}>

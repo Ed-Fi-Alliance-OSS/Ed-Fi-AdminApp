@@ -25,7 +25,9 @@ describe('CertificationStepResultDetails1793000000000 (mssql) SQL', () => {
   it('adds the response status and encrypted snapshot to the step row', async () => {
     const sql = (await sqlOf('up')).join('\n');
     expect(sql).toContain('ALTER TABLE [cert].[scenario_step] ADD [responseStatus] INT NULL');
-    expect(sql).toContain('ALTER TABLE [cert].[scenario_step] ADD [responseSnapshot] NVARCHAR(max) NULL');
+    expect(sql).toContain(
+      'ALTER TABLE [cert].[scenario_step] ADD [responseSnapshot] NVARCHAR(max) NULL',
+    );
   });
 
   it('replaces the old error columns with kind, field, expected, observed and message', async () => {
@@ -44,7 +46,15 @@ describe('CertificationStepResultDetails1793000000000 (mssql) SQL', () => {
     expect(sql).toContain('[property] NVARCHAR(500) NULL');
     expect(sql).toContain('[description] NVARCHAR(max) NULL');
     expect(sql).toContain('[validation] NVARCHAR(max) NULL');
-    for (const column of ['kind', 'field', 'expected', 'observed', 'message', 'responseStatus', 'responseSnapshot']) {
+    for (const column of [
+      'kind',
+      'field',
+      'expected',
+      'observed',
+      'message',
+      'responseStatus',
+      'responseSnapshot',
+    ]) {
       expect(sql).toContain(`DROP COLUMN [${column}]`);
     }
   });

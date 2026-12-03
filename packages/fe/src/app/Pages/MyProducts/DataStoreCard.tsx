@@ -1,5 +1,8 @@
 import { Badge, Box, Code, Divider, Flex, Heading, Link, Text } from '@chakra-ui/react';
-import { CERT_RUN_STATUS_LABELS, CertificationTeamDashboardDataStoreDto } from '@edanalytics/models';
+import {
+  CERT_RUN_STATUS_LABELS,
+  CertificationTeamDashboardDataStoreDto,
+} from '@edanalytics/models';
 import { Link as RouterLink } from 'react-router';
 import { certificationRunPath } from '../../routes/paths';
 

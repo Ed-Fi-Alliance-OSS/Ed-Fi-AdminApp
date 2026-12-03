@@ -17,13 +17,17 @@ export class UserTeamMembershipsGlobalService {
     private userTeamMembershipsRepository: Repository<UserTeamMembership>,
     @InjectEntityManager()
     private readonly entityManager: EntityManager,
-    private readonly privilegeGrantGuard: PrivilegeGrantGuardService
+    private readonly privilegeGrantGuard: PrivilegeGrantGuardService,
   ) {}
   async create(createUserTeamMembershipDto: PostUserTeamMembershipDto, actorId: number) {
-    await this.privilegeGrantGuard.assertCanAssignRole(actorId, createUserTeamMembershipDto.roleId, {
-      kind: 'team-membership',
-      teamId: createUserTeamMembershipDto.teamId,
-    });
+    await this.privilegeGrantGuard.assertCanAssignRole(
+      actorId,
+      createUserTeamMembershipDto.roleId,
+      {
+        kind: 'team-membership',
+        teamId: createUserTeamMembershipDto.teamId,
+      },
+    );
     // Build from explicit scalars only: relation keys left in the body (e.g. `role`, `team`)
     // would otherwise override the checked FK columns on save.
     return this.userTeamMembershipsRepository.save(
@@ -32,7 +36,7 @@ export class UserTeamMembershipsGlobalService {
         userId: createUserTeamMembershipDto.userId,
         roleId: createUserTeamMembershipDto.roleId,
         createdById: createUserTeamMembershipDto.createdById,
-      })
+      }),
     );
   }
 
@@ -48,7 +52,7 @@ export class UserTeamMembershipsGlobalService {
       nextRoleId,
       { kind: 'team-membership', teamId: old.teamId },
       old.roleId ?? null,
-      `membership ${id}`
+      `membership ${id}`,
     );
     const updated = applyDtoUpdates(old, updateUserTeamMembershipDto, ['roleId', 'modifiedById']);
     return this.userTeamMembershipsRepository.save(updated);
