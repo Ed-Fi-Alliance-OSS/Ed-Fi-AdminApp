@@ -14,7 +14,7 @@ export const NameCell = (info: SbaaCellContext<GetEdfiTenantDto>) => {
     edfiTenantQueries.getAll({
       teamId,
       sbEnvironmentId,
-    })
+    }),
   );
   const actions = useEdfiTenantActions(info.row.original);
   return (

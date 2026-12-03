@@ -13,7 +13,7 @@ export const useTeamCertificationDashboard = (teamId: number, enabled: boolean) 
     queryKey: [QUERY_KEYS.certification, 'team-dashboard', teamId],
     queryFn: async () =>
       (await apiClient.get(
-        `teams/${teamId}/certification/dashboard`
+        `teams/${teamId}/certification/dashboard`,
       )) as unknown as CertificationTeamDashboardDto,
     enabled,
     staleTime: 0,

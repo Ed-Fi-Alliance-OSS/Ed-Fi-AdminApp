@@ -48,9 +48,9 @@ export const CreateTeam = () => {
                 {
                   onSuccess: (result) => goToView(result.id),
                   ...mutationErrCallback({ popGlobalBanner: popBanner, setFormError: setError }),
-                }
+                },
               )
-              .catch(noop)
+              .catch(noop),
           )}
         >
           <FormControl isInvalid={!!errors.name}>

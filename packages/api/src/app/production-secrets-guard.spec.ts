@@ -24,7 +24,9 @@ describe('committed files carry no usable secrets', () => {
   });
 
   it('packages/api/config/production.js-edfi no longer defines an encryption key block', () => {
-    expect(read('packages/api/config/production.js-edfi')).not.toMatch(/^\s*DB_ENCRYPTION_SECRET_VALUE\s*:/m);
+    expect(read('packages/api/config/production.js-edfi')).not.toMatch(
+      /^\s*DB_ENCRYPTION_SECRET_VALUE\s*:/m,
+    );
   });
 
   it('compose/.env.example contains no known sample secret', () => {
@@ -42,7 +44,9 @@ describe('committed files carry no usable secrets', () => {
     expect(example).toMatch(/^KEYCLOAK_EDFIADMINAPP_DEV_CLIENT_SECRET=change-me/m);
     expect(example).toMatch(/^DB_ENCRYPTION_SECRET_VALUE=\{"KEY":"change-me/m);
     expect(example).toMatch(/^DB_SECRET_VALUE=\{"DB_HOST".*"DB_PASSWORD":"change-me/m);
-    expect(example).toMatch(/^# DB_SECRET_VALUE=\{"MSSQL_DB_HOST".*"MSSQL_DB_PASSWORD":"change-me/m);
+    expect(example).toMatch(
+      /^# DB_SECRET_VALUE=\{"MSSQL_DB_HOST".*"MSSQL_DB_PASSWORD":"change-me/m,
+    );
   });
 
   it('the Dockerfile copies only the sanitized template as production.js', () => {
@@ -51,7 +55,9 @@ describe('committed files carry no usable secrets', () => {
       .filter((line) => /^COPY\b/.test(line) && line.includes('packages/api/config/'));
     const productionCopies = copies.filter((line) => /production\.js/.test(line));
     expect(productionCopies).toHaveLength(1);
-    expect(productionCopies[0]).toContain('packages/api/config/production.js-edfi ./dist/packages/api/config/production.js');
+    expect(productionCopies[0]).toContain(
+      'packages/api/config/production.js-edfi ./dist/packages/api/config/production.js',
+    );
     expect(copies.some((line) => /local\.js/.test(line))).toBe(false);
   });
 });

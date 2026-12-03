@@ -13,49 +13,49 @@
  * same-named environment variables taking precedence. The passwords are never logged.
  */
 
-import { existsSync, readFileSync } from 'node:fs'
-import { resolve } from 'node:path'
-import mssql from 'mssql'
-import { Client } from 'pg'
+import { existsSync, readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
+import mssql from 'mssql';
+import { Client } from 'pg';
 
-type DbEngine = 'pgsql' | 'mssql'
+type DbEngine = 'pgsql' | 'mssql';
 
 type AdminAppDbSettings = {
-  engine: DbEngine
-  host: string
-  port: number
-  user: string
-  password: string
-  database: string
-}
+  engine: DbEngine;
+  host: string;
+  port: number;
+  user: string;
+  password: string;
+  database: string;
+};
 
 // The tests run from the repo root (playwright.config.ts lives there).
-const ENV_FILE = resolve(process.cwd(), 'compose/.env')
+const ENV_FILE = resolve(process.cwd(), 'compose/.env');
 
 const parseEnvFile = (): Record<string, string> => {
-  if (!existsSync(ENV_FILE)) return {}
-  const entries: Record<string, string> = {}
+  if (!existsSync(ENV_FILE)) return {};
+  const entries: Record<string, string> = {};
   for (const line of readFileSync(ENV_FILE, 'utf8').split(/\r?\n/)) {
-    const match = line.match(/^\s*([A-Za-z_][A-Za-z0-9_]*)\s*=\s*(.*)$/)
-    if (!match) continue
+    const match = line.match(/^\s*([A-Za-z_][A-Za-z0-9_]*)\s*=\s*(.*)$/);
+    if (!match) continue;
     // docker compose reads an unquoted value up to a ` #` inline comment; do the same.
-    entries[match[1]] = match[2].replace(/\s+#.*$/, '').trim()
+    entries[match[1]] = match[2].replace(/\s+#.*$/, '').trim();
   }
-  return entries
-}
+  return entries;
+};
 
 const setting = (entries: Record<string, string>, key: string, fallback?: string): string => {
-  const value = process.env[key] ?? entries[key] ?? fallback
+  const value = process.env[key] ?? entries[key] ?? fallback;
   if (value === undefined || value === '') {
-    throw new Error(`${key} is not set: define it in compose/.env or as an environment variable`)
+    throw new Error(`${key} is not set: define it in compose/.env or as an environment variable`);
   }
-  return value
-}
+  return value;
+};
 
 const dbSettings = (): AdminAppDbSettings => {
-  const entries = parseEnvFile()
-  const engine = setting(entries, 'DB_ENGINE', 'pgsql')
-  const database = setting(entries, 'ADMIN_APP_DB_NAME', 'sbaa')
+  const entries = parseEnvFile();
+  const engine = setting(entries, 'DB_ENGINE', 'pgsql');
+  const database = setting(entries, 'ADMIN_APP_DB_NAME', 'sbaa');
   if (engine === 'mssql') {
     return {
       engine,
@@ -64,7 +64,7 @@ const dbSettings = (): AdminAppDbSettings => {
       user: 'sa',
       password: setting(entries, 'MSSQL_SA_PASSWORD'),
       database,
-    }
+    };
   }
   return {
     engine: 'pgsql',
@@ -73,14 +73,14 @@ const dbSettings = (): AdminAppDbSettings => {
     user: setting(entries, 'POSTGRES_USER', 'postgres'),
     password: setting(entries, 'POSTGRES_PASSWORD'),
     database,
-  }
-}
+  };
+};
 
 /** PostgreSQL compares booleans to true; SQL Server's bit columns compare to 1. */
-const TRUE_LITERAL: Record<DbEngine, string> = { pgsql: 'true', mssql: '1' }
+const TRUE_LITERAL: Record<DbEngine, string> = { pgsql: 'true', mssql: '1' };
 
 const runStatements = async (statements: string[]): Promise<void> => {
-  const config = dbSettings()
+  const config = dbSettings();
   if (config.engine === 'mssql') {
     const pool = await mssql.connect({
       server: config.host,
@@ -89,13 +89,13 @@ const runStatements = async (statements: string[]): Promise<void> => {
       password: config.password,
       database: config.database,
       options: { encrypt: true, trustServerCertificate: true },
-    })
+    });
     try {
-      for (const statement of statements) await pool.request().query(statement)
+      for (const statement of statements) await pool.request().query(statement);
     } finally {
-      await pool.close()
+      await pool.close();
     }
-    return
+    return;
   }
   const client = new Client({
     host: config.host,
@@ -103,26 +103,26 @@ const runStatements = async (statements: string[]): Promise<void> => {
     user: config.user,
     password: config.password,
     database: config.database,
-  })
-  await client.connect()
+  });
+  await client.connect();
   try {
-    for (const statement of statements) await client.query(statement)
+    for (const statement of statements) await client.query(statement);
   } finally {
-    await client.end()
+    await client.end();
   }
-}
+};
 
 const toRunId = (runId: number): number => {
-  if (!Number.isInteger(runId) || runId <= 0) throw new Error(`Invalid run ID: ${runId}`)
-  return runId
-}
+  if (!Number.isInteger(runId) || runId <= 0) throw new Error(`Invalid run ID: ${runId}`);
+  return runId;
+};
 
 /** Every enabled scenario of the run's catalog version — what the API checks before review. */
 const enabledScenariosOfRun = (isEnabled: string): string => `
   FROM cert.certification_run r
   JOIN cert.domain_catalog d
     ON d."catalogVersionId" = r."catalogVersionId" AND d."isEnabled" = ${isEnabled}
-  JOIN cert.scenario_catalog s ON s."domainId" = d."domainId" AND s."isEnabled" = ${isEnabled}`
+  JOIN cert.scenario_catalog s ON s."domainId" = d."domainId" AND s."isEnabled" = ${isEnabled}`;
 
 /**
  * Marks every scenario of the run as completed, the way running every step successfully would,
@@ -131,8 +131,8 @@ const enabledScenariosOfRun = (isEnabled: string): string => `
  * earlier real runs (including failures and their errors) are replaced.
  */
 export const completeAllScenarios = async (runId: number): Promise<void> => {
-  const id = toRunId(runId)
-  const isEnabled = TRUE_LITERAL[dbSettings().engine]
+  const id = toRunId(runId);
+  const isEnabled = TRUE_LITERAL[dbSettings().engine];
   await runStatements([
     `DELETE FROM cert.scenario_step_error WHERE "stepRunId" IN
       (SELECT "stepRunId" FROM cert.scenario_step WHERE "certificationRunId" = ${id})`,
@@ -149,8 +149,8 @@ export const completeAllScenarios = async (runId: number): Promise<void> => {
      ${enabledScenariosOfRun(isEnabled)}
      JOIN cert.step_catalog st ON st."scenarioId" = s."scenarioId" AND st."isEnabled" = ${isEnabled}
      WHERE r."certificationRunId" = ${id}`,
-  ])
-}
+  ]);
+};
 
 const CERT_RUN_STATUSES = [
   'DRAFT',
@@ -160,19 +160,19 @@ const CERT_RUN_STATUSES = [
   'READY_FOR_REVIEW_WITH_CHANGES',
   'APPROVED',
   'REJECTED',
-] as const
+] as const;
 
-export type CertRunDbStatus = (typeof CERT_RUN_STATUSES)[number]
+export type CertRunDbStatus = (typeof CERT_RUN_STATUSES)[number];
 
 /** Writes the run's status directly, skipping the workflow rules (CERT_RUN_TRANSITIONS). */
 export const setRunStatusInDatabase = async (
   runId: number,
   status: CertRunDbStatus,
 ): Promise<void> => {
-  const id = toRunId(runId)
-  if (!CERT_RUN_STATUSES.includes(status)) throw new Error(`Invalid run status: ${status}`)
+  const id = toRunId(runId);
+  if (!CERT_RUN_STATUSES.includes(status)) throw new Error(`Invalid run status: ${status}`);
   await runStatements([
     `UPDATE cert.certification_run SET "status" = '${status}', "updatedAt" = CURRENT_TIMESTAMP
      WHERE "certificationRunId" = ${id}`,
-  ])
-}
+  ]);
+};

@@ -24,7 +24,11 @@ const deferred = <T,>() => {
   return { promise, resolve };
 };
 
-const navItem = (edfiTenantId: number, certifications: boolean, certificationRuns = certifications) => ({
+const navItem = (
+  edfiTenantId: number,
+  certifications: boolean,
+  certificationRuns = certifications,
+) => ({
   sbEnvironmentId: 1,
   sbEnvironmentName: 'env',
   edfiTenantId,
@@ -83,7 +87,12 @@ describe('useCanSeeCertification cold load (real QueryClient)', () => {
 
     expect(result.current).toEqual({ canSee: false, canRun: false, isLoading: true, error: null });
     await waitFor(() =>
-      expect(result.current).toEqual({ canSee: false, canRun: false, isLoading: false, error: null }),
+      expect(result.current).toEqual({
+        canSee: false,
+        canRun: false,
+        isLoading: false,
+        error: null,
+      }),
     );
     expect(getSpy).not.toHaveBeenCalledWith('/teams/5/env-nav', undefined);
   });

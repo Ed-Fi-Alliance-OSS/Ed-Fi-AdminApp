@@ -21,7 +21,7 @@ const POLL_INTERVAL_MS = 500;
 export async function queueOdsManageJob(
   jobQueue: IJobQueueService,
   queueRepository: Repository<SbSyncQueue>,
-  data: OdsManageJobData
+  data: OdsManageJobData,
 ): Promise<SbSyncQueue | undefined> {
   const id = await jobQueue.send(ODS_MANAGE_CHNL, data, {
     // pg-boss 12 only honors expireInSeconds; the handler polls Admin API for up to ~1h.

@@ -16,7 +16,7 @@ export const NameCell = (info: SbaaCellContext<ClaimsetEntity>) => {
     queries.getAll({
       teamId,
       edfiTenant,
-    }) as UseQueryOptions<Record<string | number, ClaimsetEntity>>
+    }) as UseQueryOptions<Record<string | number, ClaimsetEntity>>,
   );
 
   const actions = useClaimsetActions({

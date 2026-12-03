@@ -128,9 +128,10 @@ export const toCertificationCatalogVersionDto = makeSerializer<
   CertificationCatalogVersionDto
 >(CertificationCatalogVersionDto);
 
-export const toCertificationDomainDto = makeSerializer<CertificationDomainDto, CertificationDomainDto>(
+export const toCertificationDomainDto = makeSerializer<
   CertificationDomainDto,
-);
+  CertificationDomainDto
+>(CertificationDomainDto);
 
 export const toCertificationStepDto = makeSerializer<CertificationStepDto, CertificationStepDto>(
   CertificationStepDto,

@@ -194,11 +194,11 @@ const useMathFilterConstraints = (column: SbaaColumn<any>) => {
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const initial: any = column.getFilterValue();
   const [filter, setFilter] = useState<[number | undefined, number | undefined] | undefined>(
-    initial
+    initial,
   );
 
   const [type, setType] = useState<'between' | 'less' | 'more'>(
-    filter?.[0] && filter?.[1] ? 'between' : filter?.[1] ? 'less' : 'more'
+    filter?.[0] && filter?.[1] ? 'between' : filter?.[1] ? 'less' : 'more',
   );
 
   const radioOnChange = (e: 'between' | 'less' | 'more') => {
@@ -213,8 +213,7 @@ const useMathFilterConstraints = (column: SbaaColumn<any>) => {
   };
 
   const facetedMinMax = column.getFacetedMinMaxValues() as
-    | undefined
-    | [number[] | number, number[] | number];
+    undefined | [number[] | number, number[] | number];
 
   const dataMin = facetedMinMax
     ? Array.isArray(facetedMinMax[0])

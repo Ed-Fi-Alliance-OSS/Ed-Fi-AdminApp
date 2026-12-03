@@ -25,8 +25,7 @@ export const sanitizeCapturedVars = (value: unknown): CapturedVars | null => {
   const clean: CapturedVars = {};
   for (const [key, entry] of Object.entries(value)) {
     if (!KEY_PATTERN.test(key) || FORBIDDEN_KEYS.has(key)) return null;
-    const isPrimitive =
-      entry === null || ['string', 'number', 'boolean'].includes(typeof entry);
+    const isPrimitive = entry === null || ['string', 'number', 'boolean'].includes(typeof entry);
     if (!isPrimitive) return null;
     clean[key] = entry as CapturedValue;
   }

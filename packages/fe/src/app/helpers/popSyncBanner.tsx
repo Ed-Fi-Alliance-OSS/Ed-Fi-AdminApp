@@ -20,14 +20,14 @@ export const popSyncBanner = (args: {
       args.syncQueue.state === 'completed'
         ? 'Success'
         : failureStates.includes(args.syncQueue.state)
-        ? 'Error'
-        : 'Info',
+          ? 'Error'
+          : 'Info',
     title: `${subject} ${
       args.syncQueue.state === 'completed'
         ? 'completed'
         : failureStates.includes(args.syncQueue.state)
-        ? 'contained an error'
-        : 'queued'
+          ? 'contained an error'
+          : 'queued'
     }`,
     message: (
       <>

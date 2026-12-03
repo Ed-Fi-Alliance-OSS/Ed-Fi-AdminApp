@@ -3,9 +3,14 @@ import { assertJsonEnvVarsParse, JSON_ENV_VARS } from './json-env-preflight';
 
 describe('JSON_ENV_VARS', () => {
   it('matches the keys mapped with __format json in custom-environment-variables.js', () => {
-    const mapping = require(path.resolve(__dirname, '../../config/custom-environment-variables.js'));
+    const mapping = require(
+      path.resolve(__dirname, '../../config/custom-environment-variables.js'),
+    );
     const jsonKeys = Object.entries(mapping)
-      .filter(([, value]) => typeof value === 'object' && (value as { __format?: string }).__format === 'json')
+      .filter(
+        ([, value]) =>
+          typeof value === 'object' && (value as { __format?: string }).__format === 'json',
+      )
       .map(([key]) => key);
     expect([...JSON_ENV_VARS].sort()).toEqual(jsonKeys.sort());
   });
@@ -14,7 +19,11 @@ describe('JSON_ENV_VARS', () => {
 describe('assertJsonEnvVarsParse', () => {
   it('accepts valid JSON, unset and empty values', () => {
     expect(() =>
-      assertJsonEnvVarsParse({ DB_SECRET_VALUE: '{"DB_PASSWORD":"x"}', SAMPLE_OIDC_CONFIG: '', SESSION_SECRET_VALUE: undefined })
+      assertJsonEnvVarsParse({
+        DB_SECRET_VALUE: '{"DB_PASSWORD":"x"}',
+        SAMPLE_OIDC_CONFIG: '',
+        SESSION_SECRET_VALUE: undefined,
+      }),
     ).not.toThrow();
   });
 
@@ -26,14 +35,15 @@ describe('assertJsonEnvVarsParse', () => {
       message = (e as Error).message;
     }
     expect(message).toBe(
-      'DB_SECRET_VALUE is not valid JSON. The value is not shown here to avoid logging secrets; check quoting and escaping.'
+      'DB_SECRET_VALUE is not valid JSON. The value is not shown here to avoid logging secrets; check quoting and escaping.',
     );
     expect(message).not.toContain('S3cretPass');
   });
 
-
   it('accepts JSON5-only values that node-config also accepts', () => {
-    expect(() => assertJsonEnvVarsParse({ DB_SECRET_VALUE: "{DB_PASSWORD:'S3cretPass',}" })).not.toThrow();
+    expect(() =>
+      assertJsonEnvVarsParse({ DB_SECRET_VALUE: "{DB_PASSWORD:'S3cretPass',}" }),
+    ).not.toThrow();
   });
 
   it('still rejects invalid JSON5 with the redacted message', () => {

@@ -33,5 +33,3 @@ networks:
   edfiadminapp-network:
     external: true
     name: edfiadminapp-network
-
-

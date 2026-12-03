@@ -1,12 +1,6 @@
 import { OdsManageJobData, isSbV2MetaEnv } from '@edanalytics/models';
 import { EdfiTenant, SbEnvironment, regarding } from '@edanalytics/models-server';
-import {
-  Inject,
-  Injectable,
-  Logger,
-  NotFoundException,
-  OnModuleInit,
-} from '@nestjs/common';
+import { Inject, Injectable, Logger, NotFoundException, OnModuleInit } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import config from 'config';
 import { Repository } from 'typeorm';
@@ -40,7 +34,7 @@ export class SbSyncConsumer implements OnModuleInit {
     private readonly sbServiceV2: StartingBlocksServiceV2,
     private readonly metadataService: MetadataService,
     private readonly adminapiSyncService: AdminApiSyncService,
-    private readonly odsManageJobService: OdsManageJobService
+    private readonly odsManageJobService: OdsManageJobService,
   ) {}
   public async onModuleDestroy() {
     await this.jobQueue.stop();
@@ -59,7 +53,7 @@ export class SbSyncConsumer implements OnModuleInit {
     } catch (error) {
       if ((error as Error & { status?: number })?.status === 503) {
         Logger.warn(
-          'Database unavailable - sync scheduler will be set up when database becomes available'
+          'Database unavailable - sync scheduler will be set up when database becomes available',
         );
       } else {
         Logger.error('Failed to schedule sync job:', error);
@@ -72,7 +66,9 @@ export class SbSyncConsumer implements OnModuleInit {
         const sbEnvironments = await this.sbEnvironmentsRepository
           .createQueryBuilder()
           .select()
-          .where(`${jsonValue('configPublic', 'sbEnvironmentMetaArn', config.DB_ENGINE)} is not null`)
+          .where(
+            `${jsonValue('configPublic', 'sbEnvironmentMetaArn', config.DB_ENGINE)} is not null`,
+          )
           .getMany();
 
         Logger.log(`Starting sync for ${sbEnvironments.length} environments.`);
@@ -81,16 +77,18 @@ export class SbSyncConsumer implements OnModuleInit {
             this.jobQueue.send(
               ENV_SYNC_CHNL,
               { sbEnvironmentId: sbEnvironment.id },
-              { singletonKey: String(sbEnvironment.id), expireInHours: 1 }
-            )
-          )
+              { singletonKey: String(sbEnvironment.id), expireInHours: 1 },
+            ),
+          ),
         );
 
         const adminApiEnvironments = await this.sbEnvironmentsRepository
           .createQueryBuilder()
           .select()
           .where(`${jsonValue('configPublic', 'adminApiUrl', config.DB_ENGINE)} is not null`)
-          .andWhere(`${jsonValue('configPublic', 'sbEnvironmentMetaArn', config.DB_ENGINE)} is null`)
+          .andWhere(
+            `${jsonValue('configPublic', 'sbEnvironmentMetaArn', config.DB_ENGINE)} is null`,
+          )
           .getMany();
 
         Logger.log(`Starting Admin API refresh for ${adminApiEnvironments.length} environments.`);
@@ -99,9 +97,9 @@ export class SbSyncConsumer implements OnModuleInit {
             this.jobQueue.send(
               ENV_SYNC_CHNL,
               { sbEnvironmentId: env.id },
-              { singletonKey: String(env.id), expireInHours: 1 }
-            )
-          )
+              { singletonKey: String(env.id), expireInHours: 1 },
+            ),
+          ),
         );
       });
 
@@ -124,14 +122,14 @@ export class SbSyncConsumer implements OnModuleInit {
         {
           localConcurrency:
             Number.isInteger(rawConcurrency) && rawConcurrency >= 1 ? rawConcurrency : 5,
-        }
+        },
       );
 
       Logger.log('Sync workers registered successfully');
     } catch (error) {
       if ((error as Error & { status?: number })?.status === 503) {
         Logger.warn(
-          'Database unavailable - sync workers will be registered when database becomes available'
+          'Database unavailable - sync workers will be registered when database becomes available',
         );
       } else {
         Logger.error('Failed to register sync workers:', error);
@@ -148,18 +146,24 @@ export class SbSyncConsumer implements OnModuleInit {
     let sbEnvironment = await this.sbEnvironmentsRepository
       .createQueryBuilder()
       .select()
-      .where(`${jsonValue('configPublic', 'sbEnvironmentMetaArn', config.DB_ENGINE)} is not null and id = :id`, {
-        id: sbEnvironmentId,
-      })
+      .where(
+        `${jsonValue('configPublic', 'sbEnvironmentMetaArn', config.DB_ENGINE)} is not null and id = :id`,
+        {
+          id: sbEnvironmentId,
+        },
+      )
       .getOne();
     if (sbEnvironment === null) {
       //try to find a syncable environment EdFi (with Admin API)
       sbEnvironment = await this.sbEnvironmentsRepository
         .createQueryBuilder()
         .select()
-        .where(`${jsonValue('configPublic', 'adminApiUrl', config.DB_ENGINE)} is not null and id = :id`, {
-          id: sbEnvironmentId,
-        })
+        .where(
+          `${jsonValue('configPublic', 'adminApiUrl', config.DB_ENGINE)} is not null and id = :id`,
+          {
+            id: sbEnvironmentId,
+          },
+        )
         .getOne();
       if (sbEnvironment === null)
         throw new NotFoundException(`No syncable environment found with id ${sbEnvironmentId}`);
@@ -174,14 +178,13 @@ export class SbSyncConsumer implements OnModuleInit {
             regarding: regarding(sbEnvironment),
             data: { status: adminApiSyncResult.status },
           },
-          400
+          400,
         );
       }
       return {
         tenantsProcessed: adminApiSyncResult.tenantsProcessed || 0,
         message: adminApiSyncResult.message,
       };
-
     } else {
       // Use the lambda function to get metadata
       const sbMeta = await this.metadataService.getMetadata(sbEnvironment);
@@ -193,7 +196,7 @@ export class SbSyncConsumer implements OnModuleInit {
             message: 'Bad config for metadata lambda function.',
             regarding: regarding(sbEnvironment),
           },
-          500
+          500,
         );
       } else if (sbMeta.status !== 'SUCCESS') {
         throw new CustomHttpException(
@@ -203,7 +206,7 @@ export class SbSyncConsumer implements OnModuleInit {
             message: sbMeta.error,
             regarding: regarding(sbEnvironment),
           },
-          500
+          500,
         );
       }
       let result: Awaited<
@@ -235,8 +238,7 @@ export class SbSyncConsumer implements OnModuleInit {
     const sbEnvironment = edfiTenant.sbEnvironment;
     const sbMeta = await this.metadataService.getMetadata(sbEnvironment);
 
-    if (!sbEnvironment.startingBlocks)
-    {
+    if (!sbEnvironment.startingBlocks) {
       const result = await this.adminapiSyncService.syncTenantData(edfiTenant);
       if (result.status !== 'SUCCESS') {
         throw new CustomHttpException(
@@ -247,52 +249,50 @@ export class SbSyncConsumer implements OnModuleInit {
             regarding: regarding(sbEnvironment),
             data: { status: result.status },
           },
-          400
+          400,
         );
       }
       return {
         message: result.message,
       };
-    }
-    else
-    {
+    } else {
       if (sbMeta.status === 'NO_CONFIG') {
-      throw new CustomHttpException(
-        {
-          type: 'Error',
-          title: 'Metadata retrieval failed.',
-          message: 'Bad config for metadata lambda function.',
-          regarding: regarding(sbEnvironment),
-        },
-        500
-      );
-    } else if (sbMeta.status !== 'SUCCESS') {
-      throw new CustomHttpException(
-        {
-          type: 'Error',
-          title: 'Matadata retrieval failed.',
-          message: sbMeta.error,
-          regarding: regarding(sbEnvironment),
-        },
-        500
-      );
-    }
-    let result: Awaited<
-      ReturnType<
-        | StartingBlocksServiceV1['syncTenantResourceTree']
-        | StartingBlocksServiceV2['syncTenantResourceTree']
-      >
-    >;
-    if (isSbV2MetaEnv(sbMeta.data)) {
-      result = await this.sbServiceV2.syncTenantResourceTree(edfiTenant);
-    } else {
-      result = await this.sbServiceV1.syncTenantResourceTree(edfiTenant, sbMeta.data);
-    }
-    if (result.status !== 'SUCCESS') {
-      throw result;
-    } else {
-      return result.data;
-    }
+        throw new CustomHttpException(
+          {
+            type: 'Error',
+            title: 'Metadata retrieval failed.',
+            message: 'Bad config for metadata lambda function.',
+            regarding: regarding(sbEnvironment),
+          },
+          500,
+        );
+      } else if (sbMeta.status !== 'SUCCESS') {
+        throw new CustomHttpException(
+          {
+            type: 'Error',
+            title: 'Matadata retrieval failed.',
+            message: sbMeta.error,
+            regarding: regarding(sbEnvironment),
+          },
+          500,
+        );
+      }
+      let result: Awaited<
+        ReturnType<
+          | StartingBlocksServiceV1['syncTenantResourceTree']
+          | StartingBlocksServiceV2['syncTenantResourceTree']
+        >
+      >;
+      if (isSbV2MetaEnv(sbMeta.data)) {
+        result = await this.sbServiceV2.syncTenantResourceTree(edfiTenant);
+      } else {
+        result = await this.sbServiceV1.syncTenantResourceTree(edfiTenant, sbMeta.data);
+      }
+      if (result.status !== 'SUCCESS') {
+        throw result;
+      } else {
+        return result.data;
+      }
     }
   }
 }

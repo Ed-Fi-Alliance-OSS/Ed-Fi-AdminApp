@@ -59,7 +59,7 @@ const mockPopSyncBanner = popSyncBanner as jest.Mock;
 const buildSbEnvironment = (
   version: 'v1' | 'v2' | 'v3',
   startingBlocks: boolean,
-  configPublic: Record<string, unknown> = {}
+  configPublic: Record<string, unknown> = {},
 ) =>
   ({
     id: 1,
@@ -99,10 +99,10 @@ const setup = (sbEnvironment: GetSbEnvironmentDto | undefined, auth: Auth = {}) 
   const granted = new Set(
     (Object.keys(auth) as Array<keyof Auth>)
       .filter((key) => auth[key])
-      .map((key) => PRIVILEGE_BY_AUTH[key])
+      .map((key) => PRIVILEGE_BY_AUTH[key]),
   );
   mockUseAuthorize.mockImplementation((cfg?: { privilege: string }) =>
-    granted.has(cfg?.privilege ?? '')
+    granted.has(cfg?.privilege ?? ''),
   );
   return useSbEnvironmentGlobalActions(sbEnvironment);
 };
@@ -247,7 +247,7 @@ describe('useSbEnvironmentGlobalActions', () => {
       await actions.RefreshResources?.onClick();
       expect(mockRefreshMutate).toHaveBeenCalledWith(
         { entity: env, pathParams: null },
-        expect.any(Object)
+        expect.any(Object),
       );
       expect(mockPopSyncBanner).toHaveBeenCalledWith({ popBanner, syncQueue });
     });

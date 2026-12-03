@@ -37,7 +37,13 @@ export const buildChildEnv = (parentEnv: NodeJS.ProcessEnv, token: string): Node
  * One process runs restore-vars → step → capture-vars, so runtime variables flow between them.
  * The response body stays in the report (AC-690): it feeds observed values and the snapshot.
  */
-export const buildBrunoArgs = ({ stepPath, insecure }: { stepPath: string; insecure: boolean }): string[] => {
+export const buildBrunoArgs = ({
+  stepPath,
+  insecure,
+}: {
+  stepPath: string;
+  insecure: boolean;
+}): string[] => {
   const args = [
     'run',
     RESTORE_VARS_FILE,

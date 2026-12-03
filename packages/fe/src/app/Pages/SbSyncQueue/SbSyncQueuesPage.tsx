@@ -57,12 +57,12 @@ export {
 /** Whether any row in a paginated sync-queue result is still pending (not yet terminal). */
 export const hasPendingSyncQueueRows = (
   data: SyncQueuePaginatedResults | undefined,
-  sbEnvironmentId?: number
+  sbEnvironmentId?: number,
 ) =>
   (data?.data ?? []).some(
     (row) =>
       pendingSyncQueueStates.includes(row.state) &&
-      (sbEnvironmentId === undefined || row.sbEnvironmentId === sbEnvironmentId)
+      (sbEnvironmentId === undefined || row.sbEnvironmentId === sbEnvironmentId),
   );
 
 const urlStatePrefix = 'snc';
@@ -83,10 +83,10 @@ const makeDataUrl = (
   pageIndex: number,
   sort: SortingState,
   filter: ColumnFiltersState,
-  pageSize: number
+  pageSize: number,
 ) =>
   `/sb-sync-queues?colFilter=${stringifyColumnFilters(
-    filter
+    filter,
   )}&pageIndex=${pageIndex}&pageSize=${pageSize}&${sort
     .map((s) => `sortCol=${s.id}&sortDesc=${s.desc}`)
     .join('&')}`;
@@ -98,7 +98,7 @@ const fetchSyncQueues = (
   pageIndex: number,
   sort: SortingState,
   filter: ColumnFiltersState,
-  pageSize: number
+  pageSize: number,
 ) => methods.getOne(makeDataUrl(pageIndex, sort, filter, pageSize), SyncQueuePaginatedResults);
 
 const fetchSyncQueueFacetedValuess = (filter: ColumnFiltersState) =>
@@ -118,8 +118,8 @@ export const SbSyncQueuesTable = ({
 }) => {
   const [searchParams] = useSearchParams(
     new URLSearchParams(
-      `?${getPrefixedName('colFilter', urlStatePrefix)}=${stringifyColumnFilters(defaultFilters)}`
-    )
+      `?${getPrefixedName('colFilter', urlStatePrefix)}=${stringifyColumnFilters(defaultFilters)}`,
+    ),
   );
   const columnFilters = getColumnFilterParam(searchParams, urlStatePrefix)
     .filter((cf) => !defaultFilters.some((df) => df.id === cf.id))
@@ -172,7 +172,7 @@ export const SbSyncQueuesTable = ({
         paginationState.pageIndex,
         sortParams,
         columnFilters,
-        paginationState.pageSize
+        paginationState.pageSize,
       ),
     }),
     queryFn: () =>
@@ -180,7 +180,7 @@ export const SbSyncQueuesTable = ({
         paginationState.pageIndex,
         sortParams,
         columnFilters,
-        paginationState.pageSize
+        paginationState.pageSize,
       ),
     placeholderData: keepPreviousData,
     // Poll while anything matching the base scope is pending, not just while

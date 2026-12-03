@@ -10,7 +10,7 @@ describe('readScenarioConfig', () => {
   const write = (content: unknown) =>
     fs.writeFileSync(
       path.join(dir, 'scenario.config.json'),
-      typeof content === 'string' ? content : JSON.stringify(content)
+      typeof content === 'string' ? content : JSON.stringify(content),
     );
 
   beforeEach(() => {

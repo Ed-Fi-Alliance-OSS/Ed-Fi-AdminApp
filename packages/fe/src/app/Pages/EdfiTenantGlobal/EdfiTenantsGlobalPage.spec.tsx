@@ -65,7 +65,7 @@ jest.mock('./useEdfiTenantsGlobalActions', () => ({
 }));
 
 const makeCellContext = (tenant: Partial<GetEdfiTenantDto>) =>
-  ({ row: { original: tenant } } as unknown as Parameters<typeof EdfiTenantsNameCell>[0]);
+  ({ row: { original: tenant } }) as unknown as Parameters<typeof EdfiTenantsNameCell>[0];
 
 describe('EdfiTenantsNameCell', () => {
   it('renders the tenant link from the row itself', () => {
@@ -77,7 +77,7 @@ describe('EdfiTenantsNameCell', () => {
 
   it('keeps resolving the link when the row changes after a refetch', () => {
     const { rerender } = render(
-      <EdfiTenantsNameCell {...makeCellContext({ id: 1, displayName: 'Old Tenant' })} />
+      <EdfiTenantsNameCell {...makeCellContext({ id: 1, displayName: 'Old Tenant' })} />,
     );
     expect(screen.getByText('Old Tenant')).toBeInTheDocument();
 

@@ -44,7 +44,15 @@ describe('CertificationStepResultDetails1793000000000 (pgsql) SQL', () => {
     expect(sql).toContain('"property" character varying(500) NULL');
     expect(sql).toContain('"description" text NULL');
     expect(sql).toContain('"validation" text NULL');
-    for (const column of ['kind', 'field', 'expected', 'observed', 'message', 'responseStatus', 'responseSnapshot']) {
+    for (const column of [
+      'kind',
+      'field',
+      'expected',
+      'observed',
+      'message',
+      'responseStatus',
+      'responseSnapshot',
+    ]) {
       expect(sql).toContain(`DROP COLUMN "${column}"`);
     }
   });

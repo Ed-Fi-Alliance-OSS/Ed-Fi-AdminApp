@@ -14,7 +14,7 @@ export const NameCell = (info: SbaaCellContext<GetVendorDto>) => {
     vendorQueriesV1.getAll({
       teamId,
       edfiTenant,
-    })
+    }),
   );
   const actions = useVendorActions(info.row.original);
   return (

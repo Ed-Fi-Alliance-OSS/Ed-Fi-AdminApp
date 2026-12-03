@@ -23,7 +23,7 @@ const OdsBreadcrumb = withLoader(() => {
       id: params.odsId,
       teamId,
       edfiTenant,
-    })
+    }),
   );
   return <>{ods.data?.displayName ?? params.odsId}</>;
 });
@@ -85,7 +85,11 @@ export const OdsLink = (props: {
       </RouterLink>
     </Link>
   ) : typeof props.id === 'number' ? (
-    <Text title={`${terminology.singular} may have been deleted, or you lack access.`} as="i" color="gray.500">
+    <Text
+      title={`${terminology.singular} may have been deleted, or you lack access.`}
+      as="i"
+      color="gray.500"
+    >
       can't find &#8220;{props.id}&#8221;
     </Text>
   ) : null;

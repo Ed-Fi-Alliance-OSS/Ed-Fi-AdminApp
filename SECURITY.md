@@ -26,7 +26,7 @@ auditing.
 
 1. Static Application Security Testing (SAST) using
    [CodeQL](https://codeql.github.com/).
-   * Note: we only run CodeQL when C# files are modified. Thus a pull request
+   - Note: we only run CodeQL when C# files are modified. Thus a pull request
      only dealing with Docker files, or markdown files, for example, will not
      execute CodeQL. One impact: this repository gets a score of 9 out of 10 in
      the OpenSSF Scorecard due to some pull requests not having a SAST

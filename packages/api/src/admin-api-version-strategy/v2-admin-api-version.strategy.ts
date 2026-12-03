@@ -44,7 +44,7 @@ export class V2AdminApiVersionStrategy implements AdminApiVersionStrategy {
     // own DI for a real V2 strategy instance will still supply it; no @Optional() decorator
     // is needed (and adding one caused Nest to misresolve V3's own constructor params,
     // since self-declared dependency metadata is inherited through the prototype chain).
-    protected readonly adminApiServiceV2?: AdminApiServiceV2
+    protected readonly adminApiServiceV2?: AdminApiServiceV2,
   ) {}
 
   getAdminApiService(): AnyAdminApiService {
@@ -53,7 +53,11 @@ export class V2AdminApiVersionStrategy implements AdminApiVersionStrategy {
     return this.adminApiServiceV2!;
   }
 
-  buildConfigPublic({ createSbEnvironmentDto, odsApiMetaResponse, tenantMode }: BuildConfigPublicInput) {
+  buildConfigPublic({
+    createSbEnvironmentDto,
+    odsApiMetaResponse,
+    tenantMode,
+  }: BuildConfigPublicInput) {
     return {
       startingBlocks: createSbEnvironmentDto.startingBlocks,
       odsApiMeta: odsApiMetaResponse,
@@ -78,7 +82,7 @@ export class V2AdminApiVersionStrategy implements AdminApiVersionStrategy {
 
   applyOdsUrlUpdate(
     existingConfigPublic: SbEnvironmentConfigPublic,
-    newOdsApiDiscoveryUrl: string
+    newOdsApiDiscoveryUrl: string,
   ): Record<string, unknown> {
     const existingValues: Partial<ISbEnvironmentConfigPublicV2> =
       (existingConfigPublic?.values as ISbEnvironmentConfigPublicV2 | undefined) ?? {};
@@ -114,7 +118,7 @@ export class V2AdminApiVersionStrategy implements AdminApiVersionStrategy {
     const id = await this.jobQueue.send(
       ENV_SYNC_CHNL,
       { sbEnvironmentId: sbEnvironment.id },
-      { expireInHours: 2 }
+      { expireInHours: 2 },
     );
 
     const pendingStates = new Set(['created', 'retry', 'active']);
@@ -144,7 +148,9 @@ export class V2AdminApiVersionStrategy implements AdminApiVersionStrategy {
 
     const config = configPublic.values as ISbEnvironmentConfigPublicV2;
     if (Object.keys(config?.tenants || {}).length > 0) {
-      this.logger.log(`Environment ${sbEnvironment.name} already has credentials, skipping bootstrap`);
+      this.logger.log(
+        `Environment ${sbEnvironment.name} already has credentials, skipping bootstrap`,
+      );
       return;
     }
 
@@ -170,12 +176,14 @@ export class V2AdminApiVersionStrategy implements AdminApiVersionStrategy {
           'UNAVAILABLE',
           `Environment ${sbEnvironment.name} is configured multi-tenant, but Admin API's tenancy endpoint reported ${
             !tenancy.supported ? 'no tenancy support' : 'no tenants'
-          }. Refusing to bootstrap a 'default' tenant.`
+          }. Refusing to bootstrap a 'default' tenant.`,
         );
       }
 
       tenantNames = tenancy.tenants;
-      this.logger.log(`Bootstrap: discovered tenants from tenancy endpoint: [${tenantNames.join(', ')}]`);
+      this.logger.log(
+        `Bootstrap: discovered tenants from tenancy endpoint: [${tenantNames.join(', ')}]`,
+      );
     } else {
       tenantNames = ['default'];
     }
@@ -190,7 +198,7 @@ export class V2AdminApiVersionStrategy implements AdminApiVersionStrategy {
         const { clientId, clientSecret } = await this.registerCredentials(
           sbEnvironment.adminApiUrl!,
           tenantName,
-          isMultiTenant
+          isMultiTenant,
         );
         config.tenants![tenantName] = { adminApiKey: clientId };
 
@@ -200,7 +208,9 @@ export class V2AdminApiVersionStrategy implements AdminApiVersionStrategy {
 
         this.logger.log(`Bootstrap: registered credentials for tenant '${tenantName}'`);
       } catch (error) {
-        this.logger.error(`Bootstrap: failed to register credentials for tenant '${tenantName}': ${error.message}`);
+        this.logger.error(
+          `Bootstrap: failed to register credentials for tenant '${tenantName}': ${error.message}`,
+        );
       }
     }
 
@@ -210,7 +220,7 @@ export class V2AdminApiVersionStrategy implements AdminApiVersionStrategy {
 
   async provisionCredentialsForNewTenants(
     sbEnvironment: SbEnvironment,
-    discoveredTenants: TenantDto[]
+    discoveredTenants: TenantDto[],
   ): Promise<void> {
     const configPublic = sbEnvironment.configPublic;
     if (!configPublic?.values) return;
@@ -227,7 +237,9 @@ export class V2AdminApiVersionStrategy implements AdminApiVersionStrategy {
       return;
     }
 
-    this.logger.log(`Provisioning credentials for ${newTenants.length} new tenant(s): ${newTenants.join(', ')}`);
+    this.logger.log(
+      `Provisioning credentials for ${newTenants.length} new tenant(s): ${newTenants.join(', ')}`,
+    );
 
     if (!config.tenants) config.tenants = {};
     if (!configPrivate?.tenants) {
@@ -243,7 +255,7 @@ export class V2AdminApiVersionStrategy implements AdminApiVersionStrategy {
         const { clientId, clientSecret } = await this.registerCredentials(
           sbEnvironment.adminApiUrl!,
           tenantName,
-          true
+          true,
         );
         config.tenants![tenantName] = { adminApiKey: clientId };
 
@@ -253,25 +265,32 @@ export class V2AdminApiVersionStrategy implements AdminApiVersionStrategy {
 
         this.logger.log(`Successfully provisioned credentials for tenant: ${tenantName}`);
       } catch (error) {
-        this.logger.error(`Failed to provision credentials for tenant ${tenantName}: ${error.message}`, error.stack);
+        this.logger.error(
+          `Failed to provision credentials for tenant ${tenantName}: ${error.message}`,
+          error.stack,
+        );
       }
     }
 
     await this.sbEnvironmentsRepository.save(sbEnvironment);
-    this.logger.log(`Updated environment config with credentials for ${newTenants.length} new tenant(s)`);
+    this.logger.log(
+      `Updated environment config with credentials for ${newTenants.length} new tenant(s)`,
+    );
   }
 
   /** Registers Admin API client credentials via /connect/register. Throws a plain Error on failure. */
   protected async registerCredentials(
     adminApiUrl: string,
     tenantName: string,
-    isMultiTenant: boolean
+    isMultiTenant: boolean,
   ): Promise<{ clientId: string; clientSecret: string; displayName: string }> {
     const registerUrl = `${trimTrailingSlashes(adminApiUrl)}/connect/register`;
     const clientSecret = generateClientSecret();
     const clientId = `client_${randomUUID()}`;
     const nameSuffixBytes = randomBytes(4);
-    const displayNameSuffix = Array.from(nameSuffixBytes, (byte) => (byte % 36).toString(36)).join('');
+    const displayNameSuffix = Array.from(nameSuffixBytes, (byte) => (byte % 36).toString(36)).join(
+      '',
+    );
     const displayName = `AdminApp-v4-${displayNameSuffix}`;
 
     const formData = new URLSearchParams();
@@ -292,7 +311,7 @@ export class V2AdminApiVersionStrategy implements AdminApiVersionStrategy {
       if (error.response?.status === 400 && isMultiTenant) {
         throw new Error(
           `Tenant '${tenantName}' does not exist or is not properly configured in the Admin API`,
-          { cause: error }
+          { cause: error },
         );
       }
       throw new Error(`Failed to create credentials: ${error.message}`, { cause: error });

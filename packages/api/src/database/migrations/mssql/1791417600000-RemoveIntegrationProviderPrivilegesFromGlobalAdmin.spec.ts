@@ -25,7 +25,7 @@ describe('RemoveIntegrationProviderPrivilegesFromGlobalAdmin1791417600000 (mssql
       await migration.up(queryRunner);
       expect(query).toHaveBeenCalledWith(
         `SELECT [privilegeIds] FROM [role] WHERE [id] = @0 AND [type] = @1`,
-        [2, '"UserGlobal"']
+        [2, '"UserGlobal"'],
       );
     });
 
@@ -81,7 +81,9 @@ describe('RemoveIntegrationProviderPrivilegesFromGlobalAdmin1791417600000 (mssql
 
       const [[, [written]]] = updateCalls(query);
       expect(written).toBe(
-        AC644_ALL_PRIVILEGE_CODES.filter((code) => !GLOBAL_ADMIN_WITHHELD_PRIVILEGE_CODES.includes(code)).join(',')
+        AC644_ALL_PRIVILEGE_CODES.filter(
+          (code) => !GLOBAL_ADMIN_WITHHELD_PRIVILEGE_CODES.includes(code),
+        ).join(','),
       );
     });
   });
@@ -98,7 +100,7 @@ describe('RemoveIntegrationProviderPrivilegesFromGlobalAdmin1791417600000 (mssql
       const codes = (written as string).split(',');
       expect(codes.slice(0, 2)).toEqual(['me:read', 'integration-provider:read']);
       expect(new Set(codes)).toEqual(
-        new Set(['me:read', ...GLOBAL_ADMIN_WITHHELD_PRIVILEGE_CODES])
+        new Set(['me:read', ...GLOBAL_ADMIN_WITHHELD_PRIVILEGE_CODES]),
       );
       expect(codes).toHaveLength(new Set(codes).size);
     });

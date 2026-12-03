@@ -34,7 +34,7 @@ export const EditTeam = () => {
   const team = useQuery(
     teamQueries.getOne({
       id: params.teamId,
-    })
+    }),
   ).data;
   const {
     register,
@@ -53,9 +53,9 @@ export const EditTeam = () => {
             {
               ...mutationErrCallback({ popGlobalBanner: popBanner, setFormError: setError }),
               onSuccess: goToView,
-            }
+            },
           )
-          .catch(noop)
+          .catch(noop),
       )}
     >
       <FormControl isInvalid={!!errors.name}>

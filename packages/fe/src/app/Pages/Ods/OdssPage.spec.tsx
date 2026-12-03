@@ -87,7 +87,9 @@ describe('OdssTable', () => {
   const getDeleteAction = () => {
     const tableProps = (OdssTable() as React.ReactElement).props;
     const row = tableProps.data[0];
-    const nameColumn = tableProps.columns.find((column: { accessorKey: string }) => column.accessorKey === 'displayName');
+    const nameColumn = tableProps.columns.find(
+      (column: { accessorKey: string }) => column.accessorKey === 'displayName',
+    );
     const cell = nameColumn.cell({ row: { original: row } });
     const actionElement = (cell.props.children as React.ReactElement[])[1];
     return actionElement.props.actions.Delete;
@@ -127,7 +129,7 @@ describe('OdssTable', () => {
       expect.objectContaining({
         gcTime: 0,
         staleTime: 0,
-      })
+      }),
     );
   });
 
@@ -201,7 +203,7 @@ describe('OdssTable', () => {
 
     expect(instancesMutateAsync).toHaveBeenCalledWith(
       { id: 88 },
-      expect.objectContaining({ ...mutationOptions, onSuccess: expect.any(Function) })
+      expect.objectContaining({ ...mutationOptions, onSuccess: expect.any(Function) }),
     );
     expect(odsMutateAsync).not.toHaveBeenCalled();
   });
@@ -218,7 +220,7 @@ describe('OdssTable', () => {
         syncQueue: { id: 'job-4', state: 'created' },
         linkTo: '/as/1/sb-environments/2/edfi-tenants/3/odss/jobs/delete/job-4',
         subject: 'ODS deletion',
-      })
+      }),
     );
   });
 
@@ -274,7 +276,9 @@ describe('OdssTable', () => {
     deleteAction.onClick();
 
     expect(setQueryDataSpy).toHaveBeenCalledWith(['odss-list-key'], expect.any(Function));
-    const updateList = setQueryDataSpy.mock.calls[0][1] as (arg: Record<number, GetOdsDto>) => Record<number, GetOdsDto>;
+    const updateList = setQueryDataSpy.mock.calls[0][1] as (
+      arg: Record<number, GetOdsDto>,
+    ) => Record<number, GetOdsDto>;
     const cachedList = {
       5: Object.assign(new GetOdsDto(), {
         id: 5,

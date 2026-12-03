@@ -60,7 +60,7 @@ export const ResourceClaimsTableV2 = ({ claimset }: { claimset: GetClaimsetSingl
     // TODO this dynamic-ness is to accommodate buggy Admin API (want to include even unexpected actions). It probably ought to be hardcoded. Revisit eventually.
     const uniqueActions = uniq(claimset.resourceClaims.flatMap(extractActions)).sort(
       (actionA, actionB) =>
-        actionSortRank(actionA) - actionSortRank(actionB) || actionA.localeCompare(actionB)
+        actionSortRank(actionA) - actionSortRank(actionB) || actionA.localeCompare(actionB),
     );
     const columns: SbaaColumnDef<ResourceClaimRow>[] = [
       {
@@ -73,7 +73,9 @@ export const ResourceClaimsTableV2 = ({ claimset }: { claimset: GetClaimsetSingl
         header: action,
         accessorFn: (rc: ResourceClaimRow) => {
           const rcAction = rc.actionsMap[action];
-          return rcAction?.enabled ? rcAction.override ?? rcAction.default ?? 'Unknown' : 'Denied';
+          return rcAction?.enabled
+            ? (rcAction.override ?? rcAction.default ?? 'Unknown')
+            : 'Denied';
         },
         cell: (ctx: SbaaCellContext<ResourceClaimRow>) => (
           <AuthStrategyBadge

@@ -45,7 +45,7 @@ const withOpenIdScope = (scope: string | null | undefined): string => {
 const withClientAuthentication = (
   discovered: client.Configuration,
   clientId: string,
-  clientSecret: string
+  clientSecret: string,
 ): client.Configuration => {
   const server = discovered.serverMetadata();
   const methods = server.token_endpoint_auth_methods_supported;
@@ -56,7 +56,7 @@ const withClientAuthentication = (
     server,
     clientId,
     { client_secret: clientSecret },
-    usePost ? client.ClientSecretPost(clientSecret) : client.ClientSecretBasic(clientSecret)
+    usePost ? client.ClientSecretPost(clientSecret) : client.ClientSecretBasic(clientSecret),
   );
 };
 
@@ -72,7 +72,7 @@ export class OidcIdpBootstrapper implements OnModuleInit {
     private readonly oidcRepo: Repository<Oidc>,
     @Inject(AuthService)
     private readonly authService: AuthService,
-    private readonly registry: OidcProviderRegistry
+    private readonly registry: OidcProviderRegistry,
   ) {}
 
   async onModuleInit(): Promise<void> {
@@ -90,14 +90,14 @@ export class OidcIdpBootstrapper implements OnModuleInit {
         this.registerIdp(oidcConfig).catch((err) => {
           this.registry.markFailed(oidcConfig.id);
           Logger.error(`Unexpected error registering OIDC provider ${oidcConfig.issuer}: ${err}`);
-        })
-      )
+        }),
+      ),
     );
 
     const failedIds = this.registry.getFailedProviderIds();
     if (failedIds.length > 0) {
       Logger.warn(
-        `OIDC provider registration incomplete: ${failedIds.length} of ${this.registry.configuredProviderTotal} configured provider(s) failed to register (ids: ${failedIds.join(', ')}). Logout for sessions on those providers will be local-only.`
+        `OIDC provider registration incomplete: ${failedIds.length} of ${this.registry.configuredProviderTotal} configured provider(s) failed to register (ids: ${failedIds.join(', ')}). Logout for sessions on those providers will be local-only.`,
       );
     }
   }
@@ -107,12 +107,15 @@ export class OidcIdpBootstrapper implements OnModuleInit {
    * provider cannot stall application bootstrap. Rejects when the provider does
    * not answer within the configured budget.
    */
-  private async discoverWithTimeout(oidcConfig: Oidc, timeoutMs: number): Promise<client.Configuration> {
+  private async discoverWithTimeout(
+    oidcConfig: Oidc,
+    timeoutMs: number,
+  ): Promise<client.Configuration> {
     let timer: NodeJS.Timeout | undefined;
     const timeout = new Promise<never>((_resolve, reject) => {
       timer = setTimeout(
         () => reject(new Error(`OIDC discovery timed out after ${timeoutMs}ms`)),
-        timeoutMs
+        timeoutMs,
       );
     });
     try {
@@ -151,7 +154,7 @@ export class OidcIdpBootstrapper implements OnModuleInit {
       },
       async (
         tokenset: OidcTokenset,
-        done: (err: Error | null, user?: User | false, info?: OidcLoginInfo) => void
+        done: (err: Error | null, user?: User | false, info?: OidcLoginInfo) => void,
       ) => {
         if (typeof tokenset.access_token !== 'string' || tokenset.access_token === '') {
           throw new Error('Missing access token from IdP');
@@ -159,7 +162,7 @@ export class OidcIdpBootstrapper implements OnModuleInit {
         const userinfo = await client.fetchUserInfo(
           oidcClient,
           tokenset.access_token,
-          tokenset.claims()?.sub ?? client.skipSubjectCheck
+          tokenset.claims()?.sub ?? client.skipSubjectCheck,
         );
 
         let username: string;
@@ -201,7 +204,7 @@ export class OidcIdpBootstrapper implements OnModuleInit {
           return done(new Error('Database connection error during authentication'), false);
         }
       },
-      `oidc-${oidcConfig.id}`
+      `oidc-${oidcConfig.id}`,
     );
     Logger.log(`Registering OIDC provider ${oidcConfig.issuer} with id ${oidcConfig.id}`);
     this.registry.register(oidcConfig.id, oidcClient);

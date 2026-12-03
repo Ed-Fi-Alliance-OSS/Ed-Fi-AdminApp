@@ -1,6 +1,10 @@
 import 'reflect-metadata';
 import { plainToInstance } from 'class-transformer';
-import { GetSbEnvironmentDto, PostSbEnvironmentDto, PutSbEnvironmentDto } from './sb-environment.dto';
+import {
+  GetSbEnvironmentDto,
+  PostSbEnvironmentDto,
+  PutSbEnvironmentDto,
+} from './sb-environment.dto';
 
 describe('GetSbEnvironmentDto.odsDsVersion', () => {
   const withOdsApiMeta = (odsApiMeta: unknown) =>

@@ -45,13 +45,13 @@ export const CreateEdfiTenantPage = () => {
                 {
                   onSuccess: (result) => {
                     navigate(
-                      `/as/${teamId}/sb-environments/${result.sbEnvironmentId}/edfi-tenants/${result.id}`
+                      `/as/${teamId}/sb-environments/${result.sbEnvironmentId}/edfi-tenants/${result.id}`,
                     );
                   },
                   ...mutationErrCallback({ setFormError: setError, popGlobalBanner: popBanner }),
-                }
+                },
               )
-              .catch(noop)
+              .catch(noop),
           )}
         >
           <FormControl isRequired isInvalid={!!errors.name}>

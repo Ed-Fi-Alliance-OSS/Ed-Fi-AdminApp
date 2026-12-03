@@ -77,7 +77,8 @@ describe('PrivilegeGrantGuardService', () => {
       expect(err.getResponse()).toEqual({
         type: 'Error',
         title: 'Insufficient privileges',
-        message: "You cannot grant privileges you do not hold: Create your team's roles; Read your team's users.",
+        message:
+          "You cannot grant privileges you do not hold: Create your team's roles; Read your team's users.",
       });
     });
 
@@ -107,14 +108,14 @@ describe('PrivilegeGrantGuardService', () => {
       ] as PrivilegeCode[]);
       expect(err.getStatus()).toBe(403);
       expect((err.getResponse() as { message: string }).message).toBe(
-        "You cannot grant privileges you do not hold: Read my own user information; Create your team's roles; Read your team's roles; and 2 more."
+        "You cannot grant privileges you do not hold: Read my own user information; Create your team's roles; Read your team's roles; and 2 more.",
       );
     });
 
     it('falls back to the raw code when a privilege has no description', () => {
       const err = insufficientPrivilegesException(['nope:nope' as PrivilegeCode]);
       expect((err.getResponse() as { message: string }).message).toBe(
-        'You cannot grant privileges you do not hold: nope:nope.'
+        'You cannot grant privileges you do not hold: nope:nope.',
       );
     });
   });
@@ -272,7 +273,10 @@ describe('PrivilegeGrantGuardService', () => {
         id: 3,
         type: RoleType.UserTeam,
         teamId: 7,
-        privilegeIds: ['team.role:read', 'team.sb-environment.edfi-tenant.ods.edorg.application:reset-credentials'],
+        privilegeIds: [
+          'team.role:read',
+          'team.sb-environment.edfi-tenant.ods.edorg.application:reset-credentials',
+        ],
       };
 
       it('team: allows a demotion to a strict subset even if the actor lacks a retained privilege', async () => {
@@ -297,13 +301,18 @@ describe('PrivilegeGrantGuardService', () => {
         mockAuthService.getUserPrivileges.mockResolvedValue(held());
         const err = await expectStatus(guard.assertCanAssignRole(1, 5, teamCtx, 3), 403);
         expect((err.getResponse() as { message: string }).message).toBe(
-          "You cannot grant privileges you do not hold: Read your team's users."
+          "You cannot grant privileges you do not hold: Read your team's users.",
         );
       });
 
       it('global-user: allows a demotion to a less-privileged global role', async () => {
         rolesById({
-          2: { id: 2, type: RoleType.UserGlobal, teamId: null, privilegeIds: ['me:read', 'user:delete'] },
+          2: {
+            id: 2,
+            type: RoleType.UserGlobal,
+            teamId: null,
+            privilegeIds: ['me:read', 'user:delete'],
+          },
           4: { id: 4, type: RoleType.UserGlobal, teamId: null, privilegeIds: ['me:read'] },
         });
         await expect(guard.assertCanAssignRole(1, 4, globalCtx, 2)).resolves.toBeUndefined();
@@ -311,11 +320,13 @@ describe('PrivilegeGrantGuardService', () => {
       });
 
       it('checks the full new role when the previous role no longer exists', async () => {
-        rolesById({ 5: { id: 5, type: RoleType.UserTeam, teamId: 7, privilegeIds: ['team.user:read'] } });
+        rolesById({
+          5: { id: 5, type: RoleType.UserTeam, teamId: 7, privilegeIds: ['team.user:read'] },
+        });
         mockAuthService.getUserPrivileges.mockResolvedValue(held());
-        await expect(expectStatus(guard.assertCanAssignRole(1, 5, teamCtx, 3), 403)).resolves.toBeInstanceOf(
-          HttpException
-        );
+        await expect(
+          expectStatus(guard.assertCanAssignRole(1, 5, teamCtx, 3), 403),
+        ).resolves.toBeInstanceOf(HttpException);
       });
 
       it('ignores a previous role that was not valid for the context', async () => {
@@ -325,9 +336,9 @@ describe('PrivilegeGrantGuardService', () => {
           5: { id: 5, type: RoleType.UserTeam, teamId: 7, privilegeIds: [ops.privilegeIds[1]] },
         });
         mockAuthService.getUserPrivileges.mockResolvedValue(held());
-        await expect(expectStatus(guard.assertCanAssignRole(1, 5, teamCtx, 3), 403)).resolves.toBeInstanceOf(
-          HttpException
-        );
+        await expect(
+          expectStatus(guard.assertCanAssignRole(1, 5, teamCtx, 3), 403),
+        ).resolves.toBeInstanceOf(HttpException);
       });
     });
 

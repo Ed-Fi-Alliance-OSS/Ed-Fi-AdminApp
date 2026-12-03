@@ -40,26 +40,41 @@ describe('UsersGlobalController', () => {
   describe('create()', () => {
     it('throws ValidationHttpException when machine user has no clientId', async () => {
       const dto = { userType: 'machine', description: 'bot' } as unknown as PostUserDto;
-      await expect(controller.create(dto, mockSessionUser)).rejects.toThrow(ValidationHttpException);
+      await expect(controller.create(dto, mockSessionUser)).rejects.toThrow(
+        ValidationHttpException,
+      );
     });
 
     it('throws ValidationHttpException when human user has a clientId', async () => {
       const dto = { userType: 'human', clientId: 'abc-123' } as unknown as PostUserDto;
-      await expect(controller.create(dto, mockSessionUser)).rejects.toThrow(ValidationHttpException);
+      await expect(controller.create(dto, mockSessionUser)).rejects.toThrow(
+        ValidationHttpException,
+      );
     });
 
     it('throws ValidationHttpException when machine user has no description', async () => {
       const dto = { userType: 'machine', clientId: 'abc-123' } as unknown as PostUserDto;
-      await expect(controller.create(dto, mockSessionUser)).rejects.toThrow(ValidationHttpException);
+      await expect(controller.create(dto, mockSessionUser)).rejects.toThrow(
+        ValidationHttpException,
+      );
     });
 
     it('throws ValidationHttpException when human user has a description', async () => {
-      const dto = { userType: 'human', description: 'should not be here' } as unknown as PostUserDto;
-      await expect(controller.create(dto, mockSessionUser)).rejects.toThrow(ValidationHttpException);
+      const dto = {
+        userType: 'human',
+        description: 'should not be here',
+      } as unknown as PostUserDto;
+      await expect(controller.create(dto, mockSessionUser)).rejects.toThrow(
+        ValidationHttpException,
+      );
     });
 
     it('creates a valid machine user successfully', async () => {
-      const dto = { userType: 'machine', clientId: 'abc-123', description: 'A bot' } as unknown as PostUserDto;
+      const dto = {
+        userType: 'machine',
+        clientId: 'abc-123',
+        description: 'A bot',
+      } as unknown as PostUserDto;
       const result = await controller.create(dto, mockSessionUser);
       expect(mockService.create).toHaveBeenCalled();
       expect(result).toBeTruthy();
@@ -74,17 +89,31 @@ describe('UsersGlobalController', () => {
     });
 
     it('throws ValidationHttpException with "Username already exists" on 23505 username duplicate', async () => {
-      const dbError = Object.assign(new Error('unique'), { code: '23505', detail: 'username already exists' });
+      const dbError = Object.assign(new Error('unique'), {
+        code: '23505',
+        detail: 'username already exists',
+      });
       mockService.create.mockRejectedValueOnce(dbError);
       const dto = { userType: 'human', username: 'alice' } as unknown as PostUserDto;
-      await expect(controller.create(dto, mockSessionUser)).rejects.toThrow(ValidationHttpException);
+      await expect(controller.create(dto, mockSessionUser)).rejects.toThrow(
+        ValidationHttpException,
+      );
     });
 
     it('throws ValidationHttpException with "Client ID already exists" on 23505 clientId duplicate', async () => {
-      const dbError = Object.assign(new Error('unique'), { code: '23505', detail: 'clientId already exists' });
+      const dbError = Object.assign(new Error('unique'), {
+        code: '23505',
+        detail: 'clientId already exists',
+      });
       mockService.create.mockRejectedValueOnce(dbError);
-      const dto = { userType: 'machine', clientId: 'abc', description: 'A bot' } as unknown as PostUserDto;
-      await expect(controller.create(dto, mockSessionUser)).rejects.toThrow(ValidationHttpException);
+      const dto = {
+        userType: 'machine',
+        clientId: 'abc',
+        description: 'A bot',
+      } as unknown as PostUserDto;
+      await expect(controller.create(dto, mockSessionUser)).rejects.toThrow(
+        ValidationHttpException,
+      );
     });
 
     it('re-throws non-23505 errors from the service', async () => {
@@ -123,7 +152,9 @@ describe('UsersGlobalController', () => {
       const dbError = Object.assign(new Error('unique'), { code: '23505', detail: 'username' });
       mockService.update.mockRejectedValueOnce(dbError);
       const dto = { username: 'alice' } as unknown as PutUserDto;
-      await expect(controller.update(1, dto, mockSessionUser)).rejects.toThrow(ValidationHttpException);
+      await expect(controller.update(1, dto, mockSessionUser)).rejects.toThrow(
+        ValidationHttpException,
+      );
     });
 
     it('re-throws non-23505 errors during update', async () => {

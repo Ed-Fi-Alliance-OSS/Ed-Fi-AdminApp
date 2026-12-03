@@ -23,7 +23,7 @@ export const fuzzyFilter: FilterFn<any, any> = (row, columnId, value, addMeta) =
 export const getPaginationParams = (
   searchParams: URLSearchParams,
   defaultPageSize: number,
-  prefix?: string | undefined
+  prefix?: string | undefined,
 ): PaginationState => {
   const pageSizeName = getPrefixedName('pageSize', prefix);
   const pageIndexName = getPrefixedName('pageIndex', prefix);
@@ -37,7 +37,7 @@ export const getPaginationParams = (
 };
 export const getSortParams = (
   searchParams: URLSearchParams,
-  prefix?: string | undefined
+  prefix?: string | undefined,
 ): SortingState => {
   const sortColName = getPrefixedName('sortCol', prefix);
   const sortDescName = getPrefixedName('sortDesc', prefix);
@@ -56,7 +56,7 @@ export const getSortParams = (
 };
 export const getGlobalFilterParam = (
   searchParams: URLSearchParams,
-  prefix?: string | undefined
+  prefix?: string | undefined,
 ): string | undefined => {
   const paramName = getPrefixedName('search', prefix);
 
@@ -68,7 +68,7 @@ export const getPrefixedName = (name: string, prefix?: string | undefined) =>
 
 export const getColumnFilterParam = (
   searchParams: URLSearchParams,
-  prefix?: string | undefined
+  prefix?: string | undefined,
 ): ColumnFiltersState => {
   const paramName = getPrefixedName('colfilter', prefix);
   const paramValue = searchParams.get(paramName);
@@ -89,7 +89,7 @@ export const setPaginationParams = (
   state: PaginationState,
   searchParams: URLSearchParams,
   defaultPageSize: number,
-  prefix?: string | undefined
+  prefix?: string | undefined,
 ) => {
   const pageSizeName = getPrefixedName('pageSize', prefix);
   const pageIndexName = getPrefixedName('pageIndex', prefix);
@@ -106,7 +106,7 @@ export const setPaginationParams = (
 export const setGlobalFilterParam = (
   state: string | undefined,
   searchParams: URLSearchParams,
-  prefix?: string | undefined
+  prefix?: string | undefined,
 ) => {
   const paramName = getPrefixedName('search', prefix);
   searchParams.delete(paramName);
@@ -120,7 +120,7 @@ export const stringifyColumnFilters = (state: ColumnFiltersState) =>
 export const setColumnFilterParam = (
   state: ColumnFiltersState,
   searchParams: URLSearchParams,
-  prefix?: string | undefined
+  prefix?: string | undefined,
 ) => {
   const paramName = getPrefixedName('colfilter', prefix);
   searchParams.delete(paramName);
@@ -133,7 +133,7 @@ export const setColumnFilterParam = (
 export const setSortParams = (
   state: SortingState,
   searchParams: URLSearchParams,
-  prefix?: string | undefined
+  prefix?: string | undefined,
 ) => {
   const sortColName = getPrefixedName('sortCol', prefix);
   const sortDescName = getPrefixedName('sortDesc', prefix);

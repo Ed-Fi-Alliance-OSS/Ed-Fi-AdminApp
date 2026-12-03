@@ -12,7 +12,10 @@ const existingRole = {
   teamId: 7,
   type: RoleType.UserTeam,
   name: 'Ops',
-  privilegeIds: ['team.role:read', 'team.sb-environment.edfi-tenant.ods.edorg.application:reset-credentials'],
+  privilegeIds: [
+    'team.role:read',
+    'team.sb-environment.edfi-tenant.ods.edorg.application:reset-credentials',
+  ],
 };
 
 const mockRolesRepo = {
@@ -49,7 +52,11 @@ describe('RolesService (team)', () => {
 
     it('checks all (deduplicated) requested codes in the team context', async () => {
       await service.create(dto, 42);
-      expect(mockGuard.assertCanGrant).toHaveBeenCalledWith(42, ['team.role:read', 'team.user:read'], 7);
+      expect(mockGuard.assertCanGrant).toHaveBeenCalledWith(
+        42,
+        ['team.role:read', 'team.user:read'],
+        7,
+      );
       expect(mockRolesRepo.save).toHaveBeenCalled();
     });
 
@@ -85,7 +92,10 @@ describe('RolesService (team)', () => {
     });
 
     it('allows renaming a role that holds codes the editor lacks (no additions)', async () => {
-      const dto = { name: 'Renamed', privilegeIds: existingRole.privilegeIds } as unknown as PutRoleDto;
+      const dto = {
+        name: 'Renamed',
+        privilegeIds: existingRole.privilegeIds,
+      } as unknown as PutRoleDto;
       const result = await service.update(7, 3, dto, 42);
       expect(mockGuard.findMissing).toHaveBeenCalledWith(42, [], 7, 'role 3');
       expect(result.status).toBe('SUCCESS');
@@ -99,7 +109,10 @@ describe('RolesService (team)', () => {
 
     it('returns INSUFFICIENT_PRIVILEGES with the missing codes and does not save', async () => {
       mockGuard.findMissing.mockResolvedValueOnce(['team.user:read']);
-      const dto = { name: 'Ops', privilegeIds: ['team.role:read', 'team.user:read'] } as unknown as PutRoleDto;
+      const dto = {
+        name: 'Ops',
+        privilegeIds: ['team.role:read', 'team.user:read'],
+      } as unknown as PutRoleDto;
       const result = await service.update(7, 3, dto, 42);
       expect(result).toEqual({ status: 'INSUFFICIENT_PRIVILEGES', missing: ['team.user:read'] });
       expect(mockRolesRepo.save).not.toHaveBeenCalled();
