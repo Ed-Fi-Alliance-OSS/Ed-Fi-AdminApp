@@ -14,6 +14,8 @@ export type CertificationCollection = { certificationType: CertModel; root: stri
 type ArtifactMetadata = { zipFileName: string; sha256: string; collections?: string[] };
 
 const CERT_MODEL_VALUES: readonly string[] = Object.values(CERT_MODEL);
+const ZIP_FILE_NAME = /^[A-Za-z0-9._+-]+\.zip$/;
+const SHA256_HEX = /^[a-f0-9]{64}$/i;
 
 @Injectable()
 export class ArtifactService {
@@ -280,6 +282,11 @@ export class ArtifactService {
       this.handleDownloadError(`Failed to fetch artifact metadata: ${err}`);
       return null;
     }
+    const metadataError = this.metadataError(metadata);
+    if (metadataError) {
+      this.handleDownloadError(metadataError);
+      return null;
+    }
     this.downloadedCollections = this.validCollectionNames(metadata.collections);
 
     const zipUrl = `${this.BASE_URL}/${this.targetDownloadRef}/${metadata.zipFileName}`;
@@ -371,11 +378,25 @@ export class ArtifactService {
     return undefined;
   }
 
+  private metadataError(metadata: ArtifactMetadata): string | undefined {
+    if (typeof metadata.zipFileName !== 'string' || !ZIP_FILE_NAME.test(metadata.zipFileName)) {
+      return `Refusing artifact metadata: invalid zipFileName '${metadata.zipFileName}'`;
+    }
+    if (typeof metadata.sha256 !== 'string' || !SHA256_HEX.test(metadata.sha256)) {
+      return `Refusing artifact metadata: invalid sha256 '${metadata.sha256}'`;
+    }
+    return undefined;
+  }
+
   private validCollectionNames(value: unknown): string[] {
     if (value === undefined) {
       return [CERT_MODEL.sis];
     }
-    if (Array.isArray(value) && value.every((name) => typeof name === 'string')) {
+    if (
+      Array.isArray(value) &&
+      value.length > 0 &&
+      value.every((name) => typeof name === 'string')
+    ) {
       return value;
     }
     this.logger.warn('Ignoring malformed metadata.collections; defaulting to SIS');

@@ -192,7 +192,7 @@ describe('ArtifactService: downloadArtifact', () => {
   });
 
   it('throws when metadata sha256 does not match downloaded buffer (error mode)', async () => {
-    const metadata = { zipFileName: 'sis-v2.1.0.zip', sha256: 'wronghash' };
+    const metadata = { zipFileName: 'sis-v2.1.0.zip', sha256: '0'.repeat(64) };
     global.fetch = jest
       .fn()
       .mockResolvedValueOnce({ ok: true, json: async () => metadata })
@@ -214,6 +214,49 @@ describe('ArtifactService: downloadArtifact', () => {
       .mockResolvedValueOnce({ ok: true, arrayBuffer: async () => new Uint8Array(fakeZip).buffer });
 
     await expect(asInternal(svc).downloadArtifact()).rejects.toThrow(/CERT_BRUNO_SRC_CHECKSUM/);
+  });
+
+  it('downloads a zip whose name carries build metadata', async () => {
+    const zipFileName = 'certification-0.0.0-main.25+f41d657.zip';
+    global.fetch = jest
+      .fn()
+      .mockResolvedValueOnce({ ok: true, json: async () => ({ zipFileName, sha256: correctHash }) })
+      .mockResolvedValueOnce({ ok: true, arrayBuffer: async () => new Uint8Array(fakeZip).buffer });
+
+    await asInternal(svc).downloadArtifact();
+
+    expect(global.fetch).toHaveBeenLastCalledWith(
+      expect.stringMatching(/\/v2\.1\.0\/certification-0\.0\.0-main\.25\+f41d657\.zip$/),
+    );
+  });
+
+  it.each([
+    ['missing', undefined],
+    ['empty', ''],
+    ['a path', '../evil.zip'],
+    ['not a zip', 'artifact.tar.gz'],
+    ['zip-like', 'artifact-zip'],
+  ])('refuses a %s metadata.zipFileName without downloading', async (_case, zipFileName) => {
+    global.fetch = jest.fn().mockResolvedValueOnce({
+      ok: true,
+      json: async () => ({ zipFileName, sha256: correctHash }),
+    });
+
+    await expect(asInternal(svc).downloadArtifact()).rejects.toThrow(/zipFileName/);
+    expect(global.fetch).toHaveBeenCalledTimes(1);
+  });
+
+  it.each([
+    ['missing', undefined],
+    ['malformed', 'wronghash'],
+  ])('refuses a %s metadata.sha256 without downloading', async (_case, sha256) => {
+    global.fetch = jest.fn().mockResolvedValueOnce({
+      ok: true,
+      json: async () => ({ zipFileName: 'sis-v2.1.0.zip', sha256 }),
+    });
+
+    await expect(asInternal(svc).downloadArtifact()).rejects.toThrow(/sha256/);
+    expect(global.fetch).toHaveBeenCalledTimes(1);
   });
 
   it('returns null (no throw) in warning mode when fetch fails', async () => {
@@ -586,6 +629,23 @@ describe('ArtifactService: combined artifact and collections', () => {
     await asInternal(svc).ensureRuntime();
 
     expect(fs.existsSync(path.join(tmpRoot, 'MTSS', 'environments', 'ODS.bru'))).toBe(true);
+  });
+
+  it('treats an empty metadata.collections as absent and warns', async () => {
+    global.fetch = jest
+      .fn()
+      .mockResolvedValueOnce(metadataResponse({ collections: [] }))
+      .mockResolvedValueOnce(zipResponse());
+    const warn = jest.spyOn(asInternal(svc).logger, 'warn').mockImplementation(() => undefined);
+    jest.spyOn(asInternal(svc), 'extractArtifact').mockImplementation(() => undefined);
+    jest.spyOn(asInternal(svc), 'installRuntimeDependencies').mockImplementation(() => undefined);
+
+    await asInternal(svc).ensureRuntime();
+
+    expect(JSON.parse(fs.readFileSync(path.join(tmpRoot, '.collections.json'), 'utf8'))).toEqual([
+      'SIS',
+    ]);
+    expect(warn).toHaveBeenCalled();
   });
 
   it('treats malformed metadata.collections as absent and warns', async () => {
