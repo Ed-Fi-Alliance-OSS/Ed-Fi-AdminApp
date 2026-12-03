@@ -66,20 +66,22 @@ class CertificationPage {
     await this.selectOption('Tenant')
     await this.selectOption('ODS')
 
-    // Values go straight into the inputs; they are never logged or asserted on.
-    await this.fillWithoutReporting(this.modal.getByLabel('Key', { exact: true }), creds.key)
-    await this.fillWithoutReporting(this.modal.getByLabel('Secret', { exact: true }), creds.secret)
-    await this.modal.getByRole('button', { name: 'Validate credentials' }).click()
-    await expect(this.modal.getByText(/Credentials validated/)).toBeVisible({
-      timeout: API_WRITE_TIMEOUT_MS,
-    })
-
-    if ((await this.chooseSisModel()) === 'free') {
-      await this.modal.getByRole('button', { name: 'Start Run' }).click()
-      await expect(this.page).toHaveURL(/\/certification\/.*runs?\//, {
+    if ((await this.selectSisModel()) === 'chosen') {
+      // Values go straight into the inputs; they are never logged or asserted on.
+      await this.fillWithoutReporting(this.modal.getByLabel('Key', { exact: true }), creds.key)
+      await this.fillWithoutReporting(this.modal.getByLabel('Secret', { exact: true }), creds.secret)
+      await this.modal.getByRole('button', { name: 'Validate credentials' }).click()
+      await expect(this.modal.getByText(/Credentials validated/)).toBeVisible({
         timeout: API_WRITE_TIMEOUT_MS,
       })
-      return
+
+      if ((await this.chooseSisModel()) === 'free') {
+        await this.modal.getByRole('button', { name: 'Start Run' }).click()
+        await expect(this.page).toHaveURL(/\/certification\/.*runs?\//, {
+          timeout: API_WRITE_TIMEOUT_MS,
+        })
+        return
+      }
     }
 
     // Reuse the run that is already open, on the card of this environment.
@@ -260,6 +262,28 @@ class CertificationPage {
     const wanted = labels.find((text, index) => index > 0 && pickLabel(text))
     if (wanted === undefined) throw new Error(`No option for "${label}" matched`)
     await select.selectOption({ label: wanted })
+  }
+
+  /**
+   * Chooses SIS so the modal asks for its credentials: 'chosen' once the Key field shows, 'open'
+   * when SIS already has an open run on the data store.
+   */
+  private async selectSisModel(): Promise<'open' | 'chosen'> {
+    const model = this.modal.getByLabel('Certification Model', { exact: true })
+    await expect(model).toBeVisible({ timeout: UI_RENDER_TIMEOUT_MS })
+    const sis = model.locator(`option[value="${SIS_MODEL}"]`)
+    const key = this.modal.getByLabel('Key', { exact: true })
+    let settled: 'open' | 'chosen' | undefined
+    const state = async () => {
+      if ((await sis.innerText()).includes('already open')) return (settled = 'open')
+      if ((await model.inputValue()) !== SIS_MODEL && (await sis.isEnabled())) {
+        await model.selectOption(SIS_MODEL)
+      }
+      settled = (await key.isVisible()) ? 'chosen' : undefined
+      return settled
+    }
+    await expect.poll(state, { timeout: API_FETCH_TIMEOUT_MS }).toBeDefined()
+    return settled as 'open' | 'chosen'
   }
 
   /**
