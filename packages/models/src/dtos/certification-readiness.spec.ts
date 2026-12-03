@@ -1,0 +1,269 @@
+import 'reflect-metadata';
+import {
+  ReadinessScenario,
+  ReadinessStep,
+  ScenarioProgress,
+  certStepNeedsMessage,
+  countReadyScenarios,
+  deriveScenarioStatus,
+  findMissingNeeds,
+  notRequiredScenarioIds,
+  notRequiredStepIds,
+} from './certification-readiness';
+import { CertScenarioStatus } from './certification-step-run.dto';
+
+const core = (stepId: number): ReadinessStep => ({
+  stepId,
+  isOptional: false,
+  pathGroup: null,
+  pathChoice: null,
+});
+const optional = (stepId: number): ReadinessStep => ({ ...core(stepId), isOptional: true });
+const onPath = (stepId: number, pathChoice: number): ReadinessStep => ({
+  ...core(stepId),
+  pathGroup: 'staff-delivery',
+  pathChoice,
+});
+const success = (stepId: number) => ({ stepId, status: 'success' });
+const failed = (stepId: number) => ({ stepId, status: 'failed' });
+
+const RECOVERY_STEPS: ReadinessStep[] = [
+  core(1),
+  optional(6),
+  onPath(8, 2),
+  core(10),
+  onPath(13, 1),
+  onPath(14, 2),
+];
+
+describe('deriveScenarioStatus', () => {
+  it('keeps the SIS rule for all-core steps', () => {
+    expect(deriveScenarioStatus([core(1), core(2)], [success(1)])).toBe('inprogress');
+    expect(deriveScenarioStatus([core(1), core(2)], [success(1), failed(2)])).toBe('failed');
+    expect(deriveScenarioStatus([core(1), core(2)], [success(1), success(2)])).toBe('completed');
+  });
+
+  it('ignores a failed optional step', () => {
+    expect(deriveScenarioStatus([core(1), optional(2)], [success(1), failed(2)])).toBe('completed');
+  });
+
+  it('completes when one path choice fully passed despite a failed step on the other', () => {
+    expect(
+      deriveScenarioStatus(RECOVERY_STEPS, [
+        success(1),
+        success(10),
+        success(8),
+        success(14),
+        failed(13),
+      ]),
+    ).toBe('completed');
+  });
+
+  it('fails when no path choice is complete and a path step failed', () => {
+    expect(
+      deriveScenarioStatus(RECOVERY_STEPS, [success(1), success(10), success(8), failed(13)]),
+    ).toBe('failed');
+  });
+
+  it('is in progress when core passed but no path step ran', () => {
+    expect(deriveScenarioStatus(RECOVERY_STEPS, [success(1), success(10)])).toBe('inprogress');
+  });
+});
+
+describe('notRequiredStepIds', () => {
+  it('returns the other choice steps once PATH 2 fully passed', () => {
+    expect(notRequiredStepIds(RECOVERY_STEPS, [success(8), success(14)])).toEqual(new Set([13]));
+  });
+
+  it('is empty when no choice fully passed', () => {
+    expect(notRequiredStepIds(RECOVERY_STEPS, [success(8), failed(13)])).toEqual(new Set());
+  });
+});
+
+const PUBLISH = 'Publish and Maintain Intervention Definitions';
+const ASSIGN = 'Assign a Student to an Intervention';
+const RECORD = 'Record Intervention Participation Events';
+const DOSAGE = 'Assigned Versus Delivered Dosage';
+const PATH_1 = 'Associate Staff with Intervention Delivery - [PATH 1]';
+const PATH_2 = 'Associate Staff with Intervention Delivery - [PATH 2]';
+const RECOVERY = 'Recovery and Resubmission Scenarios';
+
+const scenario = (
+  scenarioId: number,
+  name: string,
+  needs: ReadinessScenario['needs'] = [],
+  pathChoice: number | null = null,
+): ReadinessScenario => ({
+  scenarioId,
+  name,
+  displayOrder: scenarioId,
+  pathGroup: pathChoice === null ? null : 'staff-delivery',
+  pathChoice,
+  needs,
+});
+
+const MTSS: ReadinessScenario[] = [
+  scenario(1, PUBLISH),
+  scenario(2, ASSIGN, [
+    {
+      scenario: PUBLISH,
+      vars: ['firstInterventionEducationOrganizationId', 'firstInterventionIdentificationCode'],
+    },
+  ]),
+  scenario(3, RECORD, [
+    { scenario: ASSIGN, vars: ['firstStudentInterventionAssociationStudentUniqueId'] },
+  ]),
+  scenario(4, DOSAGE, [{ scenario: RECORD, vars: ['sessionNotHeldCategory'] }]),
+  scenario(5, PATH_1, [{ scenario: PUBLISH, vars: ['firstInterventionUniqueId'] }], 1),
+  scenario(
+    6,
+    PATH_2,
+    [{ scenario: ASSIGN, vars: ['firstStudentInterventionAssociationCohortKey'] }],
+    2,
+  ),
+  scenario(7, RECOVERY, [
+    {
+      scenario: RECORD,
+      vars: ['sixthStudentInterventionAttendanceEventUniqueId', 'sessionNotHeldCategory'],
+    },
+    { scenario: PATH_1, vars: ['firstInterventionStaffUniqueIds'] },
+    { scenario: PATH_2, vars: ['firstCohortIdentifier', 'firstStaffCohortAssociationUniqueId'] },
+  ]),
+];
+const byName = (name: string) => MTSS.find((s) => s.name === name) as ReadinessScenario;
+
+describe('countReadyScenarios', () => {
+  it('counts a path group as one unit', () => {
+    expect(countReadyScenarios(MTSS, {})).toEqual({ successful: 0, total: 6 });
+  });
+
+  it('path group satisfied by one completed choice despite a failed one', () => {
+    expect(countReadyScenarios(MTSS, { 5: 'failed', 6: 'completed', 1: 'completed' })).toEqual({
+      successful: 2,
+      total: 6,
+    });
+  });
+
+  it('counts each SIS scenario as its own unit', () => {
+    const sis = [1, 2, 3, 4].map((scenarioId) => ({ scenarioId, pathGroup: null }));
+    const statuses: Partial<Record<number, CertScenarioStatus>> = {
+      1: 'completed',
+      2: 'completed',
+      3: 'inprogress',
+      4: 'failed',
+    };
+    expect(countReadyScenarios(sis, statuses)).toEqual({ successful: 2, total: 4 });
+  });
+
+  it('counts scenarios missing from the map as not successful', () => {
+    const sis = [1, 2].map((scenarioId) => ({ scenarioId, pathGroup: null }));
+    expect(countReadyScenarios(sis, { 1: 'completed' })).toEqual({ successful: 1, total: 2 });
+  });
+});
+
+describe('notRequiredScenarioIds', () => {
+  it('returns the other choice once PATH 2 completed', () => {
+    expect(notRequiredScenarioIds(MTSS, { 6: 'completed', 5: 'failed' })).toEqual(new Set([5]));
+  });
+
+  it('is empty when no choice completed', () => {
+    expect(notRequiredScenarioIds(MTSS, { 5: 'failed' })).toEqual(new Set());
+  });
+});
+
+describe('findMissingNeeds', () => {
+  const captured = (...capturedVarNames: string[]): ScenarioProgress => ({ capturedVarNames });
+  const nonPathStep = { pathGroup: null, pathChoice: null };
+  const recordReady = { 3: { status: 'completed' as const, capturedVarNames: [] } };
+
+  it('reports an untouched needed scenario', () => {
+    expect(findMissingNeeds(byName(ASSIGN), nonPathStep, MTSS, {})).toEqual([
+      { scenarioNames: [PUBLISH] },
+    ]);
+  });
+
+  it('is met when the needed vars were captured, even by a failed scenario', () => {
+    expect(
+      findMissingNeeds(byName(ASSIGN), nonPathStep, MTSS, {
+        1: {
+          status: 'failed',
+          capturedVarNames: [
+            'firstInterventionEducationOrganizationId',
+            'firstInterventionIdentificationCode',
+          ],
+        },
+      }),
+    ).toEqual([]);
+  });
+
+  it('need met by a completed scenario even with vars missing', () => {
+    const missing = findMissingNeeds(byName(RECOVERY), nonPathStep, MTSS, recordReady);
+    expect(missing).not.toContainEqual({ scenarioNames: [RECORD] });
+  });
+
+  it('groups path needs into one alternative when neither choice captured', () => {
+    expect(findMissingNeeds(byName(RECOVERY), nonPathStep, MTSS, recordReady)).toEqual([
+      { scenarioNames: [PATH_1, PATH_2] },
+    ]);
+  });
+
+  it('treats a null step like a non-path step', () => {
+    expect(findMissingNeeds(byName(RECOVERY), null, MTSS, recordReady)).toEqual([
+      { scenarioNames: [PATH_1, PATH_2] },
+    ]);
+  });
+
+  it('drops the path need once one choice captured its vars', () => {
+    expect(
+      findMissingNeeds(byName(RECOVERY), nonPathStep, MTSS, {
+        ...recordReady,
+        6: captured('firstCohortIdentifier', 'firstStaffCohortAssociationUniqueId'),
+      }),
+    ).toEqual([]);
+  });
+
+  it('requires only its own choice for a path step', () => {
+    expect(
+      findMissingNeeds(byName(RECOVERY), { pathGroup: 'staff-delivery', pathChoice: 1 }, MTSS, {
+        ...recordReady,
+        6: captured('firstCohortIdentifier', 'firstStaffCohortAssociationUniqueId'),
+      }),
+    ).toEqual([{ scenarioNames: [PATH_1] }]);
+  });
+
+  it('orders missing needs by catalog display order', () => {
+    expect(findMissingNeeds(byName(RECOVERY), nonPathStep, MTSS, {})).toEqual([
+      { scenarioNames: [RECORD] },
+      { scenarioNames: [PATH_1, PATH_2] },
+    ]);
+  });
+
+  it('ignores a need naming a scenario outside the catalog', () => {
+    const orphan = scenario(9, 'Orphan', [{ scenario: 'Gone', vars: ['x'] }]);
+    expect(findMissingNeeds(orphan, nonPathStep, MTSS, {})).toEqual([]);
+  });
+
+  it('is empty for a scenario with no needs', () => {
+    expect(findMissingNeeds(byName(PUBLISH), nonPathStep, MTSS, {})).toEqual([]);
+  });
+});
+
+describe('certStepNeedsMessage', () => {
+  it('names one scenario', () => {
+    expect(certStepNeedsMessage([{ scenarioNames: ['A'] }])).toBe("Run 'A' first.");
+  });
+
+  it('joins alternatives with or', () => {
+    expect(certStepNeedsMessage([{ scenarioNames: ['A', 'B'] }])).toBe("Run 'A' or 'B' first.");
+  });
+
+  it('joins several needs with and', () => {
+    expect(certStepNeedsMessage([{ scenarioNames: ['A'] }, { scenarioNames: ['B', 'C'] }])).toBe(
+      "Run 'A' and 'B' or 'C' first.",
+    );
+  });
+
+  it('is empty when nothing is missing', () => {
+    expect(certStepNeedsMessage([])).toBe('');
+  });
+});
