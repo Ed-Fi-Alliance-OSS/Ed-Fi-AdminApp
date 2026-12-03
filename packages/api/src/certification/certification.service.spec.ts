@@ -871,6 +871,39 @@ describe('CertificationService.runStep', () => {
       );
     });
 
+    it("gives a path step only its own path's values, even when the other path completed", async () => {
+      const staffNeeds = [
+        { scenario: 'Staff [PATH 1]', vars: ['staffId'] },
+        { scenario: 'Staff [PATH 2]', vars: ['staffId'] },
+      ];
+      const step = await stepRepository.findOne();
+      stepRepository.findOne.mockResolvedValue({
+        ...step,
+        pathGroup: 'staff-delivery',
+        pathChoice: 1,
+        scenario: { ...step.scenario, needs: staffNeeds },
+      });
+      const choice = (scenarioId: number, pathChoice: number) => ({
+        scenarioId,
+        name: `Staff [PATH ${pathChoice}]`,
+        displayOrder: scenarioId,
+        pathGroup: 'staff-delivery',
+        pathChoice,
+        needs: null,
+      });
+      scenarioRepository.find.mockResolvedValue([choice(31, 1), choice(32, 2)]);
+      runScenarioRepository.find.mockResolvedValue([
+        { scenarioId: 31, status: 'inprogress', capturedVars: { staffId: 'S1' } },
+        { scenarioId: 32, status: 'completed', capturedVars: { staffId: 'S2' } },
+      ]);
+
+      await runMtss();
+
+      expect(createRunWorkspace).toHaveBeenCalledWith(
+        expect.objectContaining({ restoredVars: { staffId: 'S1' } }),
+      );
+    });
+
     it('does not store unchanged injected values', async () => {
       em.CertificationRunScenario.findOne.mockResolvedValue(null);
       capture({ interventionId: 'I1', recordId: 'R1' });

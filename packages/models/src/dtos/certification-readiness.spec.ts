@@ -7,6 +7,7 @@ import {
   countReadyScenarios,
   deriveScenarioStatus,
   findMissingNeeds,
+  isOtherChoiceOfStepGroup,
   notRequiredScenarioIds,
   notRequiredStepIds,
 } from './certification-readiness';
@@ -296,5 +297,19 @@ describe('certStepNeedsMessage', () => {
 
   it('is empty when nothing is missing', () => {
     expect(certStepNeedsMessage([])).toBe('');
+  });
+});
+
+describe('isOtherChoiceOfStepGroup', () => {
+  const pathOne = { pathGroup: 'staff-delivery', pathChoice: 1 };
+  const pathTwo = { pathGroup: 'staff-delivery', pathChoice: 2 };
+
+  it("is true only for the other choice of the step's own path group", () => {
+    expect(isOtherChoiceOfStepGroup(pathTwo, pathOne)).toBe(true);
+    expect(isOtherChoiceOfStepGroup(pathOne, pathOne)).toBe(false);
+    expect(isOtherChoiceOfStepGroup(pathTwo, { pathGroup: 'other', pathChoice: 1 })).toBe(false);
+    expect(isOtherChoiceOfStepGroup(pathTwo, { pathGroup: null, pathChoice: null })).toBe(false);
+    expect(isOtherChoiceOfStepGroup(pathTwo, null)).toBe(false);
+    expect(isOtherChoiceOfStepGroup({ pathGroup: null, pathChoice: null }, pathOne)).toBe(false);
   });
 });
