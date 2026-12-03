@@ -616,9 +616,20 @@ describe('CertificationScenariosPage', () => {
       expect(openButtons().every((button) => !button.disabled)).toBe(true);
     });
 
-    it('needs no credentials for an MTSS run: no form, and Open Scenario is enabled', () => {
+    it('asks for credentials for an MTSS run, and Open Scenario waits for them', () => {
       (useCertificationRun as jest.Mock).mockReturnValue({
         run: { ...draftRun, certificationModel: 'MTSS' },
+        isPending: false,
+      });
+      render(<CertificationScenariosPage />);
+
+      expect(screen.getByTestId('auth-form')).toBeTruthy();
+      expect(openButtons().every((button) => button.disabled)).toBe(true);
+    });
+
+    it('needs no credentials for a run whose model cannot run: no form, and Open Scenario is enabled', () => {
+      (useCertificationRun as jest.Mock).mockReturnValue({
+        run: { ...draftRun, certificationModel: 'ASSESSMENTS' },
         isPending: false,
       });
       render(<CertificationScenariosPage />);
