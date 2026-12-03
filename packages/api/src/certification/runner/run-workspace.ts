@@ -22,8 +22,8 @@ export const RUN_REPORT_FILE = 'report.json';
 const COLLECTION_FILES = ['bruno.json', 'collection.bru', 'utils.js', 'logging.js'];
 
 export interface RunWorkspaceOptions {
-  /** Absolute path of the verified artifact's SIS collection root. Only read, never written. */
-  sisRoot: string;
+  /** Absolute path of the verified artifact's collection root for the run's model. Only read, never written. */
+  collectionRoot: string;
   /** [sisVersion, domain, scenario, fileName], straight from the catalog. */
   stepSegments: string[];
   inputs: Record<string, string>;
@@ -67,10 +67,10 @@ const resolveInside = (root: string, segments: string[]): string => {
 
 /** The enabled `[ENTER ...]` input names of the step file itself, the single source of truth for what a run needs. */
 export const readStepInputNames = async (
-  sisRoot: string,
+  collectionRoot: string,
   stepSegments: string[],
 ): Promise<string[]> => {
-  const content = await fs.promises.readFile(resolveInside(sisRoot, stepSegments), 'utf8');
+  const content = await fs.promises.readFile(resolveInside(collectionRoot, stepSegments), 'utf8');
   return parseInputParams(content).map(({ name }) => name);
 };
 
@@ -109,7 +109,7 @@ export const buildRunEnvironment = ({
 export const createRunWorkspace = async (options: RunWorkspaceOptions): Promise<RunWorkspace> => {
   assertEnvSafeUrl(options.resourceBaseUrl);
   assertEnvSafeUrl(options.oauthUrl);
-  const sourceStep = resolveInside(options.sisRoot, options.stepSegments);
+  const sourceStep = resolveInside(options.collectionRoot, options.stepSegments);
 
   const dir = await fs.promises.mkdtemp(path.join(os.tmpdir(), 'cert-run-'));
   // Retries cover a briefly locked file (common on Windows) so a workspace isn't left behind.
@@ -118,14 +118,14 @@ export const createRunWorkspace = async (options: RunWorkspaceOptions): Promise<
   try {
     await fs.promises.chmod(dir, 0o700);
     for (const file of COLLECTION_FILES) {
-      await fs.promises.copyFile(path.join(options.sisRoot, file), path.join(dir, file));
+      await fs.promises.copyFile(path.join(options.collectionRoot, file), path.join(dir, file));
     }
 
     // folder.bru files carry `auth: inherit` for each level above the step.
     for (let depth = 1; depth < options.stepSegments.length; depth++) {
       const folder = options.stepSegments.slice(0, depth);
       await fs.promises.mkdir(path.join(dir, ...folder), { recursive: true });
-      const folderBru = path.join(resolveInside(options.sisRoot, folder), 'folder.bru');
+      const folderBru = path.join(resolveInside(options.collectionRoot, folder), 'folder.bru');
       if (fs.existsSync(folderBru)) {
         await fs.promises.copyFile(folderBru, path.join(dir, ...folder, 'folder.bru'));
       }

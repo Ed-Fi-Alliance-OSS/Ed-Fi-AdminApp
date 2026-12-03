@@ -20,7 +20,7 @@ const STEP_BRU = [
   '',
 ].join('\n');
 
-const makeSisRoot = () => {
+const makeCollectionRoot = () => {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), 'sis-root-'));
   for (const file of ['bruno.json', 'collection.bru', 'utils.js', 'logging.js']) {
     fs.writeFileSync(path.join(root, file), `// ${file}\n`);
@@ -34,8 +34,8 @@ const makeSisRoot = () => {
   return root;
 };
 
-const baseOptions = (sisRoot: string) => ({
-  sisRoot,
+const baseOptions = (collectionRoot: string) => ({
+  collectionRoot,
   stepSegments: ['v5', 'Student', 'Students', STEP_FILE],
   inputs: { studentUniqueId: '604822' },
   resourceBaseUrl: 'https://ods.example.org/tenant1/data/v3',
@@ -45,19 +45,19 @@ const baseOptions = (sisRoot: string) => ({
 });
 
 describe('createRunWorkspace', () => {
-  let sisRoot: string;
+  let collectionRoot: string;
 
   beforeEach(() => {
-    sisRoot = makeSisRoot();
+    collectionRoot = makeCollectionRoot();
   });
 
   afterEach(() => {
-    fs.rmSync(sisRoot, { recursive: true, force: true });
+    fs.rmSync(collectionRoot, { recursive: true, force: true });
     jest.restoreAllMocks();
   });
 
   it('builds a self-contained collection with the substituted step and bridge requests', async () => {
-    const workspace = await createRunWorkspace(baseOptions(sisRoot));
+    const workspace = await createRunWorkspace(baseOptions(collectionRoot));
     try {
       const read = (...p: string[]) => fs.readFileSync(path.join(workspace.dir, ...p), 'utf8');
       expect(workspace.stepPath).toBe(`v5/Student/Students/${STEP_FILE}`);
@@ -67,7 +67,9 @@ describe('createRunWorkspace', () => {
       expect(read(...RESTORE_VARS_FILE.split('/'))).toContain('bru.runner.iterationData.get()');
       expect(read(...CAPTURE_VARS_FILE.split('/'))).toContain('bru.getAllVars()');
       expect(JSON.parse(read('vars.json'))).toEqual([{ firstStudentUniqueId: 'abc123' }]);
-      expect(read('environments', 'run.bru')).toBe(buildRunEnvironment(baseOptions(sisRoot)));
+      expect(read('environments', 'run.bru')).toBe(
+        buildRunEnvironment(baseOptions(collectionRoot)),
+      );
       expect(workspace.reportPath).toBe(path.join(workspace.dir, 'report.json'));
     } finally {
       await workspace.dispose();
@@ -76,7 +78,7 @@ describe('createRunWorkspace', () => {
   });
 
   it('references the token through the process env and never writes it', () => {
-    const env = buildRunEnvironment(baseOptions(sisRoot));
+    const env = buildRunEnvironment(baseOptions(collectionRoot));
     expect(env).toContain('edFiCertToken: {{process.env.EDFI_CERT_TOKEN}}');
     expect(env).toContain('edFiCertTokenExpiration: 1790000000');
     expect(env).toContain('resourceBaseUrl: https://ods.example.org/tenant1/data/v3');
@@ -86,12 +88,15 @@ describe('createRunWorkspace', () => {
     'rejects unsafe path segment %j',
     (segment) => {
       expect(() => assertSafeSegment(segment)).toThrow('Unsafe certification path segment');
-    }
+    },
   );
 
   it('rejects a step path that escapes the collection root', async () => {
     await expect(
-      createRunWorkspace({ ...baseOptions(sisRoot), stepSegments: ['v5', '..', '..', 'x.bru'] }),
+      createRunWorkspace({
+        ...baseOptions(collectionRoot),
+        stepSegments: ['v5', '..', '..', 'x.bru'],
+      }),
     ).rejects.toThrow('Unsafe certification path segment');
   });
 
@@ -99,31 +104,31 @@ describe('createRunWorkspace', () => {
     'rejects an unsafe URL for the env file: %j',
     async (resourceBaseUrl) => {
       await expect(
-        createRunWorkspace({ ...baseOptions(sisRoot), resourceBaseUrl }),
+        createRunWorkspace({ ...baseOptions(collectionRoot), resourceBaseUrl }),
       ).rejects.toThrow('Unsafe URL');
     },
   );
 
   it('removes the workspace when building it fails', async () => {
-    fs.rmSync(path.join(sisRoot, 'utils.js'));
+    fs.rmSync(path.join(collectionRoot, 'utils.js'));
     const mkdtemp = jest.spyOn(fs.promises, 'mkdtemp');
-    await expect(createRunWorkspace(baseOptions(sisRoot))).rejects.toThrow();
+    await expect(createRunWorkspace(baseOptions(collectionRoot))).rejects.toThrow();
     const created = await mkdtemp.mock.results[0].value;
     expect(fs.existsSync(created)).toBe(false);
   });
 
   it('keeps the original build error when cleanup also fails', async () => {
-    fs.rmSync(path.join(sisRoot, 'utils.js'));
+    fs.rmSync(path.join(collectionRoot, 'utils.js'));
     const mkdtemp = jest.spyOn(fs.promises, 'mkdtemp');
     jest.spyOn(fs.promises, 'rm').mockRejectedValue(new Error('EBUSY: cleanup failed'));
-    await expect(createRunWorkspace(baseOptions(sisRoot))).rejects.toThrow(/utils\.js/);
+    await expect(createRunWorkspace(baseOptions(collectionRoot))).rejects.toThrow(/utils\.js/);
     jest.restoreAllMocks();
     fs.rmSync(await mkdtemp.mock.results[0].value, { recursive: true, force: true });
   });
 
   it('retries removal so a briefly locked file does not leave the workspace behind', async () => {
     const rm = jest.spyOn(fs.promises, 'rm');
-    const workspace = await createRunWorkspace(baseOptions(sisRoot));
+    const workspace = await createRunWorkspace(baseOptions(collectionRoot));
     await workspace.dispose();
     expect(rm).toHaveBeenCalledWith(workspace.dir, {
       recursive: true,
@@ -135,18 +140,18 @@ describe('createRunWorkspace', () => {
 });
 
 describe('readStepInputNames', () => {
-  let sisRoot: string;
+  let collectionRoot: string;
 
   beforeEach(() => {
-    sisRoot = makeSisRoot();
+    collectionRoot = makeCollectionRoot();
   });
 
   afterEach(() => {
-    fs.rmSync(sisRoot, { recursive: true, force: true });
+    fs.rmSync(collectionRoot, { recursive: true, force: true });
   });
 
   it('returns the enabled [ENTER ...] input names of the step file', async () => {
-    const file = path.join(sisRoot, 'v5', 'Student', 'Students', STEP_FILE);
+    const file = path.join(collectionRoot, 'v5', 'Student', 'Students', STEP_FILE);
     fs.writeFileSync(
       file,
       [
@@ -158,12 +163,12 @@ describe('readStepInputNames', () => {
       ].join('\n'),
     );
     await expect(
-      readStepInputNames(sisRoot, ['v5', 'Student', 'Students', STEP_FILE]),
+      readStepInputNames(collectionRoot, ['v5', 'Student', 'Students', STEP_FILE]),
     ).resolves.toEqual(['studentUniqueId']);
   });
 
   it('rejects a step path that escapes the collection root', async () => {
-    await expect(readStepInputNames(sisRoot, ['v5', '..', '..', 'x.bru'])).rejects.toThrow(
+    await expect(readStepInputNames(collectionRoot, ['v5', '..', '..', 'x.bru'])).rejects.toThrow(
       'Unsafe certification path segment',
     );
   });
