@@ -5,7 +5,7 @@ const CARDS: { label: string; key: keyof CertificationTeamDashboardCountsDto }[]
   { label: 'Submissions waiting on us', key: 'waitingOnUs' },
   { label: 'Ready for Ed-Fi review', key: 'readyForReview' },
   { label: 'Runs executing now', key: 'executingNow' },
-  { label: 'Certified', key: 'certified' },
+  { label: 'Approved', key: 'approved' },
 ];
 
 /** The four count cards. `null` (nothing to count yet) shows them grayed out at 0. */

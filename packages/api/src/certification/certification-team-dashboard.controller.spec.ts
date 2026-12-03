@@ -5,7 +5,7 @@ import { CertificationTeamDashboardController } from './certification-team-dashb
 
 describe('CertificationTeamDashboardController', () => {
   const payload = {
-    counts: { waitingOnUs: 1, readyForReview: 0, executingNow: 1, certified: 0 },
+    counts: { waitingOnUs: 1, readyForReview: 0, executingNow: 1, approved: 0 },
     dataStores: [
       {
         edfiTenantId: 10,
