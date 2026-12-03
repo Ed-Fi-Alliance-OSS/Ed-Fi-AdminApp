@@ -36,6 +36,7 @@ import {
 } from '@edanalytics/models-server';
 import {
   ConflictException,
+  HttpException,
   Injectable,
   NotFoundException,
   ServiceUnavailableException,
@@ -224,6 +225,31 @@ export class CertificationRunsService {
     );
   }
 
+  /** Only a catalog sync that hasn't finished is worth retrying (503); any other miss is a 400. */
+  private async catalogMissError(
+    certificationModel: CertModel,
+    currentRef: string,
+    odsDsVersion: string | undefined,
+  ): Promise<HttpException> {
+    const activeForArtifact = { isActive: true, artifactVersion: currentRef };
+    const modelHasCatalog = await this.catalogVersionRepository.findOne({
+      where: { ...activeForArtifact, certificationType: certificationModel },
+    });
+    if (modelHasCatalog) {
+      return new ValidationHttpException(CERT_RUN_MESSAGES.unsupportedDataStandard(odsDsVersion));
+    }
+    const artifactHasCatalog = await this.catalogVersionRepository.findOne({
+      where: activeForArtifact,
+    });
+    if (artifactHasCatalog) {
+      return new ValidationHttpException({
+        field: 'certificationModel',
+        message: CERT_RUN_MESSAGES.unsupportedModel,
+      });
+    }
+    return new ServiceUnavailableException(CERT_RUN_MESSAGES.runtimeNotReady);
+  }
+
   /**
    * Creates a Draft run of one Certification Model on one data store. A data store has at most
    * one open run per model, so a second one is refused with 409.
@@ -257,28 +283,7 @@ export class CertificationRunsService {
         })
       : null;
     if (!catalogVersion) {
-      // Scenarios still loading is worth retrying; a model or data standard with none is not.
-      const loadedForModel = await this.catalogVersionRepository.findOne({
-        where: {
-          isActive: true,
-          certificationType: certificationModel,
-          artifactVersion: currentRef,
-        },
-      });
-      if (loadedForModel) {
-        throw new ValidationHttpException(
-          CERT_RUN_MESSAGES.unsupportedDataStandard(sbEnvironment.odsDsVersion),
-        );
-      }
-      const loadedForArtifact = await this.catalogVersionRepository.findOne({
-        where: { isActive: true, artifactVersion: currentRef },
-      });
-      throw loadedForArtifact
-        ? new ValidationHttpException({
-            field: 'certificationModel',
-            message: CERT_RUN_MESSAGES.unsupportedModel,
-          })
-        : new ServiceUnavailableException(CERT_RUN_MESSAGES.runtimeNotReady);
+      throw await this.catalogMissError(certificationModel, currentRef, sbEnvironment.odsDsVersion);
     }
 
     const where = openRunWhere(edfiTenant.id, odsId, certificationModel);
