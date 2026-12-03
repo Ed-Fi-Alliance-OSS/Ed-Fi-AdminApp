@@ -179,6 +179,17 @@ describe('countReadyScenarios', () => {
   });
 });
 
+describe('a scenario whose pathGroup is undefined', () => {
+  it('is its own readiness unit, like one with a null pathGroup', () => {
+    const scenarios = [
+      { scenarioId: 1, pathGroup: undefined },
+      { scenarioId: 2, pathGroup: undefined },
+    ];
+    expect(countReadyScenarios(scenarios, { 1: 'completed' })).toEqual({ successful: 1, total: 2 });
+    expect(notRequiredScenarioIds(scenarios, { 1: 'completed' })).toEqual(new Set());
+  });
+});
+
 describe('notRequiredScenarioIds', () => {
   it('returns the other choice once PATH 2 completed', () => {
     expect(notRequiredScenarioIds(MTSS, { 6: 'completed', 5: 'failed' })).toEqual(new Set([5]));

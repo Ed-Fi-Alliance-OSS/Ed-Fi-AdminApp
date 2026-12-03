@@ -24,7 +24,7 @@ export type ScenarioProgress = { status?: CertScenarioStatus; capturedVarNames: 
 /** Alternatives: more than one name only when any choice of a path group would do. */
 export type MissingNeed = { scenarioNames: string[] };
 
-type GroupedScenario = Pick<ReadinessScenario, 'scenarioId' | 'pathGroup'>;
+type GroupedScenario = Pick<ReadinessScenario, 'scenarioId'> & { pathGroup?: string | null };
 
 const groupBy = <T, K>(items: T[], keyOf: (item: T) => K): Map<K, T[]> => {
   const groups = new Map<K, T[]>();
@@ -36,7 +36,7 @@ const stepIdsWithStatus = (runs: ReadinessStepRun[], status: string): Set<number
   new Set(runs.filter((run) => run.status === status).map((run) => run.stepId));
 
 const pathChoicesByGroup = (steps: ReadinessStep[]): Map<string, ReadinessStep[][]> => {
-  const pathSteps = steps.filter((step) => step.pathGroup !== null && !step.isOptional);
+  const pathSteps = steps.filter((step) => step.pathGroup != null && !step.isOptional);
   return new Map(
     [...groupBy(pathSteps, (step) => step.pathGroup as string)].map(([group, groupSteps]) => [
       group,
@@ -57,7 +57,7 @@ export const deriveScenarioStatus = (
 ): CertScenarioStatus => {
   const passed = stepIdsWithStatus(runs, CERT_STEP_STATUS.success);
   const failed = stepIdsWithStatus(runs, CERT_STEP_STATUS.failed);
-  const coreSteps = steps.filter((step) => !step.isOptional && step.pathGroup === null);
+  const coreSteps = steps.filter((step) => !step.isOptional && step.pathGroup == null);
   const groups = [...pathChoicesByGroup(steps).values()];
   const groupDone = (choices: ReadinessStep[][]) => choices.some((choice) => allIn(choice, passed));
 
@@ -86,9 +86,9 @@ export const notRequiredStepIds = (
 };
 
 const readinessUnits = (scenarios: GroupedScenario[]): GroupedScenario[][] => [
-  ...scenarios.filter((scenario) => scenario.pathGroup === null).map((scenario) => [scenario]),
+  ...scenarios.filter((scenario) => scenario.pathGroup == null).map((scenario) => [scenario]),
   ...groupBy(
-    scenarios.filter((scenario) => scenario.pathGroup !== null),
+    scenarios.filter((scenario) => scenario.pathGroup != null),
     (scenario) => scenario.pathGroup,
   ).values(),
 ];
@@ -119,7 +119,7 @@ export const notRequiredScenarioIds = (
     readinessUnits(scenarios)
       .filter(
         (unit) =>
-          unit[0].pathGroup !== null &&
+          unit[0].pathGroup != null &&
           unit.some((scenario) => isCompleted(scenario, statusByScenarioId)),
       )
       .flatMap((unit) => unit.filter((scenario) => !isCompleted(scenario, statusByScenarioId)))
@@ -130,7 +130,7 @@ export const isOtherChoiceOfStepGroup = (
   target: Pick<ReadinessScenario, 'pathGroup' | 'pathChoice'>,
   step: Pick<ReadinessStep, 'pathGroup' | 'pathChoice'> | null,
 ): boolean =>
-  target.pathGroup !== null &&
+  target.pathGroup != null &&
   target.pathGroup === step?.pathGroup &&
   target.pathChoice !== step.pathChoice;
 
