@@ -995,7 +995,7 @@ describe('CertificationPageExecution', () => {
       expect(screen.queryByRole('textbox')).toBeNull();
     });
 
-    it('disables Execute step for an SIS run whose catalog is outdated, and says why', () => {
+    const renderOutdatedSis = (stepIndex: number) => {
       (useCertificationCatalog as jest.Mock).mockReturnValue({
         ...catalog,
         isCatalogOutdated: true,
@@ -1008,10 +1008,23 @@ describe('CertificationPageExecution', () => {
         clearAuth: jest.fn(),
       });
       render(<CertificationPageExecution />);
-      fireEvent.click(screen.getAllByRole('button', { name: 'Open' })[1]);
+      fireEvent.click(screen.getAllByRole('button', { name: 'Open' })[stepIndex]);
+    };
+
+    it('disables Execute step for an SIS run whose catalog is outdated, and alerts why', () => {
+      renderOutdatedSis(1);
 
       expect(executeButton().disabled).toBe(true);
-      expect(screen.getByText(CERT_RUN_CATALOG_OUTDATED)).toBeTruthy();
+      expect(screen.getByRole('alert').textContent).toBe(CERT_RUN_CATALOG_OUTDATED);
+      expect(screen.queryByText('Ready to execute')).toBeNull();
+    });
+
+    it('asks for no parameters on a step of an outdated catalog', () => {
+      renderOutdatedSis(0);
+
+      expect(screen.getByRole('alert').textContent).toBe(CERT_RUN_CATALOG_OUTDATED);
+      expect(screen.queryByText('Enter Validation Parameters')).toBeNull();
+      expect(screen.queryByRole('textbox')).toBeNull();
     });
 
     it('does not show that text for an SIS run', () => {

@@ -407,6 +407,11 @@ export const CertificationPageExecution = () => {
                     <AlertIcon />
                     {certRunModelNotRunnableMessage(runModel)}
                   </Alert>
+                ) : catalog.isCatalogOutdated ? (
+                  <Alert status="warning" mb={4}>
+                    <AlertIcon />
+                    {CERT_RUN_CATALOG_OUTDATED}
+                  </Alert>
                 ) : parameterDefinitions.length > 0 ? (
                   <Box
                     mb={4}
@@ -443,6 +448,7 @@ export const CertificationPageExecution = () => {
                 )}
 
                 {isModelRunnable &&
+                  !catalog.isCatalogOutdated &&
                   parameterDefinitions.map((parameter) => {
                     const { label, hint } = parameterFieldOf(parameter);
                     return (
@@ -500,11 +506,6 @@ export const CertificationPageExecution = () => {
                     </Text>
                   )}
                 </HStack>
-                {isModelRunnable && catalog.isCatalogOutdated && (
-                  <Text mt={2} fontSize="sm" color="gray.600">
-                    {CERT_RUN_CATALOG_OUTDATED}
-                  </Text>
-                )}
                 {stepsBlocked && (
                   <Text mt={2} fontSize="sm" color="gray.600">
                     Steps can't be executed once the run was sent to review.
