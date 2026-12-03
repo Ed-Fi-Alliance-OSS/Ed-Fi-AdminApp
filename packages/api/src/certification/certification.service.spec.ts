@@ -20,7 +20,6 @@ import { CERT_NOT_ALL_SCENARIOS_COMPLETED } from '@edanalytics/models';
 import {
   CERT_RUN_MESSAGES,
   CertificationService,
-  deriveScenarioStatus,
   positiveNumber,
   transitionRun,
 } from './certification.service';
@@ -162,7 +161,13 @@ describe('CertificationService.runStep', () => {
         save: jest.fn(),
       },
       [CertificationRun.name]: { update: jest.fn().mockResolvedValue({ affected: 1 }) },
-      [StepCatalog.name]: { find: jest.fn().mockResolvedValue([{ stepId: 101 }]) },
+      [StepCatalog.name]: {
+        find: jest
+          .fn()
+          .mockResolvedValue([
+            { stepId: 101, isOptional: false, pathGroup: null, pathChoice: null },
+          ]),
+      },
     };
     dataSource = {
       transaction: jest.fn(async (work) =>
@@ -301,6 +306,24 @@ describe('CertificationService.runStep', () => {
       expect(dispose).toHaveBeenCalled();
     },
   );
+
+  it('saves a completed scenario when the only failed step is optional', async () => {
+    em.StepCatalog.find.mockResolvedValue([
+      { stepId: 101, isOptional: false, pathGroup: null, pathChoice: null },
+      { stepId: 102, isOptional: true, pathGroup: null, pathChoice: null },
+    ]);
+    em.ScenarioStep.find.mockResolvedValue([
+      { stepId: 101, status: 'success' },
+      { stepId: 102, status: 'failed' },
+    ]);
+
+    const result = await run();
+
+    expect(result.scenarioStatus).toBe('completed');
+    expect(em.CertificationRunScenario.save).toHaveBeenCalledWith(
+      expect.objectContaining({ status: 'completed' }),
+    );
+  });
 
   it('saves a failing result with its errors, replacing the previous row', async () => {
     em.ScenarioStep.findOne.mockResolvedValue({
@@ -702,36 +725,6 @@ describe('positiveNumber', () => {
   });
 });
 
-describe('deriveScenarioStatus', () => {
-  it('is failed when any step failed', () => {
-    expect(
-      deriveScenarioStatus(
-        [1, 2],
-        [
-          { stepId: 1, status: 'success' },
-          { stepId: 2, status: 'failed' },
-        ],
-      ),
-    ).toBe('failed');
-  });
-
-  it('is completed when every enabled step passed', () => {
-    expect(
-      deriveScenarioStatus(
-        [1, 2],
-        [
-          { stepId: 1, status: 'success' },
-          { stepId: 2, status: 'success' },
-        ],
-      ),
-    ).toBe('completed');
-  });
-
-  it('is in progress while some steps have not run', () => {
-    expect(deriveScenarioStatus([1, 2], [{ stepId: 1, status: 'success' }])).toBe('inprogress');
-  });
-});
-
 describe('transitionRun', () => {
   let update: jest.Mock;
   let insert: jest.Mock;
@@ -848,8 +841,8 @@ describe('transitionRun', () => {
 
 describe('CertificationService.sendToReview', () => {
   let runUpdate: jest.Mock;
-  let scenarioCount: jest.Mock;
-  let completedCount: jest.Mock;
+  let scenarioFind: jest.Mock;
+  let runScenarioFind: jest.Mock;
   let eventInsert: jest.Mock;
   let dataSource: { transaction: jest.Mock };
   let service: CertificationService;
@@ -861,20 +854,33 @@ describe('CertificationService.sendToReview', () => {
 
   let runRow: { status: string };
 
+  const catalogScenarios = () => [
+    { scenarioId: 1, pathGroup: null },
+    { scenarioId: 2, pathGroup: null },
+    { scenarioId: 3, pathGroup: null },
+  ];
+  const runScenarios = (status = 'completed') =>
+    [1, 2, 3].map((scenarioId) => ({ scenarioId, status }));
+  const staffDeliveryCatalog = () => [
+    { scenarioId: 1, pathGroup: null },
+    { scenarioId: 2, pathGroup: 'staff-delivery' },
+    { scenarioId: 3, pathGroup: 'staff-delivery' },
+  ];
+
   beforeEach(() => {
     runRow = { status: 'DRAFT' };
     runUpdate = jest.fn(async (_where, set: { status: string }) => {
       runRow.status = set.status;
       return { affected: 1 };
     });
-    scenarioCount = jest.fn().mockResolvedValue(3);
-    completedCount = jest.fn().mockResolvedValue(3);
+    scenarioFind = jest.fn().mockResolvedValue(catalogScenarios());
+    runScenarioFind = jest.fn().mockResolvedValue(runScenarios());
     eventInsert = jest.fn().mockResolvedValue({});
     const em: Record<string, Record<string, jest.Mock>> = {
       [CertificationRun.name]: { update: runUpdate },
       [CertificationRunEvent.name]: { insert: eventInsert },
-      [ScenarioCatalog.name]: { count: scenarioCount },
-      [CertificationRunScenario.name]: { count: completedCount },
+      [ScenarioCatalog.name]: { find: scenarioFind },
+      [CertificationRunScenario.name]: { find: runScenarioFind },
     };
     dataSource = {
       // Like a real transaction: a callback that throws undoes the run's status update.
@@ -937,11 +943,15 @@ describe('CertificationService.sendToReview', () => {
       status: 409,
       message: CERT_RUN_MESSAGES.invalidTransition,
     });
-    expect(scenarioCount).not.toHaveBeenCalled();
+    expect(scenarioFind).not.toHaveBeenCalled();
   });
 
   it('puts the status back when a scenario is not completed', async () => {
-    completedCount.mockResolvedValue(2);
+    runScenarioFind.mockResolvedValue([
+      { scenarioId: 1, status: 'completed' },
+      { scenarioId: 2, status: 'completed' },
+      { scenarioId: 3, status: 'inprogress' },
+    ]);
     await expect(service.sendToReview(run('DRAFT'), 4)).rejects.toMatchObject({
       status: 409,
       message: CERT_RUN_MESSAGES.notAllScenariosCompleted,
@@ -970,7 +980,7 @@ describe('CertificationService.sendToReview', () => {
   });
 
   it('a refused send leaves no event: it throws after the insert, so the transaction rolls back', async () => {
-    completedCount.mockResolvedValue(2);
+    runScenarioFind.mockResolvedValue(runScenarios('failed'));
     await expect(service.sendToReview(run('DRAFT'), 4)).rejects.toMatchObject({ status: 409 });
     expect(eventInsert).toHaveBeenCalledTimes(1);
     await expect(dataSource.transaction.mock.results[0].value).rejects.toMatchObject({
@@ -990,30 +1000,53 @@ describe('CertificationService.sendToReview', () => {
   });
 
   it('refuses a catalog version with no enabled scenarios', async () => {
-    scenarioCount.mockResolvedValue(0);
-    completedCount.mockResolvedValue(0);
+    scenarioFind.mockResolvedValue([]);
+    runScenarioFind.mockResolvedValue([]);
     await expect(service.sendToReview(run('DRAFT'), 4)).rejects.toMatchObject({
       status: 409,
       message: CERT_RUN_MESSAGES.notAllScenariosCompleted,
     });
   });
 
-  it('updates the run before counting scenarios, so a step save cannot slip in between', async () => {
+  it('updates the run before reading scenarios, so a step save cannot slip in between', async () => {
     await service.sendToReview(run('DRAFT'), 4);
     expect(runUpdate.mock.invocationCallOrder[0]).toBeLessThan(
-      scenarioCount.mock.invocationCallOrder[0],
+      scenarioFind.mock.invocationCallOrder[0],
     );
     expect(runUpdate.mock.invocationCallOrder[0]).toBeLessThan(
-      completedCount.mock.invocationCallOrder[0],
+      runScenarioFind.mock.invocationCallOrder[0],
     );
   });
 
-  it("counts only enabled scenarios in enabled domains of the run's catalog version", async () => {
+  it("reads only enabled scenarios in enabled domains of the run's catalog version", async () => {
     await service.sendToReview(run('DRAFT'), 4);
     const enabledScenario = { isEnabled: true, domain: { isEnabled: true, catalogVersionId: 11 } };
-    expect(scenarioCount).toHaveBeenCalledWith({ where: enabledScenario });
-    expect(completedCount).toHaveBeenCalledWith({
-      where: { certificationRunId: 7, status: 'completed', scenario: enabledScenario },
+    expect(scenarioFind).toHaveBeenCalledWith({
+      where: enabledScenario,
+      select: { scenarioId: true, pathGroup: true },
     });
+    expect(runScenarioFind).toHaveBeenCalledWith({
+      where: { certificationRunId: 7, scenario: enabledScenario },
+      select: { scenarioId: true, status: true },
+    });
+  });
+
+  it('passes with one path choice completed and the other never run', async () => {
+    scenarioFind.mockResolvedValue(staffDeliveryCatalog());
+    runScenarioFind.mockResolvedValue([
+      { scenarioId: 1, status: 'completed' },
+      { scenarioId: 2, status: 'completed' },
+    ]);
+    await expect(service.sendToReview(run('DRAFT'), 4)).resolves.toBe('READY_FOR_REVIEW');
+  });
+
+  it('refuses when the path group has no completed choice', async () => {
+    scenarioFind.mockResolvedValue(staffDeliveryCatalog());
+    runScenarioFind.mockResolvedValue([{ scenarioId: 1, status: 'completed' }]);
+    await expect(service.sendToReview(run('DRAFT'), 4)).rejects.toMatchObject({
+      status: 409,
+      message: CERT_RUN_MESSAGES.notAllScenariosCompleted,
+    });
+    expect(runRow.status).toBe('DRAFT');
   });
 });

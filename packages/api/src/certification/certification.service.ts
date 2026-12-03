@@ -2,7 +2,6 @@ import {
   CERT_NOT_ALL_SCENARIOS_COMPLETED,
   CERT_RUN_CATALOG_OUTDATED,
   CERT_RUN_STATUS,
-  CERT_SCENARIO_STATUS,
   CERT_STEP_STATUS,
   CERT_RUN_CLOSED_STATUSES,
   CertificationStepRunDto,
@@ -11,9 +10,11 @@ import {
   CertScenarioStatus,
   canExecuteSteps,
   canTransitionRun,
+  countReadyScenarios,
   certRunAlreadyOpenMessage,
   certRunEventFor,
   certRunModelNotRunnableMessage,
+  deriveScenarioStatus,
   isRunnableCertModel,
   isSupportedSisVersion,
   sendToReviewStatus,
@@ -94,21 +95,6 @@ export const openRunWhere = (
   certificationModel,
   status: Not(In([...CERT_RUN_CLOSED_STATUSES])),
 });
-
-/** A scenario passes when all its enabled steps pass; any failed step fails it. */
-export const deriveScenarioStatus = (
-  enabledStepIds: number[],
-  runs: { stepId: number; status: string }[],
-): CertScenarioStatus => {
-  if (runs.some((run) => run.status === CERT_STEP_STATUS.failed))
-    return CERT_SCENARIO_STATUS.failed;
-  const passed = new Set(
-    runs.filter((run) => run.status === CERT_STEP_STATUS.success).map((run) => run.stepId),
-  );
-  return enabledStepIds.every((stepId) => passed.has(stepId))
-    ? CERT_SCENARIO_STATUS.completed
-    : CERT_SCENARIO_STATUS.inprogress;
-};
 
 /** A catalog version is current when it's active, matches the requested SIS version, and matches the loaded artifact. */
 export const isCurrentCatalogVersion = (
@@ -331,16 +317,20 @@ export class CertificationService {
       });
 
       const enabledScenario = { isEnabled: true, domain: { isEnabled: true, catalogVersionId } };
-      const enabled = await em.getRepository(ScenarioCatalog).count({ where: enabledScenario });
-      const completed = await em.getRepository(CertificationRunScenario).count({
-        where: {
-          certificationRunId,
-          status: CERT_SCENARIO_STATUS.completed,
-          scenario: enabledScenario,
-        },
+      const scenarios = await em.getRepository(ScenarioCatalog).find({
+        where: enabledScenario,
+        select: { scenarioId: true, pathGroup: true },
       });
+      const runScenarios = await em.getRepository(CertificationRunScenario).find({
+        where: { certificationRunId, scenario: enabledScenario },
+        select: { scenarioId: true, status: true },
+      });
+      const statusByScenarioId: Partial<Record<number, CertScenarioStatus>> = {};
+      for (const { scenarioId, status } of runScenarios)
+        statusByScenarioId[scenarioId] = status as CertScenarioStatus;
+      const { successful, total } = countReadyScenarios(scenarios, statusByScenarioId);
       // Thrown inside the transaction, so the status change and its history entry roll back.
-      if (enabled === 0 || completed !== enabled) {
+      if (total === 0 || successful !== total) {
         throw new ConflictException(CERT_RUN_MESSAGES.notAllScenariosCompleted);
       }
       return to;
@@ -466,11 +456,12 @@ export class CertificationService {
         );
       }
 
-      const enabledStepIds = (
-        await em.getRepository(StepCatalog).find({ where: { scenarioId, isEnabled: true } })
-      ).map((catalogStep) => catalogStep.stepId);
+      const enabledSteps = await em.getRepository(StepCatalog).find({
+        where: { scenarioId, isEnabled: true },
+        select: { stepId: true, isOptional: true, pathGroup: true, pathChoice: true },
+      });
       const runs = await stepRuns.find({ where: { certificationRunId, scenarioId } });
-      const scenarioStatus = deriveScenarioStatus(enabledStepIds, runs);
+      const scenarioStatus = deriveScenarioStatus(enabledSteps, runs);
 
       const scenarios = em.getRepository(CertificationRunScenario);
       const scenarioRow =
