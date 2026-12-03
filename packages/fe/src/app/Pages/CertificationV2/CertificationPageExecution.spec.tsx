@@ -1170,7 +1170,7 @@ describe('CertificationPageExecution', () => {
 
     describe('with a path whose alternative already passed', () => {
       const pathSteps = [
-        { ...steps[0], stepId: 301, pathGroup: 'PATH', pathChoice: 1 },
+        { ...steps[0], stepId: 301, parameters: [], pathGroup: 'PATH', pathChoice: 1 },
         { ...steps[1], stepId: 302, pathGroup: 'PATH', pathChoice: 2 },
       ];
       const renderRecovered = () => {
@@ -1190,10 +1190,20 @@ describe('CertificationPageExecution', () => {
         expect(within(row).queryByText('Not executed')).toBeNull();
       });
 
-      it('shows no blocked alert on a "Not required" step', () => {
+      it('keeps a blocked "Not required" step disabled with a muted note, not the warning alert', () => {
+        renderRecovered();
+
+        expect(screen.getByText(blockedMessage)).toBeTruthy();
+        expect(screen.queryByRole('alert')).toBeNull();
+        expect(executeButton().disabled).toBe(true);
+      });
+
+      it('leaves a "Not required" step that is not blocked runnable', () => {
+        mockRunState(true, { runId: 7 }, publishCaptured);
         renderRecovered();
 
         expect(screen.queryByText(blockedMessage)).toBeNull();
+        expect(executeButton().disabled).toBe(false);
       });
     });
 

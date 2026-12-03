@@ -277,7 +277,7 @@ export const CertificationPageExecution = () => {
     ]),
   );
   const missingNeeds =
-    validatedStep && !scenarioStatuses.isUnknown && !notRequiredIds.has(validatedStep.stepId)
+    validatedStep && !scenarioStatuses.isUnknown
       ? findMissingNeeds(
           selected.scenario,
           validatedStep,
@@ -441,10 +441,16 @@ export const CertificationPageExecution = () => {
                     {CERT_RUN_CATALOG_OUTDATED}
                   </Alert>
                 ) : isStepBlocked ? (
-                  <Alert status="warning" mb={4}>
-                    <AlertIcon />
-                    {certStepNeedsMessage(missingNeeds)}
-                  </Alert>
+                  notRequiredIds.has(validatedStep.stepId) ? (
+                    <Text fontSize="sm" color="gray.600" mb={4}>
+                      {certStepNeedsMessage(missingNeeds)}
+                    </Text>
+                  ) : (
+                    <Alert status="warning" mb={4}>
+                      <AlertIcon />
+                      {certStepNeedsMessage(missingNeeds)}
+                    </Alert>
+                  )
                 ) : parameterDefinitions.length > 0 ? (
                   <Box
                     mb={4}
