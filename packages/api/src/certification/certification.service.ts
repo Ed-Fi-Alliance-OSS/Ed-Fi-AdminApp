@@ -1,5 +1,4 @@
 import {
-  CERT_MODEL,
   CERT_NOT_ALL_SCENARIOS_COMPLETED,
   CERT_RUN_CATALOG_OUTDATED,
   CERT_RUN_STATUS,
@@ -277,7 +276,7 @@ export class CertificationService {
     }
   }
 
-  /** The catalog is the allowlist: only enabled SIS steps of the run's own, current catalog version run. */
+  /** The catalog is the allowlist: only enabled, runnable steps of the run's own, current catalog version run. */
   private async findRunnableStep(
     stepId: number,
     certificationRun: CertificationRun,
@@ -297,7 +296,7 @@ export class CertificationService {
       scenario.isEnabled &&
       domain.isEnabled &&
       domain.catalogVersionId === certificationRun.catalogVersionId &&
-      catalogVersion.certificationType === CERT_MODEL.sis &&
+      isRunnableCertModel(catalogVersion.certificationType) &&
       isCurrentCatalogVersion(catalogVersion, sisVersion, this.artifactService.currentRef);
     if (!runnable) throw new NotFoundException();
     return step;
