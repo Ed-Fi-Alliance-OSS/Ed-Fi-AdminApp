@@ -51,9 +51,17 @@ export const useCertificationScenarioStatuses = ({
       ) as Record<number, CertScenarioStatus>,
     [data],
   );
+  const capturedVarNamesByScenarioId = useMemo(
+    () =>
+      Object.fromEntries(
+        (data?.scenarios ?? []).map((item) => [item.scenarioId, item.capturedVarNames]),
+      ) as Record<number, string[]>,
+    [data],
+  );
 
   return {
     statusByScenarioId,
+    capturedVarNamesByScenarioId,
     run: data?.run,
     canExecuteSteps: data?.run?.canExecuteSteps !== false,
     isUnknown: data === undefined,

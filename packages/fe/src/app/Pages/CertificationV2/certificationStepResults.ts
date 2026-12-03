@@ -31,6 +31,14 @@ export const toDisplayStatus = (
   return saved === 'success' ? 'success' : 'failed';
 };
 
+export const NOT_REQUIRED_LABEL = 'Not required';
+
+export const NOT_REQUIRED_DISPLAY: StatusDisplay = {
+  label: NOT_REQUIRED_LABEL,
+  textColor: 'gray.600',
+  dotColor: 'gray.400',
+};
+
 export type ScenarioDisplayStatus = Exclude<StepDisplayStatus, 'running'> | 'inProgress';
 
 /**
