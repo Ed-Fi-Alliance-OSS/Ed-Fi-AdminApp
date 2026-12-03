@@ -36,7 +36,7 @@ const stepIdsWithStatus = (runs: ReadinessStepRun[], status: string): Set<number
   new Set(runs.filter((run) => run.status === status).map((run) => run.stepId));
 
 const pathChoicesByGroup = (steps: ReadinessStep[]): Map<string, ReadinessStep[][]> => {
-  const pathSteps = steps.filter((step) => step.pathGroup !== null);
+  const pathSteps = steps.filter((step) => step.pathGroup !== null && !step.isOptional);
   return new Map(
     [...groupBy(pathSteps, (step) => step.pathGroup as string)].map(([group, groupSteps]) => [
       group,
@@ -51,7 +51,6 @@ const allIn = (steps: ReadinessStep[], stepIds: Set<number>): boolean =>
 const anyIn = (steps: ReadinessStep[], stepIds: Set<number>): boolean =>
   steps.some((step) => stepIds.has(step.stepId));
 
-/** Steps are the enabled ones. Optional steps never count; a path group needs one fully-passed choice. */
 export const deriveScenarioStatus = (
   steps: ReadinessStep[],
   runs: ReadinessStepRun[],
@@ -72,7 +71,6 @@ export const deriveScenarioStatus = (
     : CERT_SCENARIO_STATUS.inprogress;
 };
 
-/** Steps of the other choices of a path group once one choice fully passed. */
 export const notRequiredStepIds = (
   steps: ReadinessStep[],
   runs: ReadinessStepRun[],
@@ -100,7 +98,6 @@ const isCompleted = (
   statusByScenarioId: Partial<Record<number, CertScenarioStatus>>,
 ) => statusByScenarioId[scenario.scenarioId] === CERT_SCENARIO_STATUS.completed;
 
-/** One unit per scenario without a path group, plus one per path group (ready when any member completed). */
 export const countReadyScenarios = (
   scenarios: GroupedScenario[],
   statusByScenarioId: Partial<Record<number, CertScenarioStatus>>,
@@ -114,7 +111,6 @@ export const countReadyScenarios = (
   };
 };
 
-/** The other members of a path group once one member completed. */
 export const notRequiredScenarioIds = (
   scenarios: GroupedScenario[],
   statusByScenarioId: Partial<Record<number, CertScenarioStatus>>,
@@ -130,7 +126,6 @@ export const notRequiredScenarioIds = (
       .map((scenario) => scenario.scenarioId),
   );
 
-/** A need on a path group is met by any choice, except from a step on that group: only its own choice. */
 export const findMissingNeeds = (
   scenario: ReadinessScenario,
   step: Pick<ReadinessStep, 'pathGroup' | 'pathChoice'> | null,
@@ -152,7 +147,10 @@ export const findMissingNeeds = (
       target.pathChoice !== step.pathChoice;
     return !target || isOtherChoiceOfStepGroup ? [] : [{ target, met: isMet(target, need.vars) }];
   });
-  const units = groupBy(resolved, ({ target }) => target.pathGroup ?? target.scenarioId);
+  const byTarget = [...groupBy(resolved, ({ target }) => target.scenarioId).values()].map(
+    (needs) => ({ target: needs[0].target, met: needs.every(({ met }) => met) }),
+  );
+  const units = groupBy(byTarget, ({ target }) => target.pathGroup ?? target.scenarioId);
   return [...units.values()]
     .filter((alternatives) => !alternatives.some(({ met }) => met))
     .map((alternatives) =>

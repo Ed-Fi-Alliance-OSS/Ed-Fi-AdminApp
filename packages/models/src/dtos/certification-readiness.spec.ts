@@ -68,6 +68,17 @@ describe('deriveScenarioStatus', () => {
   it('is in progress when core passed but no path step ran', () => {
     expect(deriveScenarioStatus(RECOVERY_STEPS, [success(1), success(10)])).toBe('inprogress');
   });
+
+  it('fails on a failed core step even when a path choice is complete', () => {
+    expect(
+      deriveScenarioStatus(RECOVERY_STEPS, [failed(1), success(10), success(8), success(14)]),
+    ).toBe('failed');
+  });
+
+  it('passes a path choice whose only failed step is optional', () => {
+    const steps = [core(1), onPath(8, 2), { ...onPath(9, 2), isOptional: true }, onPath(13, 1)];
+    expect(deriveScenarioStatus(steps, [success(1), success(8), failed(9)])).toBe('completed');
+  });
 });
 
 describe('notRequiredStepIds', () => {
@@ -77,6 +88,12 @@ describe('notRequiredStepIds', () => {
 
   it('is empty when no choice fully passed', () => {
     expect(notRequiredStepIds(RECOVERY_STEPS, [success(8), failed(13)])).toEqual(new Set());
+  });
+
+  it('is empty when both choices fully passed', () => {
+    expect(notRequiredStepIds(RECOVERY_STEPS, [success(8), success(13), success(14)])).toEqual(
+      new Set(),
+    );
   });
 });
 
@@ -169,6 +186,10 @@ describe('notRequiredScenarioIds', () => {
   it('is empty when no choice completed', () => {
     expect(notRequiredScenarioIds(MTSS, { 5: 'failed' })).toEqual(new Set());
   });
+
+  it('is empty when both choices completed', () => {
+    expect(notRequiredScenarioIds(MTSS, { 5: 'completed', 6: 'completed' })).toEqual(new Set());
+  });
 });
 
 describe('findMissingNeeds', () => {
@@ -245,6 +266,16 @@ describe('findMissingNeeds', () => {
 
   it('is empty for a scenario with no needs', () => {
     expect(findMissingNeeds(byName(PUBLISH), nonPathStep, MTSS, {})).toEqual([]);
+  });
+
+  it('requires every need repeated on the same scenario', () => {
+    const repeated = scenario(9, 'Repeated', [
+      { scenario: PUBLISH, vars: ['firstInterventionUniqueId'] },
+      { scenario: PUBLISH, vars: ['secondInterventionUniqueId'] },
+    ]);
+    expect(
+      findMissingNeeds(repeated, nonPathStep, MTSS, { 1: captured('firstInterventionUniqueId') }),
+    ).toEqual([{ scenarioNames: [PUBLISH] }]);
   });
 });
 
