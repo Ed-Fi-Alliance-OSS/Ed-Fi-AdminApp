@@ -70,7 +70,7 @@ describeWithRuntime(
       restoredVars: CapturedVars,
     ) => {
       const workspace = await createRunWorkspace({
-        sisRoot: SIS_ROOT,
+        collectionRoot: SIS_ROOT,
         stepSegments: ['v5', 'Student', 'Students', fileName],
         inputs,
         resourceBaseUrl: `${baseUrl}/data/v3`,

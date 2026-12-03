@@ -14,9 +14,13 @@ import {
   certRunAlreadyOpenMessage,
   certRunEventFor,
   certRunModelNotRunnableMessage,
+  certStepNeedsMessage,
   deriveScenarioStatus,
+  findMissingNeeds,
   isRunnableCertModel,
   isSupportedSisVersion,
+  ReadinessScenario,
+  ScenarioProgress,
   sendToReviewStatus,
 } from '@edanalytics/models';
 import {
@@ -53,7 +57,8 @@ import {
   parseBrunoReport,
   readBrunoReport,
 } from './runner/bruno-report';
-import { sanitizeCapturedVars } from './runner/captured-vars';
+import { CapturedVars, sanitizeCapturedVars } from './runner/captured-vars';
+import { pickNeededVars, withoutUnchangedInjected } from './runner/needed-vars';
 import { createRunWorkspace, readStepInputNames } from './runner/run-workspace';
 import { validateStepInputs } from './runner/step-inputs';
 
@@ -72,6 +77,7 @@ export const CERT_RUN_MESSAGES = {
   modelNotRunnable: certRunModelNotRunnableMessage,
   catalogOutdated: CERT_RUN_CATALOG_OUTDATED,
   alreadyOpen: certRunAlreadyOpenMessage,
+  missingNeeds: certStepNeedsMessage,
 };
 
 export interface RunStepParams {
@@ -128,6 +134,20 @@ const stepSegments = (step: StepCatalog): string[] => [
   step.scenario.name,
   step.fileName,
 ];
+
+const toReadinessScenario = (
+  scenario: Pick<
+    ScenarioCatalog,
+    'scenarioId' | 'name' | 'displayOrder' | 'pathGroup' | 'pathChoice' | 'needs'
+  >,
+): ReadinessScenario => ({
+  scenarioId: scenario.scenarioId,
+  name: scenario.name,
+  displayOrder: scenario.displayOrder,
+  pathGroup: scenario.pathGroup,
+  pathChoice: scenario.pathChoice,
+  needs: scenario.needs ?? [],
+});
 
 /** Columns every run status change must write; statusChangedAt drives the dashboard's waiting time. */
 const statusChange = (status: CertRunStatus, now = new Date()) => {
@@ -199,6 +219,8 @@ export class CertificationService {
     @InjectRepository(CertificationRunScenario)
     private readonly runScenarioRepository: Repository<CertificationRunScenario>,
     private readonly dataSource: DataSource,
+    @InjectRepository(ScenarioCatalog)
+    private readonly scenarioRepository: Repository<ScenarioCatalog>,
   ) {}
 
   /**
@@ -236,8 +258,10 @@ export class CertificationService {
     }
 
     const step = await this.findRunnableStep(params.stepId, certificationRun, sisVersion);
+    const injectedVars = await this.findNeededVars(step, certificationRun);
+    const collectionRoot = this.artifactService.collectionRoot(certificationRun.certificationModel);
     // The step file is what runs, so it decides which inputs are expected (not the synced catalog rows).
-    const inputNames = await readStepInputNames(this.artifactService.sisRoot, stepSegments(step));
+    const inputNames = await readStepInputNames(collectionRoot, stepSegments(step));
     const inputErrors = validateStepInputs(inputNames, params.inputs);
     if (inputErrors.length > 0) {
       throw new ValidationHttpException(...inputErrors);
@@ -255,8 +279,11 @@ export class CertificationService {
     if (slot === 'busy-key') throw new ConflictException(CERT_RUN_MESSAGES.busyScenario);
     if (slot === 'at-capacity') throw new ServiceUnavailableException(CERT_RUN_MESSAGES.atCapacity);
     try {
-      const parsed = await this.execute(step, certificationRun, target, params);
-      return await this.saveResult(step, certificationRun, params.inputs, parsed);
+      const parsed = await this.execute(step, certificationRun, target, params, {
+        collectionRoot,
+        injectedVars,
+      });
+      return await this.saveResult(step, certificationRun, params.inputs, parsed, injectedVars);
     } finally {
       slot.release();
     }
@@ -286,6 +313,49 @@ export class CertificationService {
       isCurrentCatalogVersion(catalogVersion, sisVersion, this.artifactService.currentRef);
     if (!runnable) throw new NotFoundException();
     return step;
+  }
+
+  private async findNeededVars(
+    step: StepCatalog,
+    certificationRun: CertificationRun,
+  ): Promise<CapturedVars> {
+    if (!step.scenario.needs?.length) return {};
+    const catalogScenarios = (
+      await this.scenarioRepository.find({
+        where: {
+          isEnabled: true,
+          domain: { isEnabled: true, catalogVersionId: step.scenario.domain.catalogVersionId },
+        },
+        select: {
+          scenarioId: true,
+          name: true,
+          displayOrder: true,
+          pathGroup: true,
+          pathChoice: true,
+          needs: true,
+        },
+      })
+    ).map(toReadinessScenario);
+    const runScenarios = await this.runScenarioRepository.find({
+      where: { certificationRunId: certificationRun.certificationRunId },
+      select: { scenarioId: true, status: true, capturedVars: true },
+    });
+
+    const capturedVarsByScenarioId: Partial<Record<number, CapturedVars | null>> = {};
+    const progressByScenarioId: Partial<Record<number, ScenarioProgress>> = {};
+    for (const { scenarioId, status, capturedVars } of runScenarios) {
+      const captured = capturedVars ? sanitizeCapturedVars(capturedVars) : null;
+      capturedVarsByScenarioId[scenarioId] = captured;
+      progressByScenarioId[scenarioId] = {
+        status: status as CertScenarioStatus,
+        capturedVarNames: Object.keys(captured ?? {}),
+      };
+    }
+
+    const scenario = toReadinessScenario(step.scenario);
+    const missing = findMissingNeeds(scenario, step, catalogScenarios, progressByScenarioId);
+    if (missing.length > 0) throw new ConflictException(CERT_RUN_MESSAGES.missingNeeds(missing));
+    return pickNeededVars(scenario, catalogScenarios, capturedVarsByScenarioId);
   }
 
   /**
@@ -342,6 +412,7 @@ export class CertificationService {
     certificationRun: CertificationRun,
     target: CertificationTarget,
     { token, inputs }: RunStepParams,
+    { collectionRoot, injectedVars }: { collectionRoot: string; injectedVars: CapturedVars },
   ): Promise<ParsedBrunoReport> {
     const scenarioRow = await this.runScenarioRepository.findOne({
       where: {
@@ -350,7 +421,8 @@ export class CertificationService {
       },
     });
     const storedVars = scenarioRow?.capturedVars ?? null;
-    const restoredVars = sanitizeCapturedVars(storedVars ?? {}) ?? {};
+    const ownVars = sanitizeCapturedVars(storedVars ?? {}) ?? {};
+    const restoredVars = { ...injectedVars, ...ownVars };
     if (storedVars && sanitizeCapturedVars(storedVars) === null) {
       this.logger.warn(
         `Certification step ${step.stepId}: stored captured values were invalid and were ignored (keys: ${describeKeys(
@@ -361,7 +433,7 @@ export class CertificationService {
     const timeoutMs = positiveNumber(config.CERT_BRUNO_RUN_TIMEOUT_MS, 45000);
     const startedAt = Date.now();
     const workspace = await createRunWorkspace({
-      sisRoot: this.artifactService.sisRoot,
+      collectionRoot,
       stepSegments: stepSegments(step),
       inputs,
       resourceBaseUrl: target.resourceBaseUrl,
@@ -418,6 +490,7 @@ export class CertificationService {
     certificationRun: CertificationRun,
     inputs: Record<string, string>,
     parsed: ParsedBrunoReport,
+    injectedVars: CapturedVars,
   ): Promise<CertificationStepRunDto> {
     const { certificationRunId } = certificationRun;
     const { stepId, scenarioId } = step;
@@ -469,7 +542,11 @@ export class CertificationService {
         scenarios.create({ certificationRunId, scenarioId, capturedVars: null });
       scenarioRow.status = scenarioStatus;
       if (parsed.complete && parsed.capturedVars) {
-        scenarioRow.capturedVars = parsed.capturedVars;
+        scenarioRow.capturedVars = withoutUnchangedInjected(
+          parsed.capturedVars,
+          injectedVars,
+          step.scenario.provides ?? [],
+        );
       }
       await scenarios.save(scenarioRow);
 

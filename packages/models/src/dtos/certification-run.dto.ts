@@ -96,7 +96,7 @@ export const certRunAlreadyOpenMessage = (certificationModel: CertModel): string
 export const certRunModelNotRunnableMessage = (certificationModel: CertModel): string =>
   `Running ${certificationModel} scenarios isn't available yet.`;
 
-export const RUNNABLE_CERT_MODELS: readonly CertModel[] = [CERT_MODEL.sis];
+export const RUNNABLE_CERT_MODELS: readonly CertModel[] = [CERT_MODEL.sis, CERT_MODEL.mtss];
 
 export const isRunnableCertModel = (certificationModel: CertModel): boolean =>
   RUNNABLE_CERT_MODELS.includes(certificationModel);
