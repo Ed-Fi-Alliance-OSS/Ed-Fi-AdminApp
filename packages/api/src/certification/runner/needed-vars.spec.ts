@@ -1,3 +1,4 @@
+import 'reflect-metadata';
 import { ReadinessScenario } from '@edanalytics/models';
 import { pickNeededVars, withoutUnchangedInjected } from './needed-vars';
 
@@ -28,9 +29,16 @@ const consumer = scenario(4, 'Record', {
 const catalog = [publish, pathOne, pathTwo, consumer];
 
 describe('pickNeededVars', () => {
+  const pathOneStep = { pathGroup: 'staff-delivery', pathChoice: 1 };
+  const pathTwoStep = { pathGroup: 'staff-delivery', pathChoice: 2 };
+  const bothPaths = {
+    2: { staffId: 'S1' },
+    3: { staffId: 'S2', sectionId: 'C2' },
+  };
+
   it('picks only the listed vars of the named scenarios', () => {
     expect(
-      pickNeededVars(consumer, catalog, {
+      pickNeededVars(consumer, null, catalog, {
         1: { interventionId: 'I1', unlisted: 'secret' },
         2: { staffId: 'S1', other: 'x' },
       }),
@@ -38,20 +46,48 @@ describe('pickNeededVars', () => {
   });
 
   it('leaves out the vars of a scenario that has not captured anything', () => {
-    expect(pickNeededVars(consumer, catalog, { 2: { staffId: 'S1' }, 1: null })).toEqual({
+    expect(pickNeededVars(consumer, null, catalog, { 2: { staffId: 'S1' }, 1: null })).toEqual({
       staffId: 'S1',
     });
   });
 
-  it('takes the vars of every path choice that has them', () => {
-    expect(pickNeededVars(consumer, catalog, { 3: { staffId: 'S2', sectionId: 'C2' } })).toEqual({
+  it('takes the vars of any path choice that has them for a step outside the path group', () => {
+    expect(
+      pickNeededVars(consumer, null, catalog, { 3: { staffId: 'S2', sectionId: 'C2' } }),
+    ).toEqual({ staffId: 'S2', sectionId: 'C2' });
+  });
+
+  it('gives a path step only the values of its own path choice', () => {
+    expect(pickNeededVars(consumer, pathOneStep, catalog, bothPaths, { 3: 'completed' })).toEqual({
+      staffId: 'S1',
+    });
+    expect(pickNeededVars(consumer, pathTwoStep, catalog, bothPaths)).toEqual({
       staffId: 'S2',
       sectionId: 'C2',
     });
   });
 
+  it('prefers the earlier choice in display order when no choice is completed', () => {
+    expect(pickNeededVars(consumer, null, catalog, bothPaths)).toEqual({
+      staffId: 'S1',
+      sectionId: 'C2',
+    });
+  });
+
+  it('prefers a completed choice whatever the order of the needs', () => {
+    const reordered = { ...consumer, needs: [...consumer.needs].reverse() };
+    expect(pickNeededVars(consumer, null, catalog, bothPaths, { 3: 'completed' })).toEqual({
+      staffId: 'S2',
+      sectionId: 'C2',
+    });
+    expect(pickNeededVars(reordered, null, catalog, bothPaths, { 2: 'completed' })).toEqual({
+      staffId: 'S1',
+      sectionId: 'C2',
+    });
+  });
+
   it('returns nothing for a scenario without needs', () => {
-    expect(pickNeededVars(publish, catalog, { 1: { interventionId: 'I1' } })).toEqual({});
+    expect(pickNeededVars(publish, null, catalog, { 1: { interventionId: 'I1' } })).toEqual({});
   });
 });
 

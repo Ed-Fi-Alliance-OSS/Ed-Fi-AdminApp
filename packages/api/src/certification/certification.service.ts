@@ -342,10 +342,12 @@ export class CertificationService {
     });
 
     const capturedVarsByScenarioId: Partial<Record<number, CapturedVars | null>> = {};
+    const statusByScenarioId: Partial<Record<number, CertScenarioStatus>> = {};
     const progressByScenarioId: Partial<Record<number, ScenarioProgress>> = {};
     for (const { scenarioId, status, capturedVars } of runScenarios) {
       const captured = capturedVars ? sanitizeCapturedVars(capturedVars) : null;
       capturedVarsByScenarioId[scenarioId] = captured;
+      statusByScenarioId[scenarioId] = status as CertScenarioStatus;
       progressByScenarioId[scenarioId] = {
         status: status as CertScenarioStatus,
         capturedVarNames: Object.keys(captured ?? {}),
@@ -355,7 +357,13 @@ export class CertificationService {
     const scenario = toReadinessScenario(step.scenario);
     const missing = findMissingNeeds(scenario, step, catalogScenarios, progressByScenarioId);
     if (missing.length > 0) throw new ConflictException(CERT_RUN_MESSAGES.missingNeeds(missing));
-    return pickNeededVars(scenario, catalogScenarios, capturedVarsByScenarioId);
+    return pickNeededVars(
+      scenario,
+      step,
+      catalogScenarios,
+      capturedVarsByScenarioId,
+      statusByScenarioId,
+    );
   }
 
   /**

@@ -126,6 +126,14 @@ export const notRequiredScenarioIds = (
       .map((scenario) => scenario.scenarioId),
   );
 
+export const isOtherChoiceOfStepGroup = (
+  target: Pick<ReadinessScenario, 'pathGroup' | 'pathChoice'>,
+  step: Pick<ReadinessStep, 'pathGroup' | 'pathChoice'> | null,
+): boolean =>
+  target.pathGroup !== null &&
+  target.pathGroup === step?.pathGroup &&
+  target.pathChoice !== step.pathChoice;
+
 export const findMissingNeeds = (
   scenario: ReadinessScenario,
   step: Pick<ReadinessStep, 'pathGroup' | 'pathChoice'> | null,
@@ -141,11 +149,9 @@ export const findMissingNeeds = (
   };
   const resolved = scenario.needs.flatMap((need) => {
     const target = catalogScenarios.find((candidate) => candidate.name === need.scenario);
-    const isOtherChoiceOfStepGroup =
-      target?.pathGroup != null &&
-      target.pathGroup === step?.pathGroup &&
-      target.pathChoice !== step.pathChoice;
-    return !target || isOtherChoiceOfStepGroup ? [] : [{ target, met: isMet(target, need.vars) }];
+    return !target || isOtherChoiceOfStepGroup(target, step)
+      ? []
+      : [{ target, met: isMet(target, need.vars) }];
   });
   const byTarget = [...groupBy(resolved, ({ target }) => target.scenarioId).values()].map(
     (needs) => ({ target: needs[0].target, met: needs.every(({ met }) => met) }),
