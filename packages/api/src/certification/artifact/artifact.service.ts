@@ -6,13 +6,21 @@ import * as os from 'os';
 import * as path from 'path';
 import { spawnSync } from 'child_process';
 import AdmZip from 'adm-zip';
+import { CERT_MODEL, CertModel } from '@edanalytics/models';
 import { resolveNpmCommand } from './npm-command';
+
+export type CertificationCollection = { certificationType: CertModel; root: string };
+
+type ArtifactMetadata = { zipFileName: string; sha256: string; collections?: string[] };
+
+const CERT_MODEL_VALUES: readonly string[] = Object.values(CERT_MODEL);
+const ZIP_FILE_NAME = /^[A-Za-z0-9._+-]+\.zip$/;
+const SHA256_HEX = /^[a-f0-9]{64}$/i;
 
 @Injectable()
 export class ArtifactService {
   private readonly logger = new Logger(ArtifactService.name);
   private readonly runtimeRoot: string;
-  private readonly collectionRootName = 'SIS';
   private readonly BASE_URL =
     'https://github.com/Ed-Fi-Alliance-OSS/certification-testing/releases/download';
   private readonly brunoEnv = 'ODS';
@@ -25,10 +33,32 @@ export class ArtifactService {
   private readonly onDownloadError: string;
 
   private isRuntimeReady = false;
+  private downloadedCollections: string[] = [CERT_MODEL.sis];
 
   /** Absolute path to the SIS collection root inside the extracted artifact. */
   get sisRoot(): string {
-    return path.join(this.runtimeRoot, this.collectionRootName);
+    return this.collectionRoot(CERT_MODEL.sis);
+  }
+
+  get collections(): CertificationCollection[] {
+    return this.resolveCollections(this.downloadedCollections);
+  }
+
+  private resolveCollections(names: string[]): CertificationCollection[] {
+    const result: CertificationCollection[] = [];
+    for (const name of names) {
+      if (!CERT_MODEL_VALUES.includes(name)) {
+        this.logger.warn(`Skipping unknown certification collection '${name}'`);
+        continue;
+      }
+      const certificationType = name as CertModel;
+      result.push({ certificationType, root: this.collectionRoot(certificationType) });
+    }
+    return result;
+  }
+
+  collectionRoot(certificationType: CertModel): string {
+    return path.join(this.runtimeRoot, certificationType);
   }
 
   /** The configured artifact download ref (e.g. 'v2.1.0'), or undefined if not set. */
@@ -88,6 +118,7 @@ export class ArtifactService {
     if (persistedRef && persistedRef === this.targetDownloadRef && fs.existsSync(nodeModulesDir)) {
       // The persisted ref matches the target download ref, and node_modules exists, so we can skip re-downloading and re-installing.
       this.logger.log(`Bruno runtime up-to-date (ref: ${persistedRef}), skipping download.`);
+      this.downloadedCollections = this.readPersistedCollections();
       this.isRuntimeReady = true;
       return;
     }
@@ -103,7 +134,7 @@ export class ArtifactService {
     this.logger.log(
       `Downloading Bruno artifact (ref: ${this.targetDownloadRef ?? 'unset'}) to ${
         this.runtimeRoot
-      }`
+      }`,
     );
 
     const zipBuffer = await this.downloadArtifact();
@@ -114,15 +145,21 @@ export class ArtifactService {
 
     this.extractArtifact(zipBuffer);
     this.installRuntimeDependencies();
-    this.ensureEnvironmentFile();
+    this.writePersistedCollections();
+    this.ensureEnvironmentFiles();
     this.writePersistedRef();
     this.isRuntimeReady = true;
     this.logger.log('Bruno runtime ready');
   }
 
-  private ensureEnvironmentFile(): void {
-    const sisDir = path.join(this.runtimeRoot, this.collectionRootName);
-    const envsDir = path.join(sisDir, 'environments');
+  private ensureEnvironmentFiles(): void {
+    for (const { root } of this.resolveCollections(this.downloadedCollections)) {
+      this.ensureEnvironmentFile(root);
+    }
+  }
+
+  private ensureEnvironmentFile(collectionDir: string): void {
+    const envsDir = path.join(collectionDir, 'environments');
     const bruFile = path.join(envsDir, `${this.brunoEnv}.bru`);
 
     fs.mkdirSync(envsDir, { recursive: true });
@@ -135,7 +172,7 @@ export class ArtifactService {
         '  edFiClientId: <replace_with_edfiClientId_parameter>\n' +
         '  edFiClientSecret: <replace_with_edfiClientSecret_parameter>\n' +
         '}\n',
-      'utf8'
+      'utf8',
     );
     this.logger.log(`Created environment placeholders: ${bruFile}`);
   }
@@ -156,7 +193,7 @@ export class ArtifactService {
     // could resolve newer, untested versions of the Bruno CLI.
     if (!fs.existsSync(path.join(this.runtimeRoot, 'package-lock.json'))) {
       throw new Error(
-        'Bruno runtime has no package-lock.json; refusing to install unpinned dependencies'
+        'Bruno runtime has no package-lock.json; refusing to install unpinned dependencies',
       );
     }
 
@@ -195,6 +232,34 @@ export class ArtifactService {
     throw new Error(message);
   }
 
+  private async fetchMetadata(): Promise<ArtifactMetadata | null> {
+    const ref = this.targetDownloadRef;
+    const combinedUrl = `${this.BASE_URL}/${ref}/certification-${ref}.metadata.json`;
+    this.logger.log(`Fetching artifact metadata from: ${combinedUrl}`);
+    const combinedRes = await fetch(combinedUrl);
+    if (combinedRes.ok) {
+      return (await combinedRes.json()) as ArtifactMetadata;
+    }
+    if (combinedRes.status !== 404) {
+      this.handleDownloadError(
+        `Failed to fetch artifact metadata (HTTP ${combinedRes.status}): ${combinedUrl}`,
+      );
+      return null;
+    }
+
+    const sisUrl = `${this.BASE_URL}/${ref}/sis-${ref}.metadata.json`;
+    this.logger.log(`Combined artifact not found, falling back to: ${sisUrl}`);
+    const sisRes = await fetch(sisUrl);
+    if (sisRes.ok) {
+      return (await sisRes.json()) as ArtifactMetadata;
+    }
+    this.handleDownloadError(
+      `Failed to fetch artifact metadata (HTTP ${combinedRes.status}): ${combinedUrl}; ` +
+        `fallback also failed (HTTP ${sisRes.status}): ${sisUrl}`,
+    );
+    return null;
+  }
+
   private async downloadArtifact(): Promise<Buffer | null> {
     if (!this.targetDownloadRef) {
       this.handleDownloadError('Cannot download artifact: no valid source ref is configured.');
@@ -206,23 +271,23 @@ export class ArtifactService {
       return null;
     }
 
-    const metadataUrl = `${this.BASE_URL}/${this.targetDownloadRef}/sis-${this.targetDownloadRef}.metadata.json`;
-
-    this.logger.log(`Fetching artifact metadata from: ${metadataUrl}`);
-    let metadata: { zipFileName: string; sha256: string };
+    let metadata: ArtifactMetadata;
     try {
-      const metaRes = await fetch(metadataUrl);
-      if (!metaRes.ok) {
-        this.handleDownloadError(
-          `Failed to fetch artifact metadata (HTTP ${metaRes.status}): ${metadataUrl}`
-        );
+      const fetched = await this.fetchMetadata();
+      if (!fetched) {
         return null;
       }
-      metadata = (await metaRes.json()) as { zipFileName: string; sha256: string };
+      metadata = fetched;
     } catch (err) {
       this.handleDownloadError(`Failed to fetch artifact metadata: ${err}`);
       return null;
     }
+    const metadataError = this.metadataError(metadata);
+    if (metadataError) {
+      this.handleDownloadError(metadataError);
+      return null;
+    }
+    this.downloadedCollections = this.validCollectionNames(metadata.collections);
 
     const zipUrl = `${this.BASE_URL}/${this.targetDownloadRef}/${metadata.zipFileName}`;
     this.logger.log(`Downloading artifact ZIP from: ${zipUrl}`);
@@ -231,7 +296,7 @@ export class ArtifactService {
       const zipRes = await fetch(zipUrl);
       if (!zipRes.ok) {
         this.handleDownloadError(
-          `Failed to download artifact ZIP (HTTP ${zipRes.status}): ${zipUrl}`
+          `Failed to download artifact ZIP (HTTP ${zipRes.status}): ${zipUrl}`,
         );
         return null;
       }
@@ -245,14 +310,14 @@ export class ArtifactService {
 
     if (actualHash !== metadata.sha256) {
       this.handleDownloadError(
-        `Artifact checksum mismatch (vs metadata.sha256)!\n  expected: ${metadata.sha256}\n  actual:   ${actualHash}`
+        `Artifact checksum mismatch (vs metadata.sha256)!\n  expected: ${metadata.sha256}\n  actual:   ${actualHash}`,
       );
       return null;
     }
 
     if (actualHash !== this.expectedChecksum) {
       this.handleDownloadError(
-        `Artifact checksum mismatch (vs CERT_BRUNO_SRC_CHECKSUM)!\n  expected: ${this.expectedChecksum}\n  actual:   ${actualHash}`
+        `Artifact checksum mismatch (vs CERT_BRUNO_SRC_CHECKSUM)!\n  expected: ${this.expectedChecksum}\n  actual:   ${actualHash}`,
       );
       return null;
     }
@@ -274,7 +339,7 @@ export class ArtifactService {
       if (!brunoEntry) {
         throw new Error(
           `Expected a 'bruno/' directory inside the artifact ZIP, but none was found. ` +
-            `Contents: ${entries.map((e) => e.name).join(', ')}`
+            `Contents: ${entries.map((e) => e.name).join(', ')}`,
         );
       }
 
@@ -311,6 +376,58 @@ export class ArtifactService {
       // ignore — treat as missing
     }
     return undefined;
+  }
+
+  private metadataError(metadata: ArtifactMetadata): string | undefined {
+    if (typeof metadata.zipFileName !== 'string' || !ZIP_FILE_NAME.test(metadata.zipFileName)) {
+      return `Refusing artifact metadata: invalid zipFileName '${metadata.zipFileName}'`;
+    }
+    if (typeof metadata.sha256 !== 'string' || !SHA256_HEX.test(metadata.sha256)) {
+      return `Refusing artifact metadata: invalid sha256 '${metadata.sha256}'`;
+    }
+    return undefined;
+  }
+
+  private validCollectionNames(value: unknown): string[] {
+    if (value === undefined) {
+      return [CERT_MODEL.sis];
+    }
+    if (
+      Array.isArray(value) &&
+      value.length > 0 &&
+      value.every((name) => typeof name === 'string')
+    ) {
+      return value;
+    }
+    this.logger.warn('Ignoring malformed metadata.collections; defaulting to SIS');
+    return [CERT_MODEL.sis];
+  }
+
+  private get collectionsFilePath(): string {
+    return path.join(this.runtimeRoot, '.collections.json');
+  }
+
+  private readPersistedCollections(): string[] {
+    try {
+      return this.validCollectionNames(
+        JSON.parse(fs.readFileSync(this.collectionsFilePath, 'utf8')),
+      );
+    } catch (_) {
+      // missing or unreadable: artifacts that predate the combined layout only hold SIS
+    }
+    return [CERT_MODEL.sis];
+  }
+
+  private writePersistedCollections(): void {
+    try {
+      fs.writeFileSync(
+        this.collectionsFilePath,
+        JSON.stringify(this.downloadedCollections),
+        'utf8',
+      );
+    } catch (err) {
+      this.logger.warn(`Failed to write .collections.json file: ${err}`);
+    }
   }
 
   private writePersistedRef(): void {

@@ -1,6 +1,7 @@
 import {
   Alert,
   AlertIcon,
+  Badge,
   Box,
   Button,
   ButtonGroup,
@@ -24,9 +25,13 @@ import { useQueryClient } from '@tanstack/react-query';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate, useParams } from 'react-router';
 import {
+  CERT_MODEL,
   CertificationStepDto,
   CertificationStepRunDto,
   CertificationStepRunsDto,
+  CERT_RUN_CATALOG_OUTDATED,
+  certRunModelNotRunnableMessage,
+  isRunnableCertModel,
 } from '@edanalytics/models';
 import { certificationRunPath, myProductsPath } from '../../routes/paths';
 import {
@@ -82,7 +87,11 @@ export const CertificationPageExecution = () => {
     sbEnvironmentId: certificationRun?.sbEnvironmentId,
     edfiTenantId,
     runDataStandardVersion: certificationRun?.dataStandardVersion,
+    runCertificationModel: certificationRun?.certificationModel,
+    runCatalogVersionId: certificationRun?.catalogVersionId,
   });
+  const runModel = certificationRun?.certificationModel ?? CERT_MODEL.sis;
+  const isModelRunnable = isRunnableCertModel(runModel);
   const selected = useMemo(() => {
     for (const domain of catalog.domains) {
       const scenario = domain.scenarios.find((item) => item.scenarioId === scenarioId);
@@ -164,6 +173,7 @@ export const CertificationPageExecution = () => {
   const isAuthenticated = isAuthValidFor(auth, edfiTenantId, odsId);
   // No step can run while the run is in or awaiting review, so there is nothing to sign in for.
   const stepsBlocked = !scenarioStatuses.canExecuteSteps;
+  const needsCredentials = !stepsBlocked && isModelRunnable && !catalog.isCatalogOutdated;
 
   const scenariosLocation = runId === undefined ? undefined : certificationRunPath(teamId, runId);
 
@@ -277,7 +287,7 @@ export const CertificationPageExecution = () => {
 
   return (
     <PageTemplate title="Certification">
-      {!stepsBlocked && (
+      {needsCredentials && (
         <Box mb={4} w="30em" maxW="100%">
           {!isAuthenticated && clearReason !== 'user' && (
             <Alert status="info" mb={3}>
@@ -341,7 +351,14 @@ export const CertificationPageExecution = () => {
                 const display = STEP_STATUS_DISPLAY[status];
                 return (
                   <Tr key={row.stepId}>
-                    <Td>{stepNameOf(row)}</Td>
+                    <Td>
+                      {stepNameOf(row)}
+                      {row.isOptional && (
+                        <Badge ml={2} colorScheme="gray">
+                          Optional
+                        </Badge>
+                      )}
+                    </Td>
                     <Td>
                       <CertificationStatusIndicator
                         display={display}
@@ -385,7 +402,17 @@ export const CertificationPageExecution = () => {
                 bg="gray.50"
               >
                 {/* Orange asks for input; a step with nothing to fill in gets a neutral blue note. */}
-                {parameterDefinitions.length > 0 ? (
+                {!isModelRunnable ? (
+                  <Alert status="info" mb={4}>
+                    <AlertIcon />
+                    {certRunModelNotRunnableMessage(runModel)}
+                  </Alert>
+                ) : catalog.isCatalogOutdated ? (
+                  <Alert status="warning" mb={4}>
+                    <AlertIcon />
+                    {CERT_RUN_CATALOG_OUTDATED}
+                  </Alert>
+                ) : parameterDefinitions.length > 0 ? (
                   <Box
                     mb={4}
                     p={3}
@@ -420,27 +447,29 @@ export const CertificationPageExecution = () => {
                   </Box>
                 )}
 
-                {parameterDefinitions.map((parameter) => {
-                  const { label, hint } = parameterFieldOf(parameter);
-                  return (
-                    <FormControl key={parameter.parameterId} mb={4}>
-                      <FormLabel>{label}</FormLabel>
-                      <Input
-                        placeholder={hint ?? `Enter ${label.toLowerCase()}`}
-                        value={parameterValues[parameter.parameterId] ?? ''}
-                        onChange={(event) => {
-                          const { stepId } = validatedStep;
-                          const { value } = event.target;
-                          setTypedValuesByStep((prev) => ({
-                            ...prev,
-                            [stepId]: { ...prev[stepId], [parameter.parameterId]: value },
-                          }));
-                        }}
-                      />
-                      {hint && <FormHelperText>Format: {hint}</FormHelperText>}
-                    </FormControl>
-                  );
-                })}
+                {isModelRunnable &&
+                  !catalog.isCatalogOutdated &&
+                  parameterDefinitions.map((parameter) => {
+                    const { label, hint } = parameterFieldOf(parameter);
+                    return (
+                      <FormControl key={parameter.parameterId} mb={4}>
+                        <FormLabel>{label}</FormLabel>
+                        <Input
+                          placeholder={hint ?? `Enter ${label.toLowerCase()}`}
+                          value={parameterValues[parameter.parameterId] ?? ''}
+                          onChange={(event) => {
+                            const { stepId } = validatedStep;
+                            const { value } = event.target;
+                            setTypedValuesByStep((prev) => ({
+                              ...prev,
+                              [stepId]: { ...prev[stepId], [parameter.parameterId]: value },
+                            }));
+                          }}
+                        />
+                        {hint && <FormHelperText>Format: {hint}</FormHelperText>}
+                      </FormControl>
+                    );
+                  })}
 
                 {runError?.kind === 'api' && (
                   <Alert status="error" mb={3}>
@@ -460,6 +489,8 @@ export const CertificationPageExecution = () => {
                     colorScheme="primary"
                     type="button"
                     isDisabled={
+                      !isModelRunnable ||
+                      catalog.isCatalogOutdated ||
                       !isAuthenticated ||
                       !canExecuteStep ||
                       !scenarioStatuses.canExecuteSteps ||
@@ -469,7 +500,7 @@ export const CertificationPageExecution = () => {
                   >
                     Execute step
                   </Button>
-                  {!stepsBlocked && !isAuthenticated && (
+                  {needsCredentials && !isAuthenticated && (
                     <Text fontSize="sm" color="gray.600">
                       Validate your credentials above to execute this step.
                     </Text>

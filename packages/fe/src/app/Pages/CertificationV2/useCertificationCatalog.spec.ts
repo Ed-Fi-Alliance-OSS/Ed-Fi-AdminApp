@@ -29,8 +29,20 @@ const settled = (data: unknown): QueryState => ({ data, isPending: false });
 const loading: QueryState = { data: undefined, isPending: true };
 
 const versions = [
-  { catalogVersionId: 1, artifactVersion: 'v2.1.0', dataStandardVersion: 'v4', isActive: true },
-  { catalogVersionId: 2, artifactVersion: 'v2.1.0', dataStandardVersion: 'v5', isActive: true },
+  {
+    catalogVersionId: 1,
+    artifactVersion: 'v2.1.0',
+    dataStandardVersion: 'v4',
+    isActive: true,
+    certificationType: 'SIS',
+  },
+  {
+    catalogVersionId: 2,
+    artifactVersion: 'v2.1.0',
+    dataStandardVersion: 'v5',
+    isActive: true,
+    certificationType: 'SIS',
+  },
 ];
 const domain = (domainId: number, displayOrder: number) => ({
   domainId,
@@ -105,6 +117,38 @@ describe('useCertificationCatalog', () => {
     expect(result.current.catalogVersion?.catalogVersionId).toBe(2);
   });
 
+  it("uses the run's own catalog version after a newer one replaced it, and marks it outdated", () => {
+    const replaced = { ...versions[1], isActive: false };
+    const newer = { ...versions[1], catalogVersionId: 5, artifactVersion: 'v2.2.0' };
+    mockQueries({
+      env: settled({ odsDsVersion: '5.2.0' }),
+      versions: settled([newer, replaced]),
+      scenarios: settled([domain(1, 1)]),
+    });
+
+    const { result } = renderHook(() =>
+      useCertificationCatalog({ ...catalogArgs, runCatalogVersionId: 2 }),
+    );
+
+    expect(result.current.catalogVersion?.catalogVersionId).toBe(2);
+    expect(result.current.isCatalogOutdated).toBe(true);
+  });
+
+  it('does not mark an active catalog version outdated', () => {
+    mockQueries({
+      env: settled({ odsDsVersion: '5.2.0' }),
+      versions: settled(versions),
+      scenarios: settled([domain(1, 1)]),
+    });
+
+    const { result } = renderHook(() =>
+      useCertificationCatalog({ ...catalogArgs, runCatalogVersionId: 2 }),
+    );
+
+    expect(result.current.catalogVersion?.catalogVersionId).toBe(2);
+    expect(result.current.isCatalogOutdated).toBe(false);
+  });
+
   // The API refuses these environments with a 400; asking would land on the route error page.
   it('does not request the catalog for data standard 4.0.0 and says why', () => {
     mockQueries({ env: settled({ odsDsVersion: '4.0.0' }), versions: settled(versions) });
@@ -126,7 +170,9 @@ describe('useCertificationCatalog', () => {
     const { result } = renderHook(() => useCertificationCatalog(catalogArgs));
 
     expect(optionsFor('catalog-versions')?.enabled).toBe(false);
-    expect(result.current.unsupportedMessage).toMatch(/couldn't read this environment's data standard version/);
+    expect(result.current.unsupportedMessage).toMatch(
+      /couldn't read this environment's data standard version/,
+    );
     expect(result.current.isPending).toBe(false);
   });
 
@@ -245,7 +291,9 @@ describe('useCertificationSteps', () => {
       ]),
     });
 
-    const { result } = renderHook(() => useCertificationSteps({ teamId: 2, edfiTenantId: 10, scenarioId: 52 }));
+    const { result } = renderHook(() =>
+      useCertificationSteps({ teamId: 2, edfiTenantId: 10, scenarioId: 52 }),
+    );
     optionsFor('steps')?.queryFn?.();
 
     expect(result.current.steps.map((s) => s.stepId)).toEqual([1, 2]);
@@ -260,7 +308,9 @@ describe('useCertificationSteps', () => {
   it('is not pending and does not query without a scenario', () => {
     mockQueries({ env: loading });
 
-    const { result } = renderHook(() => useCertificationSteps({ teamId: 2, edfiTenantId: 10, scenarioId: undefined }));
+    const { result } = renderHook(() =>
+      useCertificationSteps({ teamId: 2, edfiTenantId: 10, scenarioId: undefined }),
+    );
 
     expect(optionsFor('steps')?.enabled).toBe(false);
     expect(result.current).toEqual({ steps: [], isPending: false });

@@ -1,5 +1,6 @@
 import {
   CERT_NOT_ALL_SCENARIOS_COMPLETED,
+  CERT_RUN_CATALOG_OUTDATED,
   CERT_RUN_STATUS,
   CERT_SCENARIO_STATUS,
   CERT_STEP_STATUS,
@@ -12,6 +13,8 @@ import {
   canTransitionRun,
   certRunAlreadyOpenMessage,
   certRunEventFor,
+  certRunModelNotRunnableMessage,
+  isRunnableCertModel,
   isSupportedSisVersion,
   sendToReviewStatus,
 } from '@edanalytics/models';
@@ -65,6 +68,8 @@ export const CERT_RUN_MESSAGES = {
   unsupportedModel: "This Certification Model isn't available yet.",
   unsupportedDataStandard: (odsDsVersion: string | undefined) =>
     `Certification scenarios aren't available yet for Ed-Fi Data Standard ${odsDsVersion ?? '(unknown)'}.`,
+  modelNotRunnable: certRunModelNotRunnableMessage,
+  catalogOutdated: CERT_RUN_CATALOG_OUTDATED,
   alreadyOpen: certRunAlreadyOpenMessage,
 };
 
@@ -215,10 +220,15 @@ export class CertificationService {
    * and saves the result. The token is used only for this run and is never stored or logged.
    */
   async runStep(params: RunStepParams): Promise<CertificationStepRunDto> {
+    const { certificationRun } = params;
+    if (!isRunnableCertModel(certificationRun.certificationModel)) {
+      throw new ConflictException(
+        CERT_RUN_MESSAGES.modelNotRunnable(certificationRun.certificationModel),
+      );
+    }
     if (!this.artifactService.isRunTimeReady || !fs.existsSync(this.artifactService.brunoCliPath)) {
       throw new ServiceUnavailableException(CERT_RUN_MESSAGES.runtimeNotReady);
     }
-    const { certificationRun } = params;
     const sisVersion = certificationRun.catalogVersion?.dataStandardVersion;
     if (!sisVersion || !isSupportedSisVersion(sisVersion)) {
       throw new ValidationHttpException(CERT_RUN_MESSAGES.unsupportedVersion);
@@ -228,8 +238,18 @@ export class CertificationService {
     if (!canExecuteSteps(certificationRun.status)) {
       throw new ConflictException(CERT_RUN_MESSAGES.runLocked);
     }
+    if (
+      certificationRun.catalogVersion &&
+      !isCurrentCatalogVersion(
+        certificationRun.catalogVersion,
+        sisVersion,
+        this.artifactService.currentRef,
+      )
+    ) {
+      throw new ConflictException(CERT_RUN_MESSAGES.catalogOutdated);
+    }
 
-    const step = await this.findRunnableStep(params.stepId, sisVersion);
+    const step = await this.findRunnableStep(params.stepId, certificationRun, sisVersion);
     // The step file is what runs, so it decides which inputs are expected (not the synced catalog rows).
     const inputNames = await readStepInputNames(this.artifactService.sisRoot, stepSegments(step));
     const inputErrors = validateStepInputs(inputNames, params.inputs);
@@ -256,8 +276,13 @@ export class CertificationService {
     }
   }
 
-  /** The catalog is the allowlist: only enabled steps of the active catalog for this version and artifact run. */
-  private async findRunnableStep(stepId: number, sisVersion: string): Promise<StepCatalog> {
+  /** The catalog is the allowlist: only enabled, runnable steps of the run's own, current catalog version run. */
+  private async findRunnableStep(
+    stepId: number,
+    certificationRun: CertificationRun,
+    sisVersion: string,
+  ): Promise<StepCatalog> {
+    if (certificationRun.catalogVersionId === null) throw new NotFoundException();
     const step = await this.stepRepository.findOne({
       where: { stepId },
       relations: { scenario: { domain: { catalogVersion: true } } },
@@ -270,6 +295,8 @@ export class CertificationService {
       step.isEnabled &&
       scenario.isEnabled &&
       domain.isEnabled &&
+      domain.catalogVersionId === certificationRun.catalogVersionId &&
+      isRunnableCertModel(catalogVersion.certificationType) &&
       isCurrentCatalogVersion(catalogVersion, sisVersion, this.artifactService.currentRef);
     if (!runnable) throw new NotFoundException();
     return step;

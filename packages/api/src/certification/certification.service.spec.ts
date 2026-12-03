@@ -68,6 +68,7 @@ const makeStep = () => ({
       catalogVersionId: 3,
       catalogVersion: {
         catalogVersionId: 3,
+        certificationType: 'SIS',
         isActive: true,
         dataStandardVersion: 'v5',
         artifactVersion: 'v2.1.0',
@@ -83,7 +84,15 @@ const makeRun = (overrides: object = {}) =>
     edfiTenantId: 10,
     odsId: 5,
     status: 'DRAFT',
-    catalogVersion: { catalogVersionId: 3, dataStandardVersion: 'v5' },
+    certificationModel: 'SIS',
+    catalogVersionId: 3,
+    catalogVersion: {
+      catalogVersionId: 3,
+      certificationType: 'SIS',
+      isActive: true,
+      dataStandardVersion: 'v5',
+      artifactVersion: 'v2.1.0',
+    },
     ...overrides,
   }) as never;
 
@@ -478,6 +487,51 @@ describe('CertificationService.runStep', () => {
     expect(createRunWorkspace).not.toHaveBeenCalled();
   });
 
+  it('refuses an MTSS run with 409 before resolving a target or running anything', async () => {
+    const result = run({ certificationRun: makeRun({ certificationModel: 'MTSS' }) });
+
+    await expect(result).rejects.toBeInstanceOf(ConflictException);
+    await expect(result).rejects.toThrow("Running MTSS scenarios isn't available yet.");
+    expect(stepRepository.findOne).not.toHaveBeenCalled();
+    expect(targetService.resolve).not.toHaveBeenCalled();
+    expect(runBrunoCli).not.toHaveBeenCalled();
+  });
+
+  it('refuses an MTSS run with 409, not 503, while the runtime is not ready', async () => {
+    artifactService.isRunTimeReady = false;
+    await expect(
+      run({ certificationRun: makeRun({ certificationModel: 'MTSS' }) }),
+    ).rejects.toBeInstanceOf(ConflictException);
+  });
+
+  it.each([
+    ['inactive', { isActive: false }],
+    ['from an earlier artifact', { artifactVersion: 'v2.0.0' }],
+  ])(
+    'refuses with 409 when the run catalog is %s, before touching the steps',
+    async (_label, change) => {
+      const catalogVersion = { ...makeStep().scenario.domain.catalogVersion, ...change };
+      const result = run({ certificationRun: makeRun({ catalogVersion }) });
+
+      await expect(result).rejects.toBeInstanceOf(ConflictException);
+      await expect(result).rejects.toThrow(CERT_RUN_MESSAGES.catalogOutdated);
+      expect(stepRepository.findOne).not.toHaveBeenCalled();
+    },
+  );
+
+  it('returns 404 for a step of another catalog version than the run', async () => {
+    const step = makeStep();
+    step.scenario.domain.catalogVersionId = 4;
+    stepRepository.findOne.mockResolvedValue(step);
+    await expect(run()).rejects.toBeInstanceOf(NotFoundException);
+  });
+
+  it('returns 404 for a run without a catalog version', async () => {
+    await expect(
+      run({ certificationRun: makeRun({ catalogVersionId: null }) }),
+    ).rejects.toBeInstanceOf(NotFoundException);
+  });
+
   it.each([
     ['an unsupported SIS version', { catalogVersionId: 2, dataStandardVersion: 'v4' }],
     ['no catalog', null],
@@ -496,6 +550,14 @@ describe('CertificationService.runStep', () => {
       () => {
         const s = makeStep();
         s.scenario.domain.catalogVersion.dataStandardVersion = 'v4';
+        return s;
+      },
+    ],
+    [
+      'from a non-SIS catalog',
+      () => {
+        const s = makeStep();
+        s.scenario.domain.catalogVersion.certificationType = 'MTSS';
         return s;
       },
     ],

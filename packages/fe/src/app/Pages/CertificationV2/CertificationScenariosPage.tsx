@@ -1,6 +1,7 @@
 import {
   Alert,
   AlertIcon,
+  Badge,
   Box,
   Button,
   ButtonGroup,
@@ -20,6 +21,7 @@ import {
   chakra,
 } from '@chakra-ui/react';
 import { PageTemplate } from '@edanalytics/common-ui';
+import { CERT_RUN_CATALOG_OUTDATED, isRunnableCertModel } from '@edanalytics/models';
 import { ReactNode, useMemo, useState } from 'react';
 import { useNavigate, useParams } from 'react-router';
 import { getOdsTerminology } from '../../helpers';
@@ -31,13 +33,38 @@ import { CertificationRunReviewerComments } from './CertificationRunReviewerComm
 import { CertificationStatusIndicator } from './CertificationStatusIndicator';
 import { isAuthValidFor, useCertificationAuth } from './CertificationAuthContext';
 import { useCertificationSelection } from './useCertificationSelection';
-import { displayNameOf, formatArtifactVersion } from './certificationCatalog';
+import {
+  CERTIFICATION_TYPE_LABEL,
+  displayNameOf,
+  formatArtifactVersion,
+  pathLabelOf,
+  scenarioNameWithoutPath,
+} from './certificationCatalog';
 import { useCertificationCatalog } from './useCertificationCatalog';
 import { toRunId, useCertificationRun } from './useCertificationRun';
 import { useCertificationScenarioStatuses } from './useCertificationScenarioStatuses';
 import { SCENARIO_STATUS_DISPLAY, toScenarioDisplayStatus } from './certificationStepResults';
 
 const TITLE = 'Scenarios';
+
+type ScenarioOrder = { displayOrder: number; pathGroup: string | null; pathChoice: number | null };
+
+/** Keeps displayOrder, but pulls the members of a path group next to its first member, by choice. */
+const withPathGroupsTogether = <T extends ScenarioOrder>(scenarios: T[]): T[] => {
+  const ordered: T[] = [];
+  const placed = new Set<T>();
+  for (const scenario of scenarios) {
+    if (placed.has(scenario)) continue;
+    const group = !scenario.pathGroup
+      ? [scenario]
+      : scenarios
+          .filter((other) => other.pathGroup === scenario.pathGroup)
+          .sort((a, b) => (a.pathChoice ?? 0) - (b.pathChoice ?? 0));
+    group.forEach((member) => placed.add(member));
+    ordered.push(...group);
+  }
+  return ordered;
+};
 
 const RunFact = ({ label, children }: { label: string; children: ReactNode }) => (
   <Box>
@@ -67,6 +94,8 @@ export const CertificationScenariosPage = () => {
     sbEnvironmentId: run?.sbEnvironmentId,
     edfiTenantId: run?.edfiTenantId,
     runDataStandardVersion: run?.dataStandardVersion,
+    runCertificationModel: run?.certificationModel,
+    runCatalogVersionId: run?.catalogVersionId,
   });
   const hasCatalog = catalog.catalogVersion !== undefined;
 
@@ -74,7 +103,9 @@ export const CertificationScenariosPage = () => {
     () =>
       catalog.domains
         .filter((domain) => selectedDomainId === '' || String(domain.domainId) === selectedDomainId)
-        .flatMap((domain) => domain.scenarios.map((scenario) => ({ domain, scenario }))),
+        .flatMap((domain) =>
+          withPathGroupsTogether(domain.scenarios).map((scenario) => ({ domain, scenario })),
+        ),
     [catalog.domains, selectedDomainId],
   );
 
@@ -92,6 +123,11 @@ export const CertificationScenariosPage = () => {
   });
 
   const isAuthenticated = isAuthValidFor(auth, run?.edfiTenantId, run?.odsId);
+  const canRunSteps =
+    scenarioStatuses.canExecuteSteps &&
+    run !== undefined &&
+    isRunnableCertModel(run.certificationModel) &&
+    !catalog.isCatalogOutdated;
 
   const backButtons = (
     <ButtonGroup mt={4} colorScheme="primary">
@@ -163,7 +199,9 @@ export const CertificationScenariosPage = () => {
           <RunFact label={getOdsTerminology(catalog.sbEnvironment?.version).singular}>
             {run.dataStoreName}
           </RunFact>
-          <RunFact label="Certification Model">{run.certificationModel}</RunFact>
+          <RunFact label="Certification Model">
+            {CERTIFICATION_TYPE_LABEL[run.certificationModel]}
+          </RunFact>
         </SimpleGrid>
 
         <CertificationRunReviewBar
@@ -183,7 +221,7 @@ export const CertificationScenariosPage = () => {
           {/* Credentials are only for running steps. While the run is in review no step can run,
               so there is nothing to validate and the form is hidden. The form is also how a
               vendor continues after the token expires or the page reloads. */}
-          {scenarioStatuses.canExecuteSteps && (
+          {canRunSteps && (
             <CertificationAuthenticateForm
               teamId={teamId}
               edfiTenantId={run.edfiTenantId}
@@ -200,6 +238,12 @@ export const CertificationScenariosPage = () => {
                   Certification {formatArtifactVersion(catalog.catalogVersion.artifactVersion)}
                 </Text>
                 <Text>Data Standard {catalog.catalogVersion.dataStandardVersion}</Text>
+                {catalog.isCatalogOutdated && (
+                  <Alert status="warning" mt={2}>
+                    <AlertIcon />
+                    {CERT_RUN_CATALOG_OUTDATED}
+                  </Alert>
+                )}
               </>
             ) : (
               <Text color="gray.600">Certification version not available</Text>
@@ -275,10 +319,18 @@ export const CertificationScenariosPage = () => {
                       scenarioStatuses.statusByScenarioId[scenario.scenarioId],
                     )
                   ];
+                const pathLabel = pathLabelOf(scenario);
                 return (
                   <Tr key={scenario.scenarioId}>
                     <Td>{displayNameOf(domain)}</Td>
-                    <Td>{displayNameOf(scenario)}</Td>
+                    <Td>
+                      {scenarioNameWithoutPath(scenario)}
+                      {pathLabel && (
+                        <Badge ml={2} colorScheme="primary">
+                          {pathLabel}
+                        </Badge>
+                      )}
+                    </Td>
                     <Td>
                       {scenarioStatuses.isUnknown ? (
                         <Text color="gray.600" aria-label="Status not available">
@@ -296,7 +348,7 @@ export const CertificationScenariosPage = () => {
                         // Opening is allowed in every run status, so a vendor can still read a
                         // run's results while it's in review. Credentials are only needed when
                         // steps can run; the steps page blocks running.
-                        isDisabled={scenarioStatuses.canExecuteSteps && !isAuthenticated}
+                        isDisabled={canRunSteps && !isAuthenticated}
                         onClick={() =>
                           navigate({
                             pathname: certificationRunExecutionPath(teamId, runId),

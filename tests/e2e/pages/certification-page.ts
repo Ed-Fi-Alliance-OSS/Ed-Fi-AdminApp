@@ -26,6 +26,9 @@ export type StepRunResult = { status: string; scenarioStatus: string }
 /** A validation parameter of a step: the label of its form field and the value to type. */
 export type StepParameter = { label: RegExp; value: string }
 
+/** The Certification Model option value these steps certify (CERT_MODEL.sis). */
+const SIS_MODEL = 'SIS'
+
 class CertificationPage {
   private readonly page: Page
   private readonly myProductsLink: Locator
@@ -63,26 +66,22 @@ class CertificationPage {
     await this.selectOption('Tenant')
     await this.selectOption('ODS')
 
-    // Values go straight into the inputs; they are never logged or asserted on.
-    await this.fillWithoutReporting(this.modal.getByLabel('Key', { exact: true }), creds.key)
-    await this.fillWithoutReporting(this.modal.getByLabel('Secret', { exact: true }), creds.secret)
-    await this.modal.getByRole('button', { name: 'Validate credentials' }).click()
-    await expect(this.modal.getByText(/Credentials validated/)).toBeVisible({
-      timeout: API_WRITE_TIMEOUT_MS,
-    })
-
-    const model = this.modal.getByLabel('Certification Model', { exact: true })
-    const openModel = await this.firstOpenModel(model)
-    if (openModel === undefined) {
-      // The open runs of the data store are loaded, so a free model is selectable.
-      await this.selectOption('Certification Model', undefined, (label) => !label.includes('already open'))
-      const start = this.modal.getByRole('button', { name: 'Start Run' })
-      await expect(start).toBeEnabled({ timeout: API_FETCH_TIMEOUT_MS })
-      await start.click()
-      await expect(this.page).toHaveURL(/\/certification\/.*runs?\//, {
+    if ((await this.selectSisModel()) === 'chosen') {
+      // Values go straight into the inputs; they are never logged or asserted on.
+      await this.fillWithoutReporting(this.modal.getByLabel('Key', { exact: true }), creds.key)
+      await this.fillWithoutReporting(this.modal.getByLabel('Secret', { exact: true }), creds.secret)
+      await this.modal.getByRole('button', { name: 'Validate credentials' }).click()
+      await expect(this.modal.getByText(/Credentials validated/)).toBeVisible({
         timeout: API_WRITE_TIMEOUT_MS,
       })
-      return
+
+      if ((await this.chooseSisModel()) === 'free') {
+        await this.modal.getByRole('button', { name: 'Start Run' }).click()
+        await expect(this.page).toHaveURL(/\/certification\/.*runs?\//, {
+          timeout: API_WRITE_TIMEOUT_MS,
+        })
+        return
+      }
     }
 
     // Reuse the run that is already open, on the card of this environment.
@@ -249,7 +248,6 @@ class CertificationPage {
   private async selectOption(
     label: string,
     pickLabel: (optionLabel: string) => boolean = () => true,
-    pickAlso: (optionLabel: string) => boolean = () => true,
   ) {
     const select = this.modal.getByLabel(label, { exact: true })
     await expect(select).toBeVisible({ timeout: UI_RENDER_TIMEOUT_MS })
@@ -261,27 +259,56 @@ class CertificationPage {
       .toBeGreaterThan(1)
     if (await select.isDisabled()) return
     const labels = await select.locator('option').allInnerTexts()
-    const wanted = labels.find((text, index) => index > 0 && pickLabel(text) && pickAlso(text))
+    const wanted = labels.find((text, index) => index > 0 && pickLabel(text))
     if (wanted === undefined) throw new Error(`No option for "${label}" matched`)
     await select.selectOption({ label: wanted })
   }
 
   /**
-   * The first Certification Model whose run is already open, if any. The options render before the
-   * latest-run lookup answers, so wait until it has: either a model is labelled "already open" or
-   * Start Run is enabled (it stays disabled while the lookup is pending).
+   * Chooses SIS so the modal asks for its credentials: 'chosen' once the Key field shows, 'open'
+   * when SIS already has an open run on the data store.
    */
-  private async firstOpenModel(model: Locator): Promise<string | undefined> {
+  private async selectSisModel(): Promise<'open' | 'chosen'> {
+    const model = this.modal.getByLabel('Certification Model', { exact: true })
     await expect(model).toBeVisible({ timeout: UI_RENDER_TIMEOUT_MS })
+    const sis = model.locator(`option[value="${SIS_MODEL}"]`)
+    const key = this.modal.getByLabel('Key', { exact: true })
+    let settled: 'open' | 'chosen' | undefined
+    const state = async () => {
+      if ((await sis.innerText()).includes('already open')) return (settled = 'open')
+      if ((await model.inputValue()) !== SIS_MODEL && (await sis.isEnabled())) {
+        await model.selectOption(SIS_MODEL)
+      }
+      settled = (await key.isVisible()) ? 'chosen' : undefined
+      return settled
+    }
+    await expect.poll(state, { timeout: API_FETCH_TIMEOUT_MS }).toBeDefined()
+    return settled as 'open' | 'chosen'
+  }
+
+  /**
+   * Chooses SIS as the Certification Model and waits for the data store's open runs to load: 'open'
+   * when SIS already has an open run, 'free' when SIS is selected and Start Run is enabled. Start Run
+   * stays disabled while the lookup is pending. SIS must still be the value when Start Run enables:
+   * if the lookup finds SIS open after it was chosen, the app falls back to the only other model.
+   */
+  private async chooseSisModel(): Promise<'open' | 'free'> {
+    const model = this.modal.getByLabel('Certification Model', { exact: true })
+    await expect(model).toBeVisible({ timeout: UI_RENDER_TIMEOUT_MS })
+    const sis = model.locator(`option[value="${SIS_MODEL}"]`)
     const start = this.modal.getByRole('button', { name: 'Start Run' })
-    const openLabel = async () =>
-      (await model.locator('option').allInnerTexts()).find((text) => text.includes('already open'))
-    await expect
-      .poll(async () => (await openLabel()) !== undefined || (await start.isEnabled()), {
-        timeout: API_FETCH_TIMEOUT_MS,
-      })
-      .toBe(true)
-    return openLabel()
+    let settled: 'open' | 'free' | undefined
+    const state = async () => {
+      if ((await sis.innerText()).includes('already open')) return (settled = 'open')
+      if ((await model.inputValue()) !== SIS_MODEL && (await sis.isEnabled())) {
+        await model.selectOption(SIS_MODEL)
+      }
+      const free = (await model.inputValue()) === SIS_MODEL && (await start.isEnabled())
+      settled = free ? 'free' : undefined
+      return settled
+    }
+    await expect.poll(state, { timeout: API_FETCH_TIMEOUT_MS }).toBeDefined()
+    return settled as 'open' | 'free'
   }
 }
 

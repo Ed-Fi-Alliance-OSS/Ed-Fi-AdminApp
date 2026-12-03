@@ -11,6 +11,7 @@ describe('toCertificationCatalogVersionDto', () => {
       catalogVersionId: 1,
       artifactVersion: '2.1.0',
       dataStandardVersion: 'v5',
+      certificationType: 'MTSS',
       importedAt: new Date('2026-10-01T00:00:00Z'),
       isActive: true,
     } as never);
@@ -18,6 +19,7 @@ describe('toCertificationCatalogVersionDto', () => {
       catalogVersionId: 1,
       artifactVersion: '2.1.0',
       dataStandardVersion: 'v5',
+      certificationType: 'MTSS',
       isActive: true,
     });
   });
@@ -40,6 +42,10 @@ describe('toCertificationDomainDto', () => {
           displayName: '01 - 1st Student is valid',
           displayOrder: 1,
           isEnabled: true,
+          pathGroup: 'enrollment',
+          pathChoice: 2,
+          needs: [{ scenario: '00-Base', vars: ['studentUniqueId'] }],
+          provides: null,
         },
       ],
     } as never);
@@ -56,8 +62,41 @@ describe('toCertificationDomainDto', () => {
           name: '01-FirstStudent',
           displayName: '01 - 1st Student is valid',
           displayOrder: 1,
+          pathGroup: 'enrollment',
+          pathChoice: 2,
+          needs: [{ scenario: '00-Base', vars: ['studentUniqueId'] }],
+          provides: [],
         },
       ],
+    });
+  });
+
+  it('maps null needs and provides to empty arrays and keeps null path fields', () => {
+    const dto = toCertificationDomainDto({
+      domainId: 3,
+      catalogVersionId: 1,
+      name: 'D',
+      displayName: null,
+      displayOrder: 1,
+      scenarios: [
+        {
+          scenarioId: 7,
+          domainId: 3,
+          name: 's',
+          displayName: null,
+          displayOrder: 1,
+          pathGroup: null,
+          pathChoice: null,
+          needs: null,
+          provides: null,
+        },
+      ],
+    } as never);
+    expect(dto.scenarios[0]).toMatchObject({
+      pathGroup: null,
+      pathChoice: null,
+      needs: [],
+      provides: [],
     });
   });
 });
@@ -72,6 +111,9 @@ describe('toCertificationStepDto', () => {
       stepType: 'CREATE',
       displayOrder: 1,
       isEnabled: true,
+      isOptional: true,
+      pathGroup: 'g',
+      pathChoice: 1,
       parameters: [
         { parameterId: 21, stepId: 11, type: 'input', name: 'studentUniqueId', description: null },
       ],
@@ -83,6 +125,9 @@ describe('toCertificationStepDto', () => {
       displayName: 'Create Student',
       stepType: 'CREATE',
       displayOrder: 1,
+      isOptional: true,
+      pathGroup: 'g',
+      pathChoice: 1,
       parameters: [{ parameterId: 21, type: 'input', name: 'studentUniqueId', description: null }],
     });
   });

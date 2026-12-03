@@ -1,4 +1,5 @@
 import {
+  CertModel,
   CertificationCatalogVersionDto,
   CertificationStepDto,
   CertificationStepParameterDto,
@@ -13,12 +14,35 @@ export const toDataStandardMajor = (odsDsVersion: string | undefined) => {
   return major === undefined ? undefined : `v${Number(major)}`;
 };
 
+export const CERTIFICATION_TYPE_LABEL: Record<CertModel, string> = {
+  SIS: 'SIS',
+  MTSS: 'MTSS / Interventions',
+  ASSESSMENTS: 'Assessments',
+};
+
+export const pathLabelOf = (scenario: { pathChoice: number | null }) =>
+  scenario.pathChoice ? `PATH ${scenario.pathChoice}` : undefined;
+
+const PATH_TOKEN = /\s*-?\s*\[PATH\s*\d+\]\s*-?\s*/i;
+
+/** The name without its "[PATH N]" token, which the PATH badge already shows. */
+export const scenarioNameWithoutPath = (scenario: {
+  displayName: string | null;
+  name: string;
+  pathChoice: number | null;
+}) => {
+  const name = displayNameOf(scenario);
+  return scenario.pathChoice ? name.replace(PATH_TOKEN, ' ').trim() : name;
+};
+
 /**
- * The active catalog version for the data standard. The catalog sync deactivates the
- * previous version for a data standard when it loads a new one, so at most one matches.
+ * The active catalog version of the certification type for the data standard. The catalog sync
+ * deactivates the previous version for a type and data standard when it loads a new one, so at
+ * most one matches.
  */
 export const selectCatalogVersion = (
   versions: CertificationCatalogVersionDto[],
+  certificationType: CertModel,
   dataStandardVersion: string | undefined,
 ) =>
   dataStandardVersion === undefined
@@ -26,6 +50,7 @@ export const selectCatalogVersion = (
     : versions.find(
         (version) =>
           version.isActive &&
+          version.certificationType === certificationType &&
           version.dataStandardVersion.toLowerCase() === dataStandardVersion.toLowerCase(),
       );
 

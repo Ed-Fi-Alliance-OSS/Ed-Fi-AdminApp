@@ -10,7 +10,9 @@ import {
   StepCatalog,
   StepParameterCatalog,
 } from '@edanalytics/models-server';
+import { CertModel } from '@edanalytics/models';
 import { CatalogService } from './catalog.service';
+import { ScenarioConfigError } from './scenario-config';
 
 type ParsedParamLike = { name: string; type: string; description: string | null };
 type ParsedStepLike = {
@@ -19,12 +21,19 @@ type ParsedStepLike = {
   displayName: string | null;
   seq: number;
   stepType: string;
+  isOptional: boolean;
+  pathGroup: string | null;
+  pathChoice: number | null;
   params: ParsedParamLike[];
 };
 type ParsedScenarioLike = {
   name: string;
   displayName: string | null;
   displayOrder: number;
+  pathGroup: string | null;
+  pathChoice: number | null;
+  needs: unknown[] | null;
+  provides: string[] | null;
   steps: ParsedStepLike[];
 };
 type ParsedDomainLike = {
@@ -41,6 +50,7 @@ type BruMetaLike = { name: string | null; seq: number | null };
 type CatalogServiceInternal = {
   syncVersion(
     artifactVersion: string,
+    certificationType: CertModel,
     dataStandardVersion: string,
     versionRoot: string
   ): Promise<void>;
@@ -149,20 +159,223 @@ describe('CatalogService', () => {
     expect(service).toBeDefined();
   });
 
+  const useRealFs = () => {
+    const actualFs = jest.requireActual<typeof fs>('fs');
+    mockedFs.existsSync.mockImplementation(actualFs.existsSync);
+    mockedFs.readdirSync.mockImplementation(actualFs.readdirSync as typeof fs.readdirSync);
+    mockedFs.readFileSync.mockImplementation(actualFs.readFileSync as typeof fs.readFileSync);
+  };
+
+  const writeScenario = (
+    root: string,
+    dsv: string,
+    scenario: string,
+    files: Record<string, string>
+  ) => {
+    const dir = path.join(root, dsv, 'Domain', scenario);
+    fs.mkdirSync(dir, { recursive: true });
+    for (const [name, content] of Object.entries(files)) {
+      fs.writeFileSync(path.join(dir, name), content);
+    }
+  };
+
+  const stepBru = (name: string) => `meta {\n  name: ${name}\n  seq: 1\n}\n`;
+
+  const createdOf = (entity: unknown) =>
+    manager.create.mock.calls
+      .filter(([e]) => e === entity)
+      .map(([, payload]) => payload as Record<string, unknown>);
+
+  describe('with temp collections', () => {
+    let tmp: string;
+    let sisRoot: string;
+    let mtssRoot: string;
+
+    beforeEach(() => {
+      useRealFs();
+      tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'catalog-sync-'));
+      sisRoot = path.join(tmp, 'sis');
+      mtssRoot = path.join(tmp, 'mtss');
+      catalogVersionRepo.findOne.mockResolvedValue(null);
+    });
+
+    afterEach(() => fs.rmSync(tmp, { recursive: true, force: true }));
+
+    it('syncs SIS v5 and MTSS v5 without deactivating each other', async () => {
+      writeScenario(sisRoot, 'v5', 'S1', { '01 - a.bru': stepBru('a') });
+      writeScenario(mtssRoot, 'v5', 'M1', { '01 - a.bru': stepBru('a') });
+
+      const skipped = await service.sync('v2.1.0', [
+        { certificationType: 'SIS', root: sisRoot },
+        { certificationType: 'MTSS', root: mtssRoot },
+      ]);
+
+      expect(skipped).toEqual([]);
+      expect(qb.where).toHaveBeenCalledTimes(2);
+      expect(qb.where).toHaveBeenNthCalledWith(
+        1,
+        'dataStandardVersion = :dsv AND certificationType = :certificationType AND isActive = :isActive',
+        { dsv: 'v5', certificationType: 'SIS', isActive: true }
+      );
+      expect(qb.where).toHaveBeenNthCalledWith(
+        2,
+        'dataStandardVersion = :dsv AND certificationType = :certificationType AND isActive = :isActive',
+        { dsv: 'v5', certificationType: 'MTSS', isActive: true }
+      );
+      expect(createdOf(CatalogVersion)).toEqual([
+        expect.objectContaining({ certificationType: 'SIS', dataStandardVersion: 'v5' }),
+        expect.objectContaining({ certificationType: 'MTSS', dataStandardVersion: 'v5' }),
+      ]);
+    });
+
+    it('second sync of the same artifact is a no-op for every type', async () => {
+      writeScenario(sisRoot, 'v5', 'S1', { '01 - a.bru': stepBru('a') });
+      writeScenario(mtssRoot, 'v5', 'M1', { '01 - a.bru': stepBru('a') });
+      catalogVersionRepo.findOne.mockResolvedValue({ catalogVersionId: 99 });
+
+      await service.sync('v2.1.0', [
+        { certificationType: 'SIS', root: sisRoot },
+        { certificationType: 'MTSS', root: mtssRoot },
+      ]);
+
+      expect(catalogVersionRepo.findOne).toHaveBeenCalledWith({
+        where: {
+          certificationType: 'MTSS',
+          artifactVersion: 'v2.1.0',
+          dataStandardVersion: 'v5',
+        },
+      });
+      expect(dataSource.transaction).not.toHaveBeenCalled();
+    });
+
+    it('stores scenario path, needs, provides and step optional/path', async () => {
+      const needs = [{ scenario: 'Other', vars: ['x'] }];
+      writeScenario(mtssRoot, 'v5', 'M1', {
+        '01 - a.bru': stepBru('a'),
+        '02 - [optional] - b.bru': stepBru('b'),
+        'scenario.config.json': JSON.stringify({
+          version: 1,
+          path: { group: 'staff-delivery', choice: 2 },
+          needs,
+          provides: ['y'],
+          steps: {
+            '01 - a.bru': { path: { group: 'g', choice: 1 } },
+            '02 - [optional] - b.bru': { optional: true },
+          },
+        }),
+      });
+
+      await service.sync('v2.1.0', [{ certificationType: 'MTSS', root: mtssRoot }]);
+
+      expect(createdOf(ScenarioCatalog)).toEqual([
+        expect.objectContaining({
+          pathGroup: 'staff-delivery',
+          pathChoice: 2,
+          needs,
+          provides: ['y'],
+        }),
+      ]);
+      expect(createdOf(StepCatalog)).toEqual([
+        expect.objectContaining({
+          fileName: '01 - a.bru',
+          isOptional: false,
+          pathGroup: 'g',
+          pathChoice: 1,
+        }),
+        expect.objectContaining({
+          fileName: '02 - [optional] - b.bru',
+          isOptional: true,
+          pathGroup: null,
+          pathChoice: null,
+        }),
+      ]);
+    });
+
+    it('SIS scenarios get defaults', async () => {
+      writeScenario(sisRoot, 'v5', 'S1', { '01 - a.bru': stepBru('a') });
+
+      await service.sync('v2.1.0', [{ certificationType: 'SIS', root: sisRoot }]);
+
+      expect(createdOf(ScenarioCatalog)[0]).toMatchObject({
+        pathGroup: null,
+        pathChoice: null,
+        needs: null,
+        provides: null,
+      });
+      expect(createdOf(StepCatalog)[0]).toMatchObject({
+        isOptional: false,
+        pathGroup: null,
+        pathChoice: null,
+      });
+    });
+
+    it('a malformed config fails only that catalog', async () => {
+      writeScenario(sisRoot, 'v5', 'S1', { '01 - a.bru': stepBru('a') });
+      writeScenario(mtssRoot, 'v5', 'M1', {
+        '01 - a.bru': stepBru('a'),
+        'scenario.config.json': '{ not json',
+      });
+      const errorSpy = jest.spyOn(Logger.prototype, 'error').mockImplementation();
+
+      await expect(
+        service.sync('v2.1.0', [
+          { certificationType: 'MTSS', root: mtssRoot },
+          { certificationType: 'SIS', root: sisRoot },
+        ])
+      ).resolves.toEqual(['MTSS v5']);
+
+      expect(errorSpy).toHaveBeenCalledWith(expect.stringContaining('MTSS'));
+      expect(dataSource.transaction).toHaveBeenCalledTimes(1);
+      expect(createdOf(CatalogVersion)).toEqual([
+        expect.objectContaining({ certificationType: 'SIS' }),
+      ]);
+    });
+
+    it('syncVersion throws ScenarioConfigError without opening a transaction', async () => {
+      writeScenario(mtssRoot, 'v5', 'M1', {
+        '01 - a.bru': stepBru('a'),
+        'scenario.config.json': '{}',
+      });
+
+      await expect(
+        asInternal(service).syncVersion('v2.1.0', 'MTSS', 'v5', path.join(mtssRoot, 'v5'))
+      ).rejects.toThrow(ScenarioConfigError);
+      expect(dataSource.transaction).not.toHaveBeenCalled();
+    });
+
+    it('warns on a steps key that matches no .bru file', async () => {
+      writeScenario(mtssRoot, 'v5', 'M1', {
+        '01 - a.bru': stepBru('a'),
+        'scenario.config.json': JSON.stringify({
+          version: 1,
+          steps: { 'missing.bru': { optional: true } },
+        }),
+      });
+      const warnSpy = jest.spyOn(Logger.prototype, 'warn').mockImplementation();
+
+      await service.sync('v2.1.0', [{ certificationType: 'MTSS', root: mtssRoot }]);
+
+      expect(warnSpy).toHaveBeenCalledWith(expect.stringContaining('missing.bru'));
+    });
+  });
+
   it('sync should skip when artifact version is missing', async () => {
     const warnSpy = jest.spyOn(Logger.prototype, 'warn').mockImplementation();
 
-    await service.sync(undefined, '/fake-root');
+    await service.sync(undefined, [{ certificationType: 'SIS', root: '/fake-root' }]);
 
     expect(warnSpy).toHaveBeenCalledWith('Artifact version not set; skipping catalog sync');
   });
 
-  it('sync should skip when sis root does not exist', async () => {
+  it('sync should skip a collection whose root does not exist', async () => {
     const warnSpy = jest.spyOn(Logger.prototype, 'warn').mockImplementation();
     mockedFs.existsSync.mockReturnValue(false);
 
-    await service.sync('v2.1.0', '/missing-root');
+    const skipped = await service.sync('v2.1.0', [
+      { certificationType: 'SIS', root: '/missing-root' },
+    ]);
 
+    expect(skipped).toEqual(['SIS']);
     expect(warnSpy).toHaveBeenCalledWith('SIS root not found: /missing-root; skipping catalog sync');
   });
 
@@ -181,30 +394,43 @@ describe('CatalogService', () => {
       .spyOn(asInternal(service), 'syncVersion')
       .mockResolvedValue(undefined);
 
-    await service.sync('v2.1.0', '/sis');
+    await service.sync('v2.1.0', [{ certificationType: 'SIS', root: '/sis' }]);
 
     expect(syncVersionSpy).toHaveBeenCalledTimes(3);
-    expect(syncVersionSpy).toHaveBeenNthCalledWith(1, 'v2.1.0', 'v1', path.join('/sis', 'v1'));
+    expect(syncVersionSpy).toHaveBeenNthCalledWith(
+      1,
+      'v2.1.0',
+      'SIS',
+      'v1',
+      path.join('/sis', 'v1')
+    );
     expect(syncVersionSpy).toHaveBeenNthCalledWith(
       2,
       'v2.1.0',
+      'SIS',
       'v10',
       path.join('/sis', 'v10')
     );
-    expect(syncVersionSpy).toHaveBeenNthCalledWith(3, 'v2.1.0', 'v2', path.join('/sis', 'v2'));
+    expect(syncVersionSpy).toHaveBeenNthCalledWith(
+      3,
+      'v2.1.0',
+      'SIS',
+      'v2',
+      path.join('/sis', 'v2')
+    );
   });
 
   it('syncVersion should skip if version already exists', async () => {
     catalogVersionRepo.findOne.mockResolvedValue({ catalogVersionId: 99 });
     const logSpy = jest.spyOn(Logger.prototype, 'log').mockImplementation();
 
-    await asInternal(service).syncVersion('v2.1.0', 'v4', '/root/v4');
+    await asInternal(service).syncVersion('v2.1.0', 'SIS', 'v4', '/root/v4');
 
     expect(dataSource.transaction).not.toHaveBeenCalled();
-    expect(logSpy).toHaveBeenCalledWith('Catalog already synced for v2.1.0/v4, skipping');
+    expect(logSpy).toHaveBeenCalledWith('Catalog already synced for SIS v2.1.0/v4, skipping');
   });
 
-  it('syncVersion should deactivate active version with portable boolean parameter and persist catalog hierarchy', async () => {
+  it('syncVersion should deactivate active version of the same type with portable boolean parameter and persist catalog hierarchy', async () => {
     catalogVersionRepo.findOne.mockResolvedValue(null);
     jest.spyOn(asInternal(service), 'parseDomains').mockReturnValue([
       {
@@ -216,6 +442,10 @@ describe('CatalogService', () => {
             name: 'scenario-a',
             displayName: 'Scenario A',
             displayOrder: 1,
+            pathGroup: null,
+            pathChoice: null,
+            needs: null,
+            provides: null,
             steps: [
               {
                 stepName: 'Create record',
@@ -223,6 +453,9 @@ describe('CatalogService', () => {
                 displayName: 'Create record',
                 seq: 1,
                 stepType: 'CREATE',
+                isOptional: false,
+                pathGroup: null,
+                pathChoice: null,
                 params: [{ name: 'nameOfInstitution', type: 'input', description: 'Name' }],
               },
             ],
@@ -231,14 +464,14 @@ describe('CatalogService', () => {
       },
     ]);
 
-    await asInternal(service).syncVersion('v2.1.0', 'v4', '/root/v4');
+    await asInternal(service).syncVersion('v2.1.0', 'SIS', 'v4', '/root/v4');
 
     expect(dataSource.transaction).toHaveBeenCalledTimes(1);
     expect(qb.update).toHaveBeenCalledWith(CatalogVersion);
     expect(qb.set).toHaveBeenCalledWith({ isActive: false });
     expect(qb.where).toHaveBeenCalledWith(
-      'dataStandardVersion = :dsv AND isActive = :isActive',
-      { dsv: 'v4', isActive: true }
+      'dataStandardVersion = :dsv AND certificationType = :certificationType AND isActive = :isActive',
+      { dsv: 'v4', certificationType: 'SIS', isActive: true }
     );
     expect(qb.execute).toHaveBeenCalledTimes(1);
 
@@ -246,7 +479,12 @@ describe('CatalogService', () => {
     expect(manager.save).toHaveBeenCalledTimes(5);
     expect(manager.create).toHaveBeenCalledWith(
       CatalogVersion,
-      expect.objectContaining({ artifactVersion: 'v2.1.0', dataStandardVersion: 'v4', isActive: true })
+      expect.objectContaining({
+        certificationType: 'SIS',
+        artifactVersion: 'v2.1.0',
+        dataStandardVersion: 'v4',
+        isActive: true,
+      })
     );
     expect(manager.create).toHaveBeenCalledWith(
       StepCatalog,

@@ -1,4 +1,5 @@
 import 'reflect-metadata';
+import { CERT_RUN_CATALOG_OUTDATED } from '@edanalytics/models';
 import { fireEvent, render, screen, within } from '@testing-library/react';
 import { CertificationScenariosPage } from './CertificationScenariosPage';
 import { useCertificationSelection } from './useCertificationSelection';
@@ -129,6 +130,7 @@ const draftRun = {
   certificationModel: 'SIS',
   status: 'DRAFT',
   canExecuteSteps: true,
+  catalogVersionId: 2,
   dataStandardVersion: 'v5',
 };
 
@@ -193,6 +195,8 @@ describe('CertificationScenariosPage', () => {
         sbEnvironmentId: 1,
         edfiTenantId: 10,
         runDataStandardVersion: 'v5',
+        runCertificationModel: 'SIS',
+        runCatalogVersionId: 2,
       });
     });
 
@@ -204,6 +208,19 @@ describe('CertificationScenariosPage', () => {
       expect(summary.getByText('Tenant').nextSibling?.textContent).toBe('Tenant One');
       expect(summary.getByText('Data Store').nextSibling?.textContent).toBe('EdFi_Ods_255901');
       expect(summary.getByText('Certification Model').nextSibling?.textContent).toBe('SIS');
+    });
+
+    it('names the MTSS Certification Model in full', () => {
+      (useCertificationRun as jest.Mock).mockReturnValue({
+        run: { ...draftRun, certificationModel: 'MTSS' },
+        isPending: false,
+      });
+      render(<CertificationScenariosPage />);
+
+      const summary = within(screen.getByRole('group', { name: 'Certification run' }));
+      expect(summary.getByText('Certification Model').nextSibling?.textContent).toBe(
+        'MTSS / Interventions',
+      );
     });
 
     it('has no tenant or data store to choose: the run fixes them', () => {
@@ -566,6 +583,31 @@ describe('CertificationScenariosPage', () => {
       expect(openButtons().every((button) => !button.disabled)).toBe(true);
     });
 
+    it('needs no credentials when the run catalog is outdated, and says why', () => {
+      (useCertificationCatalog as jest.Mock).mockReturnValue({
+        ...loadedCatalog,
+        catalogVersion: { ...loadedCatalog.catalogVersion, isActive: false },
+        isCatalogOutdated: true,
+      });
+      render(<CertificationScenariosPage />);
+
+      expect(screen.queryByTestId('auth-form')).toBeNull();
+      expect(screen.getByText(CERT_RUN_CATALOG_OUTDATED)).toBeTruthy();
+      expect(openButtons().every((button) => !button.disabled)).toBe(true);
+    });
+
+    it('needs no credentials for an MTSS run: no form, and Open Scenario is enabled', () => {
+      (useCertificationRun as jest.Mock).mockReturnValue({
+        run: { ...draftRun, certificationModel: 'MTSS' },
+        isPending: false,
+      });
+      render(<CertificationScenariosPage />);
+
+      expect(screen.queryByTestId('auth-form')).toBeNull();
+      expect(openButtons().length).toBeGreaterThan(0);
+      expect(openButtons().every((button) => !button.disabled)).toBe(true);
+    });
+
     // The button only opens the steps page, where the vendor can still read the results;
     // running a step is what a run in review blocks, and that page's Execute step handles it.
     it.each([
@@ -586,5 +628,73 @@ describe('CertificationScenariosPage', () => {
         expect(openButtons().every((button) => !button.disabled)).toBe(true);
       },
     );
+  });
+
+  describe('path groups', () => {
+    const intervention = (scenarios: object[]) => ({
+      ...loadedCatalog,
+      domains: [
+        {
+          domainId: 30,
+          catalogVersionId: 3,
+          name: 'intervention',
+          displayName: 'Intervention',
+          displayOrder: 1,
+          scenarios,
+        },
+      ],
+    });
+    const scenario = (scenarioId: number, name: string, displayOrder: number, extra = {}) => ({
+      scenarioId,
+      domainId: 30,
+      name,
+      displayName: null,
+      displayOrder,
+      pathGroup: null,
+      pathChoice: null,
+      ...extra,
+    });
+    const scenarioNames = () =>
+      screen
+        .getAllByRole('row')
+        .slice(1)
+        .map((row) => within(row).getAllByRole('cell')[1].textContent);
+
+    it('shows the PATH labels and keeps the members of a path group adjacent', () => {
+      (useCertificationCatalog as jest.Mock).mockReturnValue(
+        intervention([
+          scenario(1, 'Assign a Student to an Intervention', 1),
+          scenario(2, 'Associate Staff with Intervention Delivery - [PATH 2]', 2, {
+            displayName: '[PATH 2] Associate Staff with Intervention Delivery',
+            pathGroup: 'staff-delivery',
+            pathChoice: 2,
+          }),
+          scenario(3, 'Assigned Versus Delivered Dosage', 3),
+          scenario(4, 'Associate Staff with Intervention Delivery - [PATH 1]', 4, {
+            displayName: '[PATH 1] Associate Staff with Intervention Delivery',
+            pathGroup: 'staff-delivery',
+            pathChoice: 1,
+          }),
+        ]),
+      );
+      render(<CertificationScenariosPage />);
+
+      expect(scenarioNames()).toEqual([
+        'Assign a Student to an Intervention',
+        'Associate Staff with Intervention DeliveryPATH 1',
+        'Associate Staff with Intervention DeliveryPATH 2',
+        'Assigned Versus Delivered Dosage',
+      ]);
+      const rows = screen.getAllByRole('row').slice(1);
+      expect(within(rows[1]).getByText('PATH 1')).toBeTruthy();
+      expect(within(rows[2]).getByText('PATH 2')).toBeTruthy();
+      expect(screen.queryByText(/\[PATH/)).toBeNull();
+    });
+
+    it('shows no PATH label on a scenario outside a path group', () => {
+      render(<CertificationScenariosPage />);
+
+      expect(screen.queryByText(/^PATH \d$/)).toBeNull();
+    });
   });
 });

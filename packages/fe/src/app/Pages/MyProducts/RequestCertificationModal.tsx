@@ -2,6 +2,7 @@ import {
   Alert,
   AlertIcon,
   Button,
+  Divider,
   FormControl,
   FormHelperText,
   FormLabel,
@@ -19,6 +20,7 @@ import {
   CertModel,
   SUPPORTED_CERT_MODELS,
   certRunAlreadyOpenMessage,
+  isRunnableCertModel,
   resolveOdsApiUrls,
   supportsCertification,
 } from '@edanalytics/models';
@@ -28,6 +30,7 @@ import { useNavigate } from 'react-router';
 import { edfiTenantQueries, odsQueries, sbEnvironmentQueries } from '../../api';
 import { getOdsTerminology } from '../../helpers';
 import { certificationRunPath } from '../../routes/paths';
+import { CERTIFICATION_TYPE_LABEL } from '../CertificationV2/certificationCatalog';
 import { CertificationAuthenticateForm } from '../CertificationV2/CertificationAuthenticateForm';
 import { isAuthValidFor, useCertificationAuth } from '../CertificationV2/CertificationAuthContext';
 import {
@@ -39,9 +42,10 @@ import {
 const toId = (value: string) => Number(value) || undefined;
 
 /**
- * Where a vendor starts a certification run (AC-651): choose one of the team's data stores,
- * prove they hold its credentials, choose a Certification Model, then Start Run. Every list
- * comes from the team's own endpoints, so it only shows what the team owns.
+ * Where a vendor starts a certification run: choose one of the team's data stores and a
+ * Certification Model, prove they hold the data store's credentials when the model's steps can
+ * run, then Start Run. Every list comes from the team's own endpoints, so it only shows what
+ * the team owns.
  */
 export const RequestCertificationModal = ({
   teamId,
@@ -129,13 +133,14 @@ export const RequestCertificationModal = ({
   const { reset: resetStartRun } = startRun;
   // The key and secret are validated for one data store; another one needs its own check.
   const isAuthenticated = isAuthValidFor(auth, edfiTenant?.id, ods?.id);
+  const needsCredentials = !!certificationModel && isRunnableCertModel(certificationModel);
   const canStart =
     !!ods &&
     !!edfiTenant &&
     !!certificationModel &&
     // An open run isn't known until the data store's runs have loaded.
     !isLatestPending &&
-    isAuthenticated &&
+    (isAuthenticated || !needsCredentials) &&
     !contextRouting;
 
   const close = () => {
@@ -228,21 +233,6 @@ export const RequestCertificationModal = ({
               </Select>
             </FormControl>
 
-            {contextRouting ? (
-              <Alert status="warning">
-                <AlertIcon />
-                This environment uses context-based routing, which certification doesn&apos;t
-                support yet.
-              </Alert>
-            ) : (
-              <CertificationAuthenticateForm
-                teamId={teamId}
-                edfiTenantId={edfiTenant?.id}
-                odsId={ods?.id}
-                isDisabled={!ods}
-              />
-            )}
-
             <FormControl>
               <FormLabel>Certification Model</FormLabel>
               <Select
@@ -252,7 +242,9 @@ export const RequestCertificationModal = ({
               >
                 {SUPPORTED_CERT_MODELS.map((model) => (
                   <option key={model} value={model} disabled={isModelOpen(model)}>
-                    {isModelOpen(model) ? `${model} (a run is already open)` : model}
+                    {isModelOpen(model)
+                      ? `${CERTIFICATION_TYPE_LABEL[model]} (a run is already open)`
+                      : CERTIFICATION_TYPE_LABEL[model]}
                   </option>
                 ))}
               </Select>
@@ -260,6 +252,26 @@ export const RequestCertificationModal = ({
                 <FormHelperText key={model}>{certRunAlreadyOpenMessage(model)}</FormHelperText>
               ))}
             </FormControl>
+
+            {contextRouting ? (
+              <Alert status="warning">
+                <AlertIcon />
+                This environment uses context-based routing, which certification doesn&apos;t
+                support yet.
+              </Alert>
+            ) : (
+              needsCredentials && (
+                <>
+                  <CertificationAuthenticateForm
+                    teamId={teamId}
+                    edfiTenantId={edfiTenant?.id}
+                    odsId={ods?.id}
+                    isDisabled={!ods}
+                  />
+                  <Divider />
+                </>
+              )
+            )}
 
             {startRun.error != null && (
               <Alert status="error" role="alert">

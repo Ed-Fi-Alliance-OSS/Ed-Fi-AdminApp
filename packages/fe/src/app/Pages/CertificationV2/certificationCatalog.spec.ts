@@ -1,10 +1,13 @@
 import 'reflect-metadata';
-import { CertificationCatalogVersionDto } from '@edanalytics/models';
+import { CertificationCatalogVersionDto, CertModel } from '@edanalytics/models';
 import {
+  CERTIFICATION_TYPE_LABEL,
   displayNameOf,
   formatArtifactVersion,
   isUserInputParameter,
   parameterFieldOf,
+  pathLabelOf,
+  scenarioNameWithoutPath,
   selectCatalogVersion,
   stepNameOf,
   toDataStandardMajor,
@@ -16,9 +19,11 @@ const version = (
   dataStandardVersion: string,
   artifactVersion = 'v2.1.0',
   isActive = true,
+  certificationType: CertModel = 'SIS',
 ) =>
   ({
     catalogVersionId,
+    certificationType,
     dataStandardVersion,
     artifactVersion,
     isActive,
@@ -40,18 +45,25 @@ describe('toDataStandardMajor', () => {
 
 describe('selectCatalogVersion', () => {
   it('picks the version for the data standard', () => {
-    expect(selectCatalogVersion([version(1, 'v4'), version(2, 'v5')], 'v5')?.catalogVersionId).toBe(
-      2,
-    );
+    expect(
+      selectCatalogVersion([version(1, 'v4'), version(2, 'v5')], 'SIS', 'v5')?.catalogVersionId,
+    ).toBe(2);
+  });
+
+  it('picks the MTSS version over an active SIS one for the same data standard', () => {
+    const versions = [version(2, 'v5'), version(3, 'v5', 'v1.0.0', true, 'MTSS')];
+
+    expect(selectCatalogVersion(versions, 'MTSS', 'v5')?.catalogVersionId).toBe(3);
+    expect(selectCatalogVersion(versions, 'SIS', 'v5')?.catalogVersionId).toBe(2);
   });
 
   it('ignores inactive versions', () => {
-    expect(selectCatalogVersion([version(2, 'v5', 'v2.1.0', false)], 'v5')).toBeUndefined();
+    expect(selectCatalogVersion([version(2, 'v5', 'v2.1.0', false)], 'SIS', 'v5')).toBeUndefined();
   });
 
   it('returns undefined without a match or a data standard', () => {
-    expect(selectCatalogVersion([version(1, 'v4')], 'v6')).toBeUndefined();
-    expect(selectCatalogVersion([version(1, 'v4')], undefined)).toBeUndefined();
+    expect(selectCatalogVersion([version(1, 'v4')], 'SIS', 'v6')).toBeUndefined();
+    expect(selectCatalogVersion([version(1, 'v4')], 'SIS', undefined)).toBeUndefined();
   });
 });
 
@@ -124,5 +136,61 @@ describe('parameterFieldOf', () => {
       label: 'Behavior descriptor',
       hint: undefined,
     });
+  });
+});
+
+describe('pathLabelOf', () => {
+  it('labels a path choice', () => {
+    expect(pathLabelOf({ pathChoice: 1 })).toBe('PATH 1');
+    expect(pathLabelOf({ pathChoice: 2 })).toBe('PATH 2');
+  });
+
+  it('has no label for a scenario outside a path group', () => {
+    expect(pathLabelOf({ pathChoice: null })).toBeUndefined();
+  });
+});
+
+describe('CERTIFICATION_TYPE_LABEL', () => {
+  it('names each model', () => {
+    expect(CERTIFICATION_TYPE_LABEL).toEqual({
+      SIS: 'SIS',
+      MTSS: 'MTSS / Interventions',
+      ASSESSMENTS: 'Assessments',
+    });
+  });
+});
+
+describe('scenarioNameWithoutPath', () => {
+  const scenario = (
+    name: string,
+    pathChoice: number | null,
+    displayName: string | null = null,
+  ) => ({
+    name,
+    displayName,
+    pathChoice,
+  });
+
+  it.each([
+    ['[PATH 1] Associate Staff with Intervention Delivery', 1],
+    ['[PATH 2] Associate Staff with Intervention Delivery', 2],
+  ])('removes a leading token from the display name %p', (displayName, pathChoice) => {
+    expect(scenarioNameWithoutPath(scenario('x', pathChoice, displayName))).toBe(
+      'Associate Staff with Intervention Delivery',
+    );
+  });
+
+  it.each([1, 2])('removes a trailing token from the folder name, path %p', (pathChoice) => {
+    expect(
+      scenarioNameWithoutPath(
+        scenario(`Associate Staff with Intervention Delivery - [PATH ${pathChoice}]`, pathChoice),
+      ),
+    ).toBe('Associate Staff with Intervention Delivery');
+  });
+
+  it('leaves a scenario without a path choice untouched', () => {
+    expect(scenarioNameWithoutPath(scenario('Assign a Student to an Intervention', null))).toBe(
+      'Assign a Student to an Intervention',
+    );
   });
 });

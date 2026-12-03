@@ -1,4 +1,5 @@
 import 'reflect-metadata';
+import { CERT_RUN_CATALOG_OUTDATED } from '@edanalytics/models';
 import { fireEvent, render, screen, within } from '@testing-library/react';
 import { CertificationPageExecution } from './CertificationPageExecution';
 import { useCertificationSelection } from './useCertificationSelection';
@@ -914,5 +915,149 @@ describe('CertificationPageExecution', () => {
       expect(screen.queryByText(/simulated/i)).toBeNull();
       expect(screen.queryByText(/alternateDayName/)).toBeNull();
     });
+  });
+
+  describe('a run whose steps credentials cannot enable', () => {
+    const renderSignedOut = () => {
+      (useCertificationSelection as jest.Mock).mockReturnValue({ scenarioId: 52 });
+      render(<CertificationPageExecution />);
+      fireEvent.click(screen.getAllByRole('button', { name: 'Open' })[1]);
+    };
+    const credentialPrompts = () => [
+      screen.queryByTestId('auth-form'),
+      screen.queryByText(/session has expired/),
+      screen.queryByText(/Validate your credentials above/),
+    ];
+
+    it('an MTSS run asks for no credentials', () => {
+      mockRun({ certificationModel: 'MTSS' });
+      renderSignedOut();
+      expect(credentialPrompts()).toEqual([null, null, null]);
+    });
+
+    it('an SIS run on an outdated catalog asks for no credentials', () => {
+      (useCertificationCatalog as jest.Mock).mockReturnValue({
+        ...catalog,
+        isCatalogOutdated: true,
+      });
+      renderSignedOut();
+      expect(credentialPrompts()).toEqual([null, null, null]);
+    });
+
+    it('an MTSS run sent to review still says why steps cannot be executed', () => {
+      mockRun({ certificationModel: 'MTSS' });
+      mockRunState(false, { runId: 7, status: 'IN_REVIEW', canExecuteSteps: false });
+      renderSignedOut();
+      expect(
+        screen.getByText("Steps can't be executed once the run was sent to review."),
+      ).toBeTruthy();
+    });
+  });
+
+  describe('an MTSS run', () => {
+    const renderMtss = (stepIndex = 1) => {
+      mockRun({ certificationModel: 'MTSS' });
+      (useCertificationSelection as jest.Mock).mockReturnValue({ scenarioId: 52 });
+      (useCertificationAuth as jest.Mock).mockReturnValue({
+        auth: validAuth,
+        setAuth: jest.fn(),
+        clearAuth: jest.fn(),
+      });
+      render(<CertificationPageExecution />);
+      fireEvent.click(screen.getAllByRole('button', { name: 'Open' })[stepIndex]);
+    };
+
+    it('reads the catalog of its model', () => {
+      renderMtss();
+
+      expect(useCertificationCatalog).toHaveBeenCalledWith(
+        expect.objectContaining({ runCertificationModel: 'MTSS' }),
+      );
+    });
+
+    it("disables Execute step and alerts that running MTSS scenarios isn't available yet", () => {
+      renderMtss();
+
+      expect(executeButton().disabled).toBe(true);
+      expect(screen.getByRole('alert').textContent).toBe(
+        "Running MTSS scenarios isn't available yet.",
+      );
+      expect(screen.queryByText('Ready to execute')).toBeNull();
+    });
+
+    it('asks for no parameters on a step that has them', () => {
+      renderMtss(0);
+
+      expect(screen.getByRole('alert').textContent).toBe(
+        "Running MTSS scenarios isn't available yet.",
+      );
+      expect(screen.queryByText('Enter Validation Parameters')).toBeNull();
+      expect(screen.queryByRole('textbox')).toBeNull();
+    });
+
+    const renderOutdatedSis = (stepIndex: number) => {
+      (useCertificationCatalog as jest.Mock).mockReturnValue({
+        ...catalog,
+        isCatalogOutdated: true,
+      });
+      mockRun({ certificationModel: 'SIS' });
+      (useCertificationSelection as jest.Mock).mockReturnValue({ scenarioId: 52 });
+      (useCertificationAuth as jest.Mock).mockReturnValue({
+        auth: validAuth,
+        setAuth: jest.fn(),
+        clearAuth: jest.fn(),
+      });
+      render(<CertificationPageExecution />);
+      fireEvent.click(screen.getAllByRole('button', { name: 'Open' })[stepIndex]);
+    };
+
+    it('disables Execute step for an SIS run whose catalog is outdated, and alerts why', () => {
+      renderOutdatedSis(1);
+
+      expect(executeButton().disabled).toBe(true);
+      expect(screen.getByRole('alert').textContent).toBe(CERT_RUN_CATALOG_OUTDATED);
+      expect(screen.queryByText('Ready to execute')).toBeNull();
+    });
+
+    it('asks for no parameters on a step of an outdated catalog', () => {
+      renderOutdatedSis(0);
+
+      expect(screen.getByRole('alert').textContent).toBe(CERT_RUN_CATALOG_OUTDATED);
+      expect(screen.queryByText('Enter Validation Parameters')).toBeNull();
+      expect(screen.queryByRole('textbox')).toBeNull();
+    });
+
+    it('does not show that text for an SIS run', () => {
+      mockRun({ certificationModel: 'SIS' });
+      (useCertificationSelection as jest.Mock).mockReturnValue({ scenarioId: 52 });
+      (useCertificationAuth as jest.Mock).mockReturnValue({
+        auth: validAuth,
+        setAuth: jest.fn(),
+        clearAuth: jest.fn(),
+      });
+      render(<CertificationPageExecution />);
+      fireEvent.click(screen.getAllByRole('button', { name: 'Open' })[1]);
+
+      expect(executeButton().disabled).toBe(false);
+      expect(screen.queryByText(/isn't available yet/)).toBeNull();
+    });
+  });
+
+  it('marks an optional step', () => {
+    (useCertificationSteps as jest.Mock).mockReturnValue({
+      steps: [
+        { ...steps[0], isOptional: true },
+        { ...steps[1], isOptional: false },
+      ],
+      isPending: false,
+    });
+    renderAuthenticated();
+
+    expect(screen.getAllByText('Optional')).toHaveLength(1);
+    expect(
+      within(screen.getByText('01 - 1st Calendar is valid').closest('tr') as HTMLElement).getByText(
+        'Optional',
+      ),
+    ).toBeTruthy();
   });
 });

@@ -311,6 +311,7 @@ describe('CertificationRunsService', () => {
         certificationModel: 'SIS',
         status: 'DRAFT',
         canExecuteSteps: true,
+        catalogVersionId: 3,
         dataStandardVersion: 'v5',
       });
     });
@@ -320,7 +321,12 @@ describe('CertificationRunsService', () => {
 
       expect(odsRepository.findOneBy).toHaveBeenCalledWith({ id: 5, edfiTenantId: 10 });
       expect(catalogVersionRepository.findOne).toHaveBeenCalledWith({
-        where: { isActive: true, artifactVersion: 'v2.1.0', dataStandardVersion: 'v5' },
+        where: {
+          isActive: true,
+          certificationType: 'SIS',
+          artifactVersion: 'v2.1.0',
+          dataStandardVersion: 'v5',
+        },
         order: { catalogVersionId: 'DESC' },
       });
     });
@@ -338,6 +344,74 @@ describe('CertificationRunsService', () => {
       await expect(result).rejects.toThrow(ValidationHttpException);
       expect(catalogVersionRepository.findOne.mock.calls[0][0].where.dataStandardVersion).toBe(
         'v6',
+      );
+      expect(runRepository.save).not.toHaveBeenCalled();
+    });
+
+    it('picks the MTSS catalog for an MTSS run', async () => {
+      const mtssCatalog = { catalogVersionId: 9, dataStandardVersion: 'v5' };
+      catalogVersionRepository.findOne.mockResolvedValue(mtssCatalog);
+
+      await create({ certificationModel: 'MTSS' });
+
+      expect(catalogVersionRepository.findOne.mock.calls[0][0].where.certificationType).toBe(
+        'MTSS',
+      );
+      expect(runRepository.save).toHaveBeenCalledWith(
+        expect.objectContaining({ certificationModel: 'MTSS', catalogVersionId: 9 }),
+      );
+    });
+
+    it('refuses MTSS on a v4 environment as an unsupported data standard', async () => {
+      // Only MTSS v5 is loaded, so v4 finds nothing but the loaded check still finds MTSS.
+      catalogVersionRepository.findOne
+        .mockResolvedValueOnce(null)
+        .mockResolvedValueOnce({ catalogVersionId: 9, dataStandardVersion: 'v5' });
+
+      const result = create({
+        certificationModel: 'MTSS',
+        sbEnvironment: { ...(sbEnvironment as object), odsDsVersion: '4.0.0' },
+      });
+
+      await expect(result).rejects.toThrow(ValidationHttpException);
+      expect(catalogVersionRepository.findOne.mock.calls[0][0].where).toMatchObject({
+        certificationType: 'MTSS',
+        dataStandardVersion: 'v4',
+      });
+      expect(catalogVersionRepository.findOne.mock.calls[1][0].where.certificationType).toBe(
+        'MTSS',
+      );
+      expect(runRepository.save).not.toHaveBeenCalled();
+    });
+
+    it('refuses MTSS as unsupported when only SIS catalogs are loaded', async () => {
+      catalogVersionRepository.findOne
+        .mockResolvedValueOnce(null)
+        .mockResolvedValueOnce(null)
+        .mockResolvedValueOnce({ catalogVersionId: 3, certificationType: 'SIS' });
+
+      const result = create({ certificationModel: 'MTSS' });
+
+      await expect(result).rejects.toThrow(ValidationHttpException);
+      await expect(result).rejects.toMatchObject({
+        response: {
+          data: {
+            errors: { certificationModel: { message: CERT_RUN_MESSAGES.unsupportedModel } },
+          },
+        },
+      });
+      expect(catalogVersionRepository.findOne.mock.calls[2][0].where).toEqual({
+        isActive: true,
+        artifactVersion: 'v2.1.0',
+      });
+      expect(runRepository.save).not.toHaveBeenCalled();
+    });
+
+    it('answers 503 for MTSS when no catalog at all is loaded', async () => {
+      catalogVersionRepository.findOne.mockResolvedValue(null);
+
+      await expect(create({ certificationModel: 'MTSS' })).rejects.toThrow(
+        ServiceUnavailableException,
       );
       expect(runRepository.save).not.toHaveBeenCalled();
     });
@@ -412,7 +486,9 @@ describe('CertificationRunsService', () => {
     });
 
     it('refuses a Certification Model that is not available yet', async () => {
-      await expect(create({ certificationModel: 'MTSS' })).rejects.toThrow(ValidationHttpException);
+      await expect(create({ certificationModel: 'ASSESSMENTS' })).rejects.toThrow(
+        ValidationHttpException,
+      );
       expect(runRepository.save).not.toHaveBeenCalled();
     });
 

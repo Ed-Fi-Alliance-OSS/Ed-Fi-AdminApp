@@ -9,7 +9,9 @@ import {
   canExecuteSteps,
   canTransitionRun,
   certRunAlreadyOpenMessage,
+  certRunModelNotRunnableMessage,
   isOpenRunStatus,
+  isRunnableCertModel,
   sendToReviewStatus,
   toCertificationLatestRunDto,
   toCertificationRunDto,
@@ -106,8 +108,14 @@ describe('run serializers', () => {
     expect(certRunAlreadyOpenMessage('SIS')).toBe('A SIS run is already open for this data store.');
   });
 
-  it('lists only SIS as a supported Certification Model', () => {
-    expect(SUPPORTED_CERT_MODELS).toEqual(['SIS']);
+  it('says a model whose scenarios cannot run yet is not available', () => {
+    expect(certRunModelNotRunnableMessage('MTSS')).toBe(
+      "Running MTSS scenarios isn't available yet.",
+    );
+  });
+
+  it('lists SIS and MTSS as supported Certification Models', () => {
+    expect(SUPPORTED_CERT_MODELS).toEqual(['SIS', 'MTSS']);
   });
 
   it('keeps only the exposed run fields', () => {
@@ -122,9 +130,16 @@ describe('run serializers', () => {
       certificationModel: 'SIS',
       status: 'DRAFT',
       canExecuteSteps: true,
+      catalogVersionId: 9,
       dataStandardVersion: 'v5',
     };
     expect(toCertificationRunDto({ ...run, createdById: 4 } as never)).toEqual(run);
+  });
+
+  it('lets only SIS runs execute steps', () => {
+    expect(isRunnableCertModel('SIS')).toBe(true);
+    expect(isRunnableCertModel('MTSS')).toBe(false);
+    expect(isRunnableCertModel('ASSESSMENTS')).toBe(false);
   });
 
   it('keeps only the exposed latest-run fields', () => {
