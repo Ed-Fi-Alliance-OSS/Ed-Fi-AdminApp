@@ -69,19 +69,22 @@ export class CatalogService {
   /**
    * Scans each versioned subdirectory (e.g. v4/, v5/) of every collection and syncs
    * catalog tables when no matching row exists for (certificationType, artifactVersion, dataStandardVersion).
+   * Returns the collections and versions it had to skip, e.g. ['MTSS v5'].
    */
   async sync(
     artifactVersion: string | undefined,
     collections: CertificationCollection[]
-  ): Promise<void> {
+  ): Promise<string[]> {
     if (!artifactVersion) {
       this.logger.warn('Artifact version not set; skipping catalog sync');
-      return;
+      return [];
     }
 
+    const skipped: string[] = [];
     for (const { certificationType, root } of collections) {
       if (!fs.existsSync(root)) {
         this.logger.warn(`${certificationType} root not found: ${root}; skipping catalog sync`);
+        skipped.push(certificationType);
         continue;
       }
 
@@ -104,9 +107,11 @@ export class CatalogService {
           this.logger.error(
             `Catalog sync failed for ${certificationType} ${artifactVersion}/${dataStandardVersion}: ${error.message}`
           );
+          skipped.push(`${certificationType} ${dataStandardVersion}`);
         }
       }
     }
+    return skipped;
   }
 
   // ---------------------------------------------------------------------------

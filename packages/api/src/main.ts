@@ -336,8 +336,15 @@ async function bootstrap() {
         Logger.log('Certification runtime ensured');
 
         const catalogService = app.get(CatalogService, { strict: false });
-        await catalogService.sync(artifactService.currentRef, artifactService.collections);
-        Logger.log('Certification catalog sync complete');
+        const skipped = await catalogService.sync(
+          artifactService.currentRef,
+          artifactService.collections
+        );
+        if (skipped.length === 0) {
+          Logger.log('Certification catalog sync complete');
+        } else {
+          Logger.warn(`Certification catalog sync complete, skipped: ${skipped.join(', ')}`);
+        }
       } else {
         Logger.warn('Certification runtime is not ready; skipping catalog sync');
       }

@@ -205,11 +205,12 @@ describe('CatalogService', () => {
       writeScenario(sisRoot, 'v5', 'S1', { '01 - a.bru': stepBru('a') });
       writeScenario(mtssRoot, 'v5', 'M1', { '01 - a.bru': stepBru('a') });
 
-      await service.sync('v2.1.0', [
+      const skipped = await service.sync('v2.1.0', [
         { certificationType: 'SIS', root: sisRoot },
         { certificationType: 'MTSS', root: mtssRoot },
       ]);
 
+      expect(skipped).toEqual([]);
       expect(qb.where).toHaveBeenCalledTimes(2);
       expect(qb.where).toHaveBeenNthCalledWith(
         1,
@@ -321,7 +322,7 @@ describe('CatalogService', () => {
           { certificationType: 'MTSS', root: mtssRoot },
           { certificationType: 'SIS', root: sisRoot },
         ])
-      ).resolves.toBeUndefined();
+      ).resolves.toEqual(['MTSS v5']);
 
       expect(errorSpy).toHaveBeenCalledWith(expect.stringContaining('MTSS'));
       expect(dataSource.transaction).toHaveBeenCalledTimes(1);
@@ -370,8 +371,11 @@ describe('CatalogService', () => {
     const warnSpy = jest.spyOn(Logger.prototype, 'warn').mockImplementation();
     mockedFs.existsSync.mockReturnValue(false);
 
-    await service.sync('v2.1.0', [{ certificationType: 'SIS', root: '/missing-root' }]);
+    const skipped = await service.sync('v2.1.0', [
+      { certificationType: 'SIS', root: '/missing-root' },
+    ]);
 
+    expect(skipped).toEqual(['SIS']);
     expect(warnSpy).toHaveBeenCalledWith('SIS root not found: /missing-root; skipping catalog sync');
   });
 
