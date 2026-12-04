@@ -246,9 +246,13 @@ class CertificationPage {
     await expect(badge.first()).toBeVisible({ timeout: API_FETCH_TIMEOUT_MS })
   }
 
-  /** Asserts the run is locked: the review bar explains why steps can't be executed. */
+  /**
+   * Asserts the run is locked. Matches both lock messages case-insensitively: the review bar's
+   * "Steps can't be executed…" notes and the approved notice "The reviewer is completing the
+   * final certification process, so steps can't be executed."
+   */
   async expectStepsLocked() {
-    await expect(this.page.getByText(/Steps can't be executed/)).toBeVisible({
+    await expect(this.page.getByText(/steps can't be executed/i)).toBeVisible({
       timeout: API_FETCH_TIMEOUT_MS,
     })
   }
@@ -258,7 +262,7 @@ class CertificationPage {
     await expect(this.page.getByRole('button', { name: 'Send to Review' })).toBeVisible({
       timeout: API_FETCH_TIMEOUT_MS,
     })
-    await expect(this.page.getByText(/Steps can't be executed/)).toHaveCount(0)
+    await expect(this.page.getByText(/steps can't be executed/i)).toHaveCount(0)
   }
 
   /** The status label of a scenario on the Scenarios page ("Successful" once all its steps pass). */
