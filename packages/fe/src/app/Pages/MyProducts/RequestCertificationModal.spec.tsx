@@ -256,11 +256,18 @@ describe('RequestCertificationModal', () => {
       ).toBeTruthy();
     });
 
-    it("asks for no credentials when the model's steps can't run, and starts without them", () => {
+    it('asks for credentials after choosing MTSS and keeps Start Run disabled until validated', () => {
       setup();
       choose('Certification Model', 'MTSS');
 
-      expect(screen.queryByTestId('auth-form')).toBeNull();
+      expect(screen.getByTestId('auth-form')).toBeTruthy();
+      expect(startButton().disabled).toBe(true);
+    });
+
+    it('enables Start Run for MTSS once credentials are validated', () => {
+      setup({ auth: validAuth(10, 5) });
+      choose('Certification Model', 'MTSS');
+
       expect(startButton().disabled).toBe(false);
     });
 

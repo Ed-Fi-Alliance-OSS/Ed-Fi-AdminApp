@@ -10,7 +10,7 @@ describe('readScenarioConfig', () => {
   const write = (content: unknown) =>
     fs.writeFileSync(
       path.join(dir, 'scenario.config.json'),
-      typeof content === 'string' ? content : JSON.stringify(content)
+      typeof content === 'string' ? content : JSON.stringify(content),
     );
 
   beforeEach(() => {
@@ -107,5 +107,15 @@ describe('real MTSS v5 scenario configs', () => {
     expect(configOf('Record Intervention Participation Events').steps[STEP]).toMatchObject({
       optional: true,
     });
+  });
+
+  it('gives every step path a group that a scenario path declares', () => {
+    const configs = fs.readdirSync(fixturesRoot).map(configOf);
+    const scenarioGroups = new Set(configs.map((config) => config.path?.group).filter(Boolean));
+    const stepGroups = configs.flatMap((config) =>
+      Object.values(config.steps).flatMap((step) => (step.path ? [step.path.group] : [])),
+    );
+    expect(stepGroups.length).toBeGreaterThan(0);
+    for (const group of stepGroups) expect(scenarioGroups).toContain(group);
   });
 });

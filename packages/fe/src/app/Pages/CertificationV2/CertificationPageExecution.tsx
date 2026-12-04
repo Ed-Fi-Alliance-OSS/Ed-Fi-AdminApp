@@ -31,7 +31,12 @@ import {
   CertificationStepRunsDto,
   CERT_RUN_CATALOG_OUTDATED,
   certRunModelNotRunnableMessage,
+  certStepNeedsMessage,
+  findMissingNeeds,
   isRunnableCertModel,
+  notRequiredStepIds,
+  takenScenarioPathChoices,
+  ScenarioProgress,
 } from '@edanalytics/models';
 import { certificationRunPath, myProductsPath } from '../../routes/paths';
 import {
@@ -53,6 +58,7 @@ import {
 } from './certificationCatalog';
 import {
   classifyRunError,
+  NOT_REQUIRED_DISPLAY,
   STEP_STATUS_DISPLAY,
   toDisplayStatus,
   toParameterValues,
@@ -260,6 +266,27 @@ export const CertificationPageExecution = () => {
   const mutationMatchesRun = run.variables === undefined || run.variables.runId === runId;
   const isRunningStep = (stepId: number) =>
     run.isPending && mutationMatchesRun && run.variables?.stepId === stepId;
+  const { statusByScenarioId, capturedVarNamesByScenarioId } = scenarioStatuses;
+  const catalogScenarios = catalog.domains.flatMap((domain) => domain.scenarios);
+  const notRequiredIds = notRequiredStepIds(
+    scenarioRows,
+    Object.values(stepRuns.runsByStepId),
+    takenScenarioPathChoices(catalogScenarios, statusByScenarioId),
+  );
+  const progressByScenarioId = Object.fromEntries(
+    [...Object.keys(statusByScenarioId), ...Object.keys(capturedVarNamesByScenarioId)].map((id) => [
+      id,
+      {
+        status: statusByScenarioId[Number(id)],
+        capturedVarNames: capturedVarNamesByScenarioId[Number(id)] ?? [],
+      } satisfies ScenarioProgress,
+    ]),
+  );
+  const missingNeeds =
+    validatedStep && !scenarioStatuses.isUnknown
+      ? findMissingNeeds(selected.scenario, validatedStep, catalogScenarios, progressByScenarioId)
+      : [];
+  const isStepBlocked = missingNeeds.length > 0;
   const canExecuteStep = parameterDefinitions.every((parameter) =>
     Boolean(parameterValues[parameter.parameterId]?.trim()),
   );
@@ -348,7 +375,9 @@ export const CertificationPageExecution = () => {
                   stepRuns.runsByStepId[row.stepId]?.status,
                   isRunningStep(row.stepId),
                 );
-                const display = STEP_STATUS_DISPLAY[status];
+                const display = notRequiredIds.has(row.stepId)
+                  ? NOT_REQUIRED_DISPLAY
+                  : STEP_STATUS_DISPLAY[status];
                 return (
                   <Tr key={row.stepId}>
                     <Td>
@@ -412,6 +441,17 @@ export const CertificationPageExecution = () => {
                     <AlertIcon />
                     {CERT_RUN_CATALOG_OUTDATED}
                   </Alert>
+                ) : isStepBlocked ? (
+                  notRequiredIds.has(validatedStep.stepId) ? (
+                    <Text fontSize="sm" color="gray.600" mb={4}>
+                      {certStepNeedsMessage(missingNeeds)}
+                    </Text>
+                  ) : (
+                    <Alert status="warning" mb={4}>
+                      <AlertIcon />
+                      {certStepNeedsMessage(missingNeeds)}
+                    </Alert>
+                  )
                 ) : parameterDefinitions.length > 0 ? (
                   <Box
                     mb={4}
@@ -449,6 +489,7 @@ export const CertificationPageExecution = () => {
 
                 {isModelRunnable &&
                   !catalog.isCatalogOutdated &&
+                  !isStepBlocked &&
                   parameterDefinitions.map((parameter) => {
                     const { label, hint } = parameterFieldOf(parameter);
                     return (
@@ -491,6 +532,7 @@ export const CertificationPageExecution = () => {
                     isDisabled={
                       !isModelRunnable ||
                       catalog.isCatalogOutdated ||
+                      isStepBlocked ||
                       !isAuthenticated ||
                       !canExecuteStep ||
                       !scenarioStatuses.canExecuteSteps ||

@@ -175,39 +175,81 @@ describe('CertificationRunsService', () => {
       expect(runScenarioRepository.createQueryBuilder).not.toHaveBeenCalled();
     });
 
-    it('counts completed and total enabled scenarios, coercing pgsql string counts', async () => {
+    const catalogScenario = (
+      scenarioId: number,
+      pathGroup: string | null = null,
+      catalogVersionId = 3,
+    ) => ({ catalogVersionId, scenarioId, pathGroup });
+    const completedRows = (runId: number, ...scenarioIds: number[]) =>
+      scenarioIds.map((scenarioId) => ({ runId, scenarioId }));
+
+    it('counts each scenario of a SIS-shaped catalog as its own unit, coercing pgsql string IDs', async () => {
       runRepository.find.mockResolvedValue([historyRun({ certificationRunId: 9 })]);
-      withCounts([{ catalogVersionId: 3, total: '30' }], [{ runId: 9, completed: '12' }]);
+      withCounts(
+        [1, 2, 3].map((id) => ({ catalogVersionId: '3', scenarioId: String(id), pathGroup: null })),
+        [
+          { runId: '9', scenarioId: '1' },
+          { runId: '9', scenarioId: '2' },
+        ],
+      );
       const [row] = await service.findTeamRunHistory({ teamId: 2, validOdsIds: allowAll });
-      expect(row).toMatchObject({ completedScenarios: 12, totalScenarios: 30 });
+      expect(row).toMatchObject({ completedScenarios: 2, totalScenarios: 3 });
     });
 
-    it('only counts enabled scenarios in enabled domains', async () => {
+    it('counts a path group of an MTSS-shaped catalog as one unit', async () => {
+      runRepository.find.mockResolvedValue([
+        historyRun({ certificationRunId: 9 }),
+        historyRun({ certificationRunId: 8 }),
+      ]);
+      withCounts(
+        [
+          catalogScenario(1),
+          catalogScenario(2),
+          catalogScenario(3),
+          catalogScenario(4),
+          catalogScenario(5, 'staff-delivery'),
+          catalogScenario(6, 'staff-delivery'),
+          catalogScenario(7),
+        ],
+        [...completedRows(9, 1, 5, 6), ...completedRows(8, 6)],
+      );
+      const rows = await service.findTeamRunHistory({ teamId: 2, validOdsIds: allowAll });
+      expect(rows.map((row) => [row.runId, row.completedScenarios, row.totalScenarios])).toEqual([
+        [9, 2, 6],
+        [8, 1, 6],
+      ]);
+    });
+
+    it("counts each run against its own catalog's scenarios", async () => {
+      runRepository.find.mockResolvedValue([
+        historyRun({ certificationRunId: 9, catalogVersionId: 3 }),
+        historyRun({ certificationRunId: 8, catalogVersionId: 4 }),
+      ]);
+      withCounts(
+        [catalogScenario(1), catalogScenario(2), catalogScenario(10, null, 4)],
+        [...completedRows(9, 1, 10), ...completedRows(8, 10)],
+      );
+      const rows = await service.findTeamRunHistory({ teamId: 2, validOdsIds: allowAll });
+      expect(rows.map((row) => [row.runId, row.completedScenarios, row.totalScenarios])).toEqual([
+        [9, 1, 2],
+        [8, 1, 1],
+      ]);
+    });
+
+    it('only reads enabled scenarios in enabled domains, and completed rows of the team, not by an ID list', async () => {
       runRepository.find.mockResolvedValue([historyRun()]);
-      const totals = rawBuilder([]);
+      const scenarios = rawBuilder([]);
       const completed = rawBuilder([]);
-      scenarioRepository.createQueryBuilder.mockReturnValue(totals);
+      scenarioRepository.createQueryBuilder.mockReturnValue(scenarios);
       runScenarioRepository.createQueryBuilder.mockReturnValue(completed);
       await service.findTeamRunHistory({ teamId: 2, validOdsIds: allowAll });
-      const totalsWhere = totals.where.mock.calls[0][0] as string;
+      const scenariosWhere = scenarios.where.mock.calls[0][0] as string;
+      expect(scenariosWhere).toContain('scenario.isEnabled = :enabled');
+      expect(scenariosWhere).toContain('domain.isEnabled = :enabled');
       const completedWhere = completed.where.mock.calls[0][0] as string;
-      for (const where of [totalsWhere, completedWhere]) {
-        expect(where).toContain('scenario.isEnabled = :enabled');
-        expect(where).toContain('domain.isEnabled = :enabled');
-      }
-      expect(completedWhere).toContain('status = :status');
-    });
-
-    it("counts a run's completed rows only against its own catalog, selected by team and not by an ID list", async () => {
-      runRepository.find.mockResolvedValue([historyRun()]);
-      const completed = rawBuilder([]);
-      scenarioRepository.createQueryBuilder.mockReturnValue(rawBuilder([]));
-      runScenarioRepository.createQueryBuilder.mockReturnValue(completed);
-      await service.findTeamRunHistory({ teamId: 2, validOdsIds: allowAll });
-      const where = completed.where.mock.calls[0][0] as string;
       const parameters = completed.where.mock.calls[0][1] as Record<string, unknown>;
-      expect(where).toContain('run.catalogVersionId = domain.catalogVersionId');
-      expect(where).toContain('run.teamId = :teamId');
+      expect(completedWhere).toContain('run.teamId = :teamId');
+      expect(completedWhere).toContain('runScenario.status = :status');
       expect(parameters).toMatchObject({ teamId: 2, status: 'completed' });
       expect(parameters).not.toHaveProperty('runIds');
     });

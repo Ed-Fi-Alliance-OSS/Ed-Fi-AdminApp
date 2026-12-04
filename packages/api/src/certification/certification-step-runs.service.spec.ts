@@ -25,8 +25,7 @@ describe('CertificationStepRunsService.findStepRuns', () => {
 
   const find = (
     overrides: Partial<Parameters<CertificationStepRunsService['findStepRuns']>[0]> = {},
-  ) =>
-    service.findStepRuns({ certificationRunId: 7, scenarioId: 20, ...overrides });
+  ) => service.findStepRuns({ certificationRunId: 7, scenarioId: 20, ...overrides });
 
   beforeEach(() => {
     runScenarioRepository = { findOne: jest.fn().mockResolvedValue({ status: 'failed' }) };
@@ -138,7 +137,6 @@ describe('CertificationStepRunsService.findStepRuns', () => {
     await expect(find()).resolves.toEqual({ scenarioStatus: null, steps: [] });
     expect(stepErrorRepository.find).not.toHaveBeenCalled();
   });
-
 });
 
 describe('CertificationStepRunsService.findScenarioStatuses', () => {
@@ -153,8 +151,8 @@ describe('CertificationStepRunsService.findScenarioStatuses', () => {
   beforeEach(() => {
     runScenarioRepository = {
       find: jest.fn().mockResolvedValue([
-        { scenarioId: 1, status: 'completed' },
-        { scenarioId: 2, status: 'failed' },
+        { scenarioId: 1, status: 'completed', capturedVars: { a: 1, b: 'x' } },
+        { scenarioId: 2, status: 'failed', capturedVars: null },
       ]),
     };
     stepRunRepository = { find: jest.fn() };
@@ -162,14 +160,24 @@ describe('CertificationStepRunsService.findScenarioStatuses', () => {
     service = makeService({ runScenarioRepository, stepRunRepository, stepErrorRepository });
   });
 
+  it('lists no captured names for a row whose captured vars the blocking check would reject', async () => {
+    runScenarioRepository.find.mockResolvedValue([
+      { scenarioId: 1, status: 'completed', capturedVars: { a: 1, resourceBaseUrl: 'x' } },
+      { scenarioId: 2, status: 'completed', capturedVars: { nested: { a: 1 } } },
+    ]);
+    const { scenarios } = await findStatuses();
+    expect(scenarios.map((scenario) => scenario.capturedVarNames)).toEqual([[], []]);
+  });
+
   it('returns the run with canExecuteSteps and its scenario statuses', async () => {
     await expect(findStatuses()).resolves.toEqual({
       run: { runId: 7, status: 'DRAFT', canExecuteSteps: true },
       scenarios: [
-        { scenarioId: 1, status: 'completed' },
-        { scenarioId: 2, status: 'failed' },
+        { scenarioId: 1, status: 'completed', capturedVarNames: ['a', 'b'] },
+        { scenarioId: 2, status: 'failed', capturedVarNames: [] },
       ],
     });
+    expect(JSON.stringify(await findStatuses())).not.toContain('"x"');
     expect(runScenarioRepository.find).toHaveBeenCalledWith({
       where: { certificationRunId: 7 },
     });
@@ -197,15 +205,13 @@ describe('CertificationStepRunsService.findScenarioStatuses', () => {
       scenarios: [{ scenarioId: 2, status: 'inprogress' }],
     });
   });
-
 });
 
 describe('CertificationStepRunsService.findStepSnapshot', () => {
   let stepRunRepository: { findOne: jest.Mock };
   let service: CertificationStepRunsService;
 
-  const findSnapshot = () =>
-    service.findStepSnapshot({ certificationRunId: 7, stepId: 101 });
+  const findSnapshot = () => service.findStepSnapshot({ certificationRunId: 7, stepId: 101 });
 
   beforeEach(() => {
     stepRunRepository = { findOne: jest.fn() };
