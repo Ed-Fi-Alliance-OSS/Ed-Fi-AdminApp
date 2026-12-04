@@ -4,11 +4,14 @@ import {
   ReadinessScenario,
   ReadinessStep,
   isOtherChoiceOfStepGroup,
+  takenScenarioPathChoices,
 } from '@edanalytics/models';
 import { CapturedVars } from './captured-vars';
 
 const hasVar = (vars: CapturedVars, name: string): boolean =>
   Object.prototype.hasOwnProperty.call(vars, name);
+
+type Source = { producer: ReadinessScenario; vars: string[] };
 
 export const pickNeededVars = (
   scenario: ReadinessScenario,
@@ -19,18 +22,34 @@ export const pickNeededVars = (
 ): CapturedVars => {
   const isCompleted = (producer: ReadinessScenario) =>
     statusByScenarioId[producer.scenarioId] === CERT_SCENARIO_STATUS.completed;
+  const taken = takenScenarioPathChoices(catalogScenarios, statusByScenarioId);
+  const isUntaken = ({ pathGroup, pathChoice }: ReadinessScenario) => {
+    const takenChoices = pathGroup == null ? undefined : taken.get(pathGroup);
+    return takenChoices !== undefined && !takenChoices.has(pathChoice);
+  };
+  const unitOrder = ({ pathGroup, displayOrder }: ReadinessScenario) =>
+    pathGroup == null
+      ? displayOrder
+      : Math.min(
+          ...catalogScenarios
+            .filter((candidate) => candidate.pathGroup === pathGroup)
+            .map((candidate) => candidate.displayOrder),
+        );
+  // A later scenario re-captures what an earlier one published, so its values are the latest.
+  const byPrecedence = ({ producer: a }: Source, { producer: b }: Source) =>
+    Number(isUntaken(a)) - Number(isUntaken(b)) ||
+    unitOrder(b) - unitOrder(a) ||
+    Number(isCompleted(b)) - Number(isCompleted(a)) ||
+    a.displayOrder - b.displayOrder;
+
   const sources = scenario.needs
-    .flatMap((need) => {
+    .flatMap((need): Source[] => {
       const producer = catalogScenarios.find((candidate) => candidate.name === need.scenario);
       return producer && !isOtherChoiceOfStepGroup(producer, step)
         ? [{ producer, vars: need.vars }]
         : [];
     })
-    .sort(
-      (a, b) =>
-        Number(isCompleted(b.producer)) - Number(isCompleted(a.producer)) ||
-        a.producer.displayOrder - b.producer.displayOrder,
-    );
+    .sort(byPrecedence);
 
   const picked: CapturedVars = {};
   for (const { producer, vars } of sources) {
