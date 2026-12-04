@@ -10,6 +10,7 @@ import {
   isOtherChoiceOfStepGroup,
   notRequiredScenarioIds,
   notRequiredStepIds,
+  takenScenarioPathChoices,
 } from './certification-readiness';
 import { CertScenarioStatus } from './certification-step-run.dto';
 
@@ -95,6 +96,23 @@ describe('notRequiredStepIds', () => {
     expect(notRequiredStepIds(RECOVERY_STEPS, [success(8), success(13), success(14)])).toEqual(
       new Set(),
     );
+  });
+
+  it('returns the steps of the other choice once that scenario-level choice was taken', () => {
+    const taken = new Map([['staff-delivery', new Set([1])]]);
+    expect(notRequiredStepIds(RECOVERY_STEPS, [success(1)], taken)).toEqual(new Set([8, 14]));
+  });
+
+  it('prefers the choice passed in this scenario over the scenario-level choice', () => {
+    const taken = new Map([['staff-delivery', new Set([1])]]);
+    expect(notRequiredStepIds(RECOVERY_STEPS, [success(8), success(14)], taken)).toEqual(
+      new Set([13]),
+    );
+  });
+
+  it('is empty when both scenario-level choices were taken', () => {
+    const taken = new Map([['staff-delivery', new Set([1, 2])]]);
+    expect(notRequiredStepIds(RECOVERY_STEPS, [], taken)).toEqual(new Set());
   });
 });
 
@@ -322,5 +340,17 @@ describe('isOtherChoiceOfStepGroup', () => {
     expect(isOtherChoiceOfStepGroup(pathTwo, { pathGroup: null, pathChoice: null })).toBe(false);
     expect(isOtherChoiceOfStepGroup(pathTwo, null)).toBe(false);
     expect(isOtherChoiceOfStepGroup({ pathGroup: null, pathChoice: null }, pathOne)).toBe(false);
+  });
+});
+
+describe('takenScenarioPathChoices', () => {
+  it('maps each path group to its completed choices', () => {
+    expect(takenScenarioPathChoices(MTSS, { 1: 'completed', 5: 'completed', 6: 'failed' })).toEqual(
+      new Map([['staff-delivery', new Set([1])]]),
+    );
+  });
+
+  it('is empty when no path scenario completed', () => {
+    expect(takenScenarioPathChoices(MTSS, { 1: 'completed', 5: 'inprogress' })).toEqual(new Map());
   });
 });

@@ -23,6 +23,7 @@ export type ReadinessScenario = {
 export type ScenarioProgress = { status?: CertScenarioStatus; capturedVarNames: readonly string[] };
 /** Alternatives: more than one name only when any choice of a path group would do. */
 export type MissingNeed = { scenarioNames: string[] };
+export type TakenPathChoices = ReadonlyMap<string, ReadonlySet<number | null>>;
 
 type GroupedScenario = Pick<ReadinessScenario, 'scenarioId'> & { pathGroup?: string | null };
 
@@ -74,13 +75,18 @@ export const deriveScenarioStatus = (
 export const notRequiredStepIds = (
   steps: ReadinessStep[],
   runs: ReadinessStepRun[],
+  takenScenarioChoices: TakenPathChoices = new Map(),
 ): Set<number> => {
   const passed = stepIdsWithStatus(runs, CERT_STEP_STATUS.success);
   const ids = new Set<number>();
-  for (const choices of pathChoicesByGroup(steps).values()) {
-    if (!choices.some((choice) => allIn(choice, passed))) continue;
+  for (const [group, choices] of pathChoicesByGroup(steps)) {
+    const passedHere = choices.some((choice) => allIn(choice, passed));
+    const takenElsewhere = takenScenarioChoices.get(group);
+    if (!passedHere && !takenElsewhere) continue;
+    const isTaken = (choice: ReadinessStep[]) =>
+      passedHere ? allIn(choice, passed) : !!takenElsewhere?.has(choice[0].pathChoice);
     for (const choice of choices)
-      if (!allIn(choice, passed)) choice.forEach((step) => ids.add(step.stepId));
+      if (!isTaken(choice)) choice.forEach((step) => ids.add(step.stepId));
   }
   return ids;
 };
@@ -97,6 +103,21 @@ const isCompleted = (
   scenario: GroupedScenario,
   statusByScenarioId: Partial<Record<number, CertScenarioStatus>>,
 ) => statusByScenarioId[scenario.scenarioId] === CERT_SCENARIO_STATUS.completed;
+
+export const takenScenarioPathChoices = (
+  scenarios: Pick<ReadinessScenario, 'scenarioId' | 'pathGroup' | 'pathChoice'>[],
+  statusByScenarioId: Partial<Record<number, CertScenarioStatus>>,
+): TakenPathChoices => {
+  const taken = new Map<string, Set<number | null>>();
+  for (const scenario of scenarios) {
+    if (scenario.pathGroup == null || !isCompleted(scenario, statusByScenarioId)) continue;
+    taken.set(
+      scenario.pathGroup,
+      (taken.get(scenario.pathGroup) ?? new Set()).add(scenario.pathChoice),
+    );
+  }
+  return taken;
+};
 
 export const countReadyScenarios = (
   scenarios: GroupedScenario[],
