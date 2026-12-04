@@ -108,4 +108,14 @@ describe('real MTSS v5 scenario configs', () => {
       optional: true,
     });
   });
+
+  it('gives every step path a group that a scenario path declares', () => {
+    const configs = fs.readdirSync(fixturesRoot).map(configOf);
+    const scenarioGroups = new Set(configs.map((config) => config.path?.group).filter(Boolean));
+    const stepGroups = configs.flatMap((config) =>
+      Object.values(config.steps).flatMap((step) => (step.path ? [step.path.group] : [])),
+    );
+    expect(stepGroups.length).toBeGreaterThan(0);
+    for (const group of stepGroups) expect(scenarioGroups).toContain(group);
+  });
 });
