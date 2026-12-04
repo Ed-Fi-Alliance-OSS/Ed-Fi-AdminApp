@@ -86,6 +86,72 @@ describe('pickNeededVars', () => {
     });
   });
 
+  describe('when a later scenario re-captures a value an earlier one published', () => {
+    const recovery = scenario(5, 'Recovery', {
+      needs: [
+        { scenario: 'Publish', vars: ['interventionId', 'endDate'] },
+        { scenario: 'Staff [PATH 1]', vars: ['endDate'] },
+        { scenario: 'Staff [PATH 2]', vars: ['sectionId'] },
+      ],
+    });
+    const withRecovery = [...catalog, recovery];
+    const captured = {
+      1: { interventionId: 'I1', endDate: '2026-06-01' },
+      2: { endDate: '2026-07-01' },
+      3: { endDate: '2026-08-01', sectionId: 'C2' },
+    };
+
+    it("takes the taken path's newer value over Publish's", () => {
+      expect(
+        pickNeededVars(recovery, null, withRecovery, captured, { 1: 'completed', 2: 'completed' }),
+      ).toEqual({
+        interventionId: 'I1',
+        endDate: '2026-07-01',
+        sectionId: 'C2',
+      });
+    });
+
+    it('takes the newer value of a path that captured it before completing', () => {
+      expect(pickNeededVars(recovery, null, withRecovery, captured, { 1: 'completed' })).toEqual({
+        interventionId: 'I1',
+        endDate: '2026-07-01',
+        sectionId: 'C2',
+      });
+    });
+
+    it("falls back to Publish's value when the other path was taken", () => {
+      expect(
+        pickNeededVars(recovery, null, withRecovery, captured, { 1: 'completed', 3: 'completed' }),
+      ).toEqual({
+        interventionId: 'I1',
+        endDate: '2026-06-01',
+        sectionId: 'C2',
+      });
+    });
+
+    it("ranks an untaken path's value below every other producer's", () => {
+      const needsFromPathTwo = {
+        ...recovery,
+        needs: [...recovery.needs, { scenario: 'Staff [PATH 2]', vars: ['endDate'] }],
+      };
+      expect(
+        pickNeededVars(needsFromPathTwo, null, withRecovery, captured, {
+          1: 'completed',
+          2: 'completed',
+        }),
+      ).toEqual({ interventionId: 'I1', endDate: '2026-07-01', sectionId: 'C2' });
+      expect(
+        pickNeededVars(
+          needsFromPathTwo,
+          null,
+          withRecovery,
+          { ...captured, 2: {} },
+          { 2: 'completed' },
+        ),
+      ).toEqual({ interventionId: 'I1', endDate: '2026-06-01', sectionId: 'C2' });
+    });
+  });
+
   it('returns nothing for a scenario without needs', () => {
     expect(pickNeededVars(publish, null, catalog, { 1: { interventionId: 'I1' } })).toEqual({});
   });
