@@ -307,11 +307,11 @@ describe('CertificationRunReviewBar', () => {
 
   it('shows why the server refused to send the run', () => {
     mutation.error = {
-      message: 'Every scenario must succeed before the run can be sent to review.',
+      message: 'Every required scenario must succeed before the run can be sent to review.',
     };
     render(bar());
     expect(screen.getByRole('alert').textContent).toContain(
-      'Every scenario must succeed before the run can be sent to review.',
+      'Every required scenario must succeed before the run can be sent to review.',
     );
   });
 });
