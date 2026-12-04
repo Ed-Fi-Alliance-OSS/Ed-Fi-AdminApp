@@ -1207,6 +1207,54 @@ describe('CertificationPageExecution', () => {
       });
     });
 
+    describe('with a path whose scenario-level choice completed', () => {
+      const pathScenario = (scenarioId: number, pathChoice: number) => ({
+        ...scenarioFixture(scenarioId, `Associate Staff - [PATH ${pathChoice}]`),
+        pathGroup: 'PATH',
+        pathChoice,
+      });
+      const renderWithScenarioPath = () => {
+        (useCertificationSteps as jest.Mock).mockReturnValue({
+          steps: [
+            { ...steps[0], stepId: 301, parameters: [], pathGroup: 'PATH', pathChoice: 1 },
+            { ...steps[1], stepId: 302, pathGroup: 'PATH', pathChoice: 2 },
+          ],
+          isPending: false,
+        });
+        mockRunState(true, { runId: 7 }, { statusByScenarioId: { 70: 'completed' } });
+        mockRun({ certificationModel: 'MTSS' });
+        (useCertificationCatalog as jest.Mock).mockReturnValue({
+          ...mtssCatalog,
+          domains: [
+            {
+              ...mtssCatalog.domains[0],
+              scenarios: [
+                ...mtssCatalog.domains[0].scenarios,
+                pathScenario(70, 1),
+                pathScenario(71, 2),
+              ],
+            },
+          ],
+        });
+        (useCertificationSelection as jest.Mock).mockReturnValue({ scenarioId: 52 });
+        (useCertificationAuth as jest.Mock).mockReturnValue({
+          auth: validAuth,
+          setAuth: jest.fn(),
+          clearAuth: jest.fn(),
+        });
+        render(<CertificationPageExecution />);
+      };
+
+      it('labels the steps of the other path "Not required" before either path passes here', () => {
+        renderWithScenarioPath();
+
+        const untaken = screen.getByText('02 - 2nd Calendar is valid').closest('tr') as HTMLElement;
+        const taken = screen.getByText('01 - 1st Calendar is valid').closest('tr') as HTMLElement;
+        expect(within(untaken).getByText('Not required')).toBeTruthy();
+        expect(within(taken).queryByText('Not required')).toBeNull();
+      });
+    });
+
     it('still shows a failed optional step as failed', () => {
       (useCertificationSteps as jest.Mock).mockReturnValue({
         steps: [{ ...steps[0], isOptional: true }, steps[1]],

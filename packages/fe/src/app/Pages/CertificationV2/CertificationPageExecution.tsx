@@ -35,6 +35,7 @@ import {
   findMissingNeeds,
   isRunnableCertModel,
   notRequiredStepIds,
+  takenScenarioPathChoices,
   ScenarioProgress,
 } from '@edanalytics/models';
 import { certificationRunPath, myProductsPath } from '../../routes/paths';
@@ -265,8 +266,13 @@ export const CertificationPageExecution = () => {
   const mutationMatchesRun = run.variables === undefined || run.variables.runId === runId;
   const isRunningStep = (stepId: number) =>
     run.isPending && mutationMatchesRun && run.variables?.stepId === stepId;
-  const notRequiredIds = notRequiredStepIds(scenarioRows, Object.values(stepRuns.runsByStepId));
   const { statusByScenarioId, capturedVarNamesByScenarioId } = scenarioStatuses;
+  const catalogScenarios = catalog.domains.flatMap((domain) => domain.scenarios);
+  const notRequiredIds = notRequiredStepIds(
+    scenarioRows,
+    Object.values(stepRuns.runsByStepId),
+    takenScenarioPathChoices(catalogScenarios, statusByScenarioId),
+  );
   const progressByScenarioId = Object.fromEntries(
     [...Object.keys(statusByScenarioId), ...Object.keys(capturedVarNamesByScenarioId)].map((id) => [
       id,
@@ -278,12 +284,7 @@ export const CertificationPageExecution = () => {
   );
   const missingNeeds =
     validatedStep && !scenarioStatuses.isUnknown
-      ? findMissingNeeds(
-          selected.scenario,
-          validatedStep,
-          catalog.domains.flatMap((domain) => domain.scenarios),
-          progressByScenarioId,
-        )
+      ? findMissingNeeds(selected.scenario, validatedStep, catalogScenarios, progressByScenarioId)
       : [];
   const isStepBlocked = missingNeeds.length > 0;
   const canExecuteStep = parameterDefinitions.every((parameter) =>
