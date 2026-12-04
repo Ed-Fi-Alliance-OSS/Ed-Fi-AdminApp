@@ -33,14 +33,14 @@ different progress:
 - A data store (ODS) with **no open run** of the SIS, MTSS or ASSESSMENTS models. A data store
   can have only one open run per model, so an existing open run makes the insert fail.
 
-### 1. Find the three IDs
+### 1. Find the IDs
 
 PostgreSQL:
 
 ```sql
 SELECT id, name FROM team;                                      -- team_id
-SELECT id, "displayName", "sbEnvironmentId" FROM edfi_tenant;   -- edfi_tenant_id
-SELECT id, "displayName", "edfiTenantId" FROM ods;              -- ods_id, must belong to that tenant
+SELECT id, name, "sbEnvironmentId" FROM edfi_tenant;            -- edfi_tenant_id
+SELECT id, "dbName", "edfiTenantId" FROM ods;                   -- ods_id, belongs to that tenant
 ```
 
 SQL Server: the same queries with `[team]`, `[edfi_tenant]` and `[ods]` and bracketed column
@@ -48,7 +48,9 @@ names. The team ID is also in the app's URL: `/as/<teamId>/my-products`.
 
 ### 2. Set them in the script
 
-Replace the three `0` values at the top of the script (team, Ed-Fi tenant, ODS).
+For PostgreSQL, replace the two `0` values at the top of the script (team and ODS). The script
+gets the tenant ID from the selected ODS, including when its tenant is named `default`.
+For SQL Server, replace all three `0` values (team, Ed-Fi tenant, ODS).
 
 ### 3. Run the whole script
 
@@ -99,6 +101,7 @@ see five rows, newest first. Each progress bar and "X / Y scenarios completed" s
 An error such as a duplicate key on `UQ_cert_certification_run_open_ods` means the data store
 already has an open run of one of those models. In PostgreSQL the transaction stays aborted, so
 run `ROLLBACK;` first, then pick another ODS and run the script again.
+The `DROP TABLE IF EXISTS` notices about missing temporary tables are harmless on the first run.
 
 ### Undo
 
