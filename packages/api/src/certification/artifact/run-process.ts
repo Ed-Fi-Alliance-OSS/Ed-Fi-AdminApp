@@ -1,0 +1,56 @@
+import { spawn } from 'child_process';
+
+export type ProcessResult =
+  | { kind: 'exited'; code: number | null; stderrTail: string }
+  | { kind: 'timeout'; stderrTail: string }
+  | { kind: 'error'; error: Error };
+
+export interface RunProcessOptions {
+  cwd: string;
+  timeoutMs: number;
+  stderrTailChars?: number;
+}
+
+const DEFAULT_STDERR_TAIL_CHARS = 4096;
+
+export function runProcess(
+  command: string,
+  args: string[],
+  { cwd, timeoutMs, stderrTailChars = DEFAULT_STDERR_TAIL_CHARS }: RunProcessOptions,
+): Promise<ProcessResult> {
+  return new Promise((resolve) => {
+    let stderrTail = '';
+    let timedOut = false;
+    let settled = false;
+
+    const child = spawn(command, args, {
+      cwd,
+      shell: false,
+      windowsHide: true,
+      // stdout is ignored, not piped: an unread pipe fills up and stalls the child.
+      stdio: ['ignore', 'ignore', 'pipe'],
+    });
+
+    const timer = setTimeout(() => {
+      timedOut = true;
+      child.kill('SIGKILL');
+    }, timeoutMs);
+
+    const settle = (result: ProcessResult) => {
+      if (settled) return;
+      settled = true;
+      clearTimeout(timer);
+      resolve(result);
+    };
+
+    child.stderr?.setEncoding('utf8');
+    child.stderr?.on('data', (chunk: string) => {
+      stderrTail = (stderrTail + chunk).slice(-stderrTailChars);
+    });
+
+    child.on('error', (error) => settle({ kind: 'error', error }));
+    child.on('close', (code) =>
+      settle(timedOut ? { kind: 'timeout', stderrTail } : { kind: 'exited', code, stderrTail }),
+    );
+  });
+}

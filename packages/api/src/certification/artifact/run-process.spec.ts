@@ -1,0 +1,70 @@
+import * as os from 'os';
+import * as path from 'path';
+import childProcess from 'child_process';
+import { runProcess } from './run-process';
+
+const runNode = (script: string, options: { timeoutMs?: number; stderrTailChars?: number } = {}) =>
+  runProcess(process.execPath, ['-e', script], {
+    cwd: os.tmpdir(),
+    timeoutMs: options.timeoutMs ?? 10000,
+    stderrTailChars: options.stderrTailChars,
+  });
+
+describe('runProcess', () => {
+  afterEach(() => {
+    jest.restoreAllMocks();
+  });
+
+  it('resolves exited with code 0 on success', async () => {
+    await expect(runNode('')).resolves.toMatchObject({ kind: 'exited', code: 0 });
+  });
+
+  it('resolves exited with the non-zero code and stderr tail', async () => {
+    const result = await runNode('process.stderr.write("boom"); process.exit(3)');
+
+    expect(result).toMatchObject({ kind: 'exited', code: 3 });
+    expect(result.kind === 'exited' && result.stderrTail).toContain('boom');
+  });
+
+  it('keeps only the stderr tail', async () => {
+    const result = await runNode('process.stderr.write("a".repeat(10000) + "END")', {
+      stderrTailChars: 100,
+    });
+
+    expect(result.kind).toBe('exited');
+    const tail = result.kind === 'exited' ? result.stderrTail : '';
+    expect(tail.length).toBeLessThanOrEqual(100);
+    expect(tail.endsWith('END')).toBe(true);
+  });
+
+  it('does not stall on large stdout', async () => {
+    const result = await runNode('process.stdout.write("x".repeat(5000000))');
+
+    expect(result).toMatchObject({ kind: 'exited', code: 0 });
+  });
+
+  it('kills the process and resolves timeout', async () => {
+    const result = await runNode('setInterval(() => {}, 1000)', { timeoutMs: 200 });
+
+    expect(result.kind).toBe('timeout');
+  });
+
+  it('resolves error when the command cannot be spawned', async () => {
+    const result = await runProcess(path.join(os.tmpdir(), 'no-such-binary-ac706'), [], {
+      cwd: os.tmpdir(),
+      timeoutMs: 10000,
+    });
+
+    expect(result.kind).toBe('error');
+    expect(result.kind === 'error' && result.error.message).toContain('ENOENT');
+  });
+
+  it('spawns without a shell and hides the window', async () => {
+    const spawn = jest.spyOn(childProcess, 'spawn');
+    const cwd = os.tmpdir();
+
+    await runProcess(process.execPath, ['-e', ''], { cwd, timeoutMs: 10000 });
+
+    expect(spawn.mock.calls[0][2]).toMatchObject({ shell: false, windowsHide: true, cwd });
+  });
+});
