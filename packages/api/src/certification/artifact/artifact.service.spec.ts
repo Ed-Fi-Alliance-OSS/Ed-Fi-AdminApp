@@ -49,7 +49,7 @@ type ArtifactServiceInternal = {
   runtimeRoot: string;
   isRuntimeReady: boolean;
   handleDownloadError(message: string): void;
-  extractArtifact(zip: Buffer): void;
+  extractArtifact(zip: Buffer): Promise<void>;
   logger: { warn(message: string): void };
   downloadArtifact(): Promise<Buffer | null>;
   ensureRuntime(): Promise<void>;
@@ -497,7 +497,10 @@ describe('ArtifactService: interrupted install recovery', () => {
         ok: true,
         json: async () => ({ zipFileName: 'certification-v2.2.0.zip', sha256: hash }),
       })
-      .mockResolvedValueOnce({ ok: true, arrayBuffer: async () => new Uint8Array(zipBuffer).buffer });
+      .mockResolvedValueOnce({
+        ok: true,
+        arrayBuffer: async () => new Uint8Array(zipBuffer).buffer,
+      });
     mockResolveNpmCommand.mockReturnValue({ command: process.execPath, prefixArgs: [] });
     mockRunProcess.mockReset();
     mockRunProcess.mockResolvedValue({ kind: 'exited', code: 0, stderrTail: '' });
@@ -609,7 +612,7 @@ describe('ArtifactService: combined artifact and collections', () => {
       .fn()
       .mockResolvedValueOnce(metadataResponse({ collections: ['SIS', 'MTSS'] }))
       .mockResolvedValueOnce(zipResponse());
-    jest.spyOn(asInternal(svc), 'extractArtifact').mockImplementation(() => undefined);
+    jest.spyOn(asInternal(svc), 'extractArtifact').mockResolvedValue(undefined);
     jest.spyOn(asInternal(svc), 'installRuntimeDependencies').mockResolvedValue(undefined);
 
     await asInternal(svc).ensureRuntime();
@@ -625,7 +628,7 @@ describe('ArtifactService: combined artifact and collections', () => {
       .fn()
       .mockResolvedValueOnce(metadataResponse())
       .mockResolvedValueOnce(zipResponse());
-    jest.spyOn(asInternal(svc), 'extractArtifact').mockImplementation(() => undefined);
+    jest.spyOn(asInternal(svc), 'extractArtifact').mockResolvedValue(undefined);
     jest.spyOn(asInternal(svc), 'installRuntimeDependencies').mockResolvedValue(undefined);
 
     await asInternal(svc).ensureRuntime();
@@ -666,7 +669,7 @@ describe('ArtifactService: combined artifact and collections', () => {
       .fn()
       .mockResolvedValueOnce(metadataResponse({ collections: ['SIS', 'MTSS'] }))
       .mockResolvedValueOnce(zipResponse());
-    jest.spyOn(asInternal(svc), 'extractArtifact').mockImplementation(() => undefined);
+    jest.spyOn(asInternal(svc), 'extractArtifact').mockResolvedValue(undefined);
     jest.spyOn(asInternal(svc), 'installRuntimeDependencies').mockResolvedValue(undefined);
     jest.spyOn(asInternal(svc).logger, 'warn').mockImplementation(() => undefined);
     fs.mkdirSync(path.join(tmpRoot, '.collections.json'));
@@ -694,7 +697,7 @@ describe('ArtifactService: combined artifact and collections', () => {
       .fn()
       .mockResolvedValueOnce(metadataResponse({ collections: ['SIS', 'MTSS'] }))
       .mockResolvedValueOnce(zipResponse());
-    jest.spyOn(asInternal(svc), 'extractArtifact').mockImplementation(() => undefined);
+    jest.spyOn(asInternal(svc), 'extractArtifact').mockResolvedValue(undefined);
     jest.spyOn(asInternal(svc), 'installRuntimeDependencies').mockResolvedValue(undefined);
 
     await asInternal(svc).ensureRuntime();
@@ -709,7 +712,7 @@ describe('ArtifactService: combined artifact and collections', () => {
       .fn()
       .mockResolvedValueOnce(metadataResponse({ collections: ['SIS', 'MTSS'] }))
       .mockResolvedValueOnce(zipResponse());
-    jest.spyOn(asInternal(svc), 'extractArtifact').mockImplementation(() => undefined);
+    jest.spyOn(asInternal(svc), 'extractArtifact').mockResolvedValue(undefined);
     jest.spyOn(asInternal(svc), 'installRuntimeDependencies').mockResolvedValue(undefined);
     fs.mkdirSync(path.join(tmpRoot, '.collections.json'));
 
@@ -724,7 +727,7 @@ describe('ArtifactService: combined artifact and collections', () => {
       .mockResolvedValueOnce(metadataResponse({ collections: [] }))
       .mockResolvedValueOnce(zipResponse());
     const warn = jest.spyOn(asInternal(svc).logger, 'warn').mockImplementation(() => undefined);
-    jest.spyOn(asInternal(svc), 'extractArtifact').mockImplementation(() => undefined);
+    jest.spyOn(asInternal(svc), 'extractArtifact').mockResolvedValue(undefined);
     jest.spyOn(asInternal(svc), 'installRuntimeDependencies').mockResolvedValue(undefined);
 
     await asInternal(svc).ensureRuntime();
@@ -741,7 +744,7 @@ describe('ArtifactService: combined artifact and collections', () => {
       .mockResolvedValueOnce(metadataResponse({ collections: 'SIS' }))
       .mockResolvedValueOnce(zipResponse());
     const warn = jest.spyOn(asInternal(svc).logger, 'warn').mockImplementation(() => undefined);
-    jest.spyOn(asInternal(svc), 'extractArtifact').mockImplementation(() => undefined);
+    jest.spyOn(asInternal(svc), 'extractArtifact').mockResolvedValue(undefined);
     jest.spyOn(asInternal(svc), 'installRuntimeDependencies').mockResolvedValue(undefined);
 
     await asInternal(svc).ensureRuntime();

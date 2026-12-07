@@ -49,6 +49,22 @@ describe('runProcess', () => {
     expect(result.kind).toBe('timeout');
   });
 
+  it('resolves timeout when a descendant keeps stderr open after the kill', async () => {
+    const holdStderrInGrandchild =
+      'require("child_process").spawn(process.execPath, ["-e", "setTimeout(() => {}, 3000)"], ' +
+      '{ stdio: ["ignore", "ignore", "inherit"] }); setInterval(() => {}, 1000)';
+    const startedAt = Date.now();
+
+    const result = await runProcess(process.execPath, ['-e', holdStderrInGrandchild], {
+      cwd: os.tmpdir(),
+      timeoutMs: 500,
+      killGraceMs: 200,
+    });
+
+    expect(result.kind).toBe('timeout');
+    expect(Date.now() - startedAt).toBeLessThan(2500);
+  });
+
   it('resolves error when the command cannot be spawned', async () => {
     const result = await runProcess(path.join(os.tmpdir(), 'no-such-binary-ac706'), [], {
       cwd: os.tmpdir(),

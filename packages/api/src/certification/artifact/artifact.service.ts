@@ -139,7 +139,7 @@ export class ArtifactService {
       return;
     }
 
-    this.extractArtifact(zipBuffer);
+    await this.extractArtifact(zipBuffer);
     await this.installRuntimeDependencies();
     this.writePersistedCollections();
     this.ensureEnvironmentFiles();
@@ -208,7 +208,7 @@ export class ArtifactService {
     }
 
     this.logger.warn(this.npmCiFailureMessage(result));
-    fs.rmSync(nodeModulesDir, { recursive: true, force: true });
+    await fs.promises.rm(nodeModulesDir, { recursive: true, force: true });
     throw new Error('Bruno runtime dependencies could not be installed');
   }
 
@@ -217,7 +217,7 @@ export class ArtifactService {
       case 'error':
         return `Bruno runtime npm ci process error: ${result.error.message}`;
       case 'timeout':
-        return `Bruno runtime npm ci timed out after 10 minutes: ${result.stderrTail}`;
+        return `Bruno runtime npm ci timed out after ${NPM_CI_TIMEOUT_MS / 60_000} minutes: ${result.stderrTail}`;
       case 'exited':
         return `Bruno runtime npm ci failed (exit ${result.code}): ${result.stderrTail}`;
     }
@@ -326,7 +326,7 @@ export class ArtifactService {
     return zipBuffer;
   }
 
-  private extractArtifact(zipBuffer: Buffer): void {
+  private async extractArtifact(zipBuffer: Buffer): Promise<void> {
     const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'cert-artifact-'));
 
     try {
@@ -346,9 +346,7 @@ export class ArtifactService {
       const extractedBrunoDir = path.join(tmpDir, brunoEntry.name);
 
       // Remove stale runtime before moving in the fresh copy
-      if (fs.existsSync(this.runtimeRoot)) {
-        fs.rmSync(this.runtimeRoot, { recursive: true, force: true });
-      }
+      await fs.promises.rm(this.runtimeRoot, { recursive: true, force: true });
       fs.mkdirSync(path.dirname(this.runtimeRoot), { recursive: true });
       fs.renameSync(extractedBrunoDir, this.runtimeRoot);
 
@@ -356,7 +354,7 @@ export class ArtifactService {
     } finally {
       // Clean up the temp directory (best-effort)
       try {
-        fs.rmSync(tmpDir, { recursive: true, force: true });
+        await fs.promises.rm(tmpDir, { recursive: true, force: true });
       } catch (_) {
         // ignore cleanup errors
       }

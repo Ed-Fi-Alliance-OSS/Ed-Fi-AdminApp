@@ -9,19 +9,27 @@ export interface RunProcessOptions {
   cwd: string;
   timeoutMs: number;
   stderrTailChars?: number;
+  killGraceMs?: number;
 }
 
 const DEFAULT_STDERR_TAIL_CHARS = 4096;
+const DEFAULT_KILL_GRACE_MS = 5000;
 
 export function runProcess(
   command: string,
   args: string[],
-  { cwd, timeoutMs, stderrTailChars = DEFAULT_STDERR_TAIL_CHARS }: RunProcessOptions,
+  {
+    cwd,
+    timeoutMs,
+    stderrTailChars = DEFAULT_STDERR_TAIL_CHARS,
+    killGraceMs = DEFAULT_KILL_GRACE_MS,
+  }: RunProcessOptions,
 ): Promise<ProcessResult> {
   return new Promise((resolve) => {
     let stderrTail = '';
     let timedOut = false;
     let settled = false;
+    let graceTimer: NodeJS.Timeout | undefined;
 
     const child = spawn(command, args, {
       cwd,
@@ -34,12 +42,18 @@ export function runProcess(
     const timer = setTimeout(() => {
       timedOut = true;
       child.kill('SIGKILL');
+      // A descendant that inherited stderr can keep 'close' from ever firing.
+      graceTimer = setTimeout(() => {
+        child.stderr?.destroy();
+        settle({ kind: 'timeout', stderrTail });
+      }, killGraceMs);
     }, timeoutMs);
 
     const settle = (result: ProcessResult) => {
       if (settled) return;
       settled = true;
       clearTimeout(timer);
+      clearTimeout(graceTimer);
       resolve(result);
     };
 
