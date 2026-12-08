@@ -532,6 +532,13 @@ describe('scenarioNameWithoutPath', () => {
   it('prefers the display name, like the Scenarios table', () => {
     expect(scenarioNameWithoutPath(scenario('Folder name', null, 'Shown name'))).toBe('Shown name');
   });
+
+  it('handles a long run of whitespace without a token quickly', () => {
+    const name = `a${'	'.repeat(50_000)}b`;
+    const started = Date.now();
+    expect(scenarioNameWithoutPath(scenario(name, 1))).toBe(name);
+    expect(Date.now() - started).toBeLessThan(500);
+  });
 });
 
 describe('stepNameWithoutTokens', () => {
@@ -564,6 +571,13 @@ describe('stepNameWithoutTokens', () => {
     expect(stepNameWithoutTokens(step('08 - [optional] - Not optional in the config'))).toBe(
       '08 - [optional] - Not optional in the config',
     );
+  });
+
+  it('handles a long run of whitespace without a token quickly', () => {
+    const name = `a${'	'.repeat(50_000)}b`;
+    const started = Date.now();
+    expect(stepNameWithoutTokens(step(name, true, 1))).toBe(name);
+    expect(Date.now() - started).toBeLessThan(500);
   });
 
   it('leaves a plain SIS step name untouched', () => {

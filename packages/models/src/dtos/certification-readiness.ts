@@ -37,7 +37,26 @@ export const statusByScenarioIdOf = (
 
 type GroupedScenario = Pick<ReadinessScenario, 'scenarioId'> & { pathGroup?: string | null };
 
-const PATH_TOKEN = /\s*-?\s*\[PATH\s*\d+\]\s*-?\s*/i;
+const PATH_TOKEN = /\[PATH\s*\d+\]/i;
+const OPTIONAL_TOKEN = /\[optional\]/i;
+
+const trimStartSeparator = (text: string): string => {
+  const trimmed = text.trimStart();
+  return trimmed.startsWith('-') ? trimmed.slice(1).trimStart() : trimmed;
+};
+
+const trimEndSeparator = (text: string): string => {
+  const trimmed = text.trimEnd();
+  return trimmed.endsWith('-') ? trimmed.slice(0, -1).trimEnd() : trimmed;
+};
+
+const withoutToken = (name: string, token: RegExp, joiner: string): string => {
+  const match = token.exec(name);
+  if (!match) return name;
+  const before = trimEndSeparator(name.slice(0, match.index));
+  const after = trimStartSeparator(name.slice(match.index + match[0].length));
+  return before && after ? `${before}${joiner}${after}` : before || after;
+};
 
 /** The display name without its "[PATH N]" token, which the page shows as a PATH badge. */
 export const scenarioNameWithoutPath = (scenario: {
@@ -46,11 +65,8 @@ export const scenarioNameWithoutPath = (scenario: {
   pathChoice: number | null;
 }): string => {
   const name = scenario.displayName?.trim() || scenario.name;
-  return scenario.pathChoice ? name.replace(PATH_TOKEN, ' ').trim() : name;
+  return scenario.pathChoice ? withoutToken(name, PATH_TOKEN, ' ') : name;
 };
-
-const OPTIONAL_TOKEN = /\s*-?\s*\[optional\]\s*-?\s*/i;
-const SEPARATOR_AT_ENDS = /^\s*-\s*|\s*-\s*$/g;
 
 /** The step name without the "[optional]" and "[PATH N]" tokens its badges already show. */
 export const stepNameWithoutTokens = (step: {
@@ -59,9 +75,9 @@ export const stepNameWithoutTokens = (step: {
   pathChoice: number | null;
 }): string => {
   let name = step.name;
-  if (step.isOptional) name = name.replace(OPTIONAL_TOKEN, ' - ');
-  if (step.pathChoice) name = name.replace(PATH_TOKEN, ' - ');
-  return name.replace(SEPARATOR_AT_ENDS, '').trim();
+  if (step.isOptional) name = withoutToken(name, OPTIONAL_TOKEN, ' - ');
+  if (step.pathChoice) name = withoutToken(name, PATH_TOKEN, ' - ');
+  return name;
 };
 
 const groupBy = <T, K>(items: T[], keyOf: (item: T) => K): Map<K, T[]> => {
