@@ -217,7 +217,6 @@ module.exports = {
   AUDIT_LOGGING_ENABLED: true, // Master switch for audit logging
 
   // Certification artifact configuration
-  CERT_ENABLED: false, // Master switch for the certification runtime/catalog sync at API startup
   CERT_BRUNO_SRC_REF: 'commit-f41d657ff1dcb6522264b4bcfe1628f04eb09cc3', // Tag name or commit ref
   CERT_BRUNO_SRC_CHECKSUM: '3a1daf650227086600f2e2dba94e421bb3b8fc1d91131ca571f416ee58c25f4f', // SHA-256 checksum of the artifact zip file for integrity verification
   CERT_BRUNO_ON_DOWNLOAD_ERROR: 'error', // 'error' | 'warning' // Whether to error out or just warn if there's a problem downloading or initializing the certification artifact. Note that if set to 'warning' and there's a problem with the certification artifact, any API routes depending on it will fail at runtime when they attempt to use the artifact.
