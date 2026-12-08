@@ -195,13 +195,28 @@ export const pathTakenInstead = (
 export const certStepPathTakenMessage = (takenChoice: number): string =>
   `Not required: you completed PATH ${takenChoice}.`;
 
-export const isOtherChoiceOfStepGroup = (
+const isOtherChoiceOfStepGroup = (
   target: Pick<ReadinessScenario, 'pathGroup' | 'pathChoice'>,
   step: Pick<ReadinessStep, 'pathGroup' | 'pathChoice'> | null,
 ): boolean =>
   target.pathGroup != null &&
   target.pathGroup === step?.pathGroup &&
   target.pathChoice !== step.pathChoice;
+
+export type ResolvedNeed = { producer: ReadinessScenario; vars: string[] };
+
+/** Each need's producing scenario, leaving out the other choice of the step's own path group. */
+export const resolveStepNeeds = (
+  scenario: ReadinessScenario,
+  step: Pick<ReadinessStep, 'pathGroup' | 'pathChoice'> | null,
+  catalogScenarios: ReadinessScenario[],
+): ResolvedNeed[] =>
+  scenario.needs.flatMap((need) => {
+    const producer = catalogScenarios.find((candidate) => candidate.name === need.scenario);
+    return producer && !isOtherChoiceOfStepGroup(producer, step)
+      ? [{ producer, vars: need.vars }]
+      : [];
+  });
 
 export const findMissingNeeds = (
   scenario: ReadinessScenario,
@@ -216,12 +231,10 @@ export const findMissingNeeds = (
       vars.every((name) => progress?.capturedVarNames.includes(name))
     );
   };
-  const resolved = scenario.needs.flatMap((need) => {
-    const target = catalogScenarios.find((candidate) => candidate.name === need.scenario);
-    return !target || isOtherChoiceOfStepGroup(target, step)
-      ? []
-      : [{ target, met: isMet(target, need.vars) }];
-  });
+  const resolved = resolveStepNeeds(scenario, step, catalogScenarios).map(({ producer, vars }) => ({
+    target: producer,
+    met: isMet(producer, vars),
+  }));
   const byTarget = [...groupBy(resolved, ({ target }) => target.scenarioId).values()].map(
     (needs) => ({ target: needs[0].target, met: needs.every(({ met }) => met) }),
   );

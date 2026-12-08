@@ -8,10 +8,10 @@ import {
   countReadyScenarios,
   deriveScenarioStatus,
   findMissingNeeds,
-  isOtherChoiceOfStepGroup,
   notRequiredScenarioIds,
   notRequiredStepIds,
   pathTakenInstead,
+  resolveStepNeeds,
   takenScenarioPathChoices,
 } from './certification-readiness';
 import { CertScenarioStatus } from './certification-step-run.dto';
@@ -347,17 +347,37 @@ describe('certStepNeedsMessage', () => {
   });
 });
 
-describe('isOtherChoiceOfStepGroup', () => {
-  const pathOne = { pathGroup: 'staff-delivery', pathChoice: 1 };
-  const pathTwo = { pathGroup: 'staff-delivery', pathChoice: 2 };
+describe('resolveStepNeeds', () => {
+  const recovery = byName(RECOVERY);
+  const producers = (step: { pathGroup: string | null; pathChoice: number | null } | null) =>
+    resolveStepNeeds(recovery, step, MTSS).map(({ producer }) => producer.name);
 
-  it("is true only for the other choice of the step's own path group", () => {
-    expect(isOtherChoiceOfStepGroup(pathTwo, pathOne)).toBe(true);
-    expect(isOtherChoiceOfStepGroup(pathOne, pathOne)).toBe(false);
-    expect(isOtherChoiceOfStepGroup(pathTwo, { pathGroup: 'other', pathChoice: 1 })).toBe(false);
-    expect(isOtherChoiceOfStepGroup(pathTwo, { pathGroup: null, pathChoice: null })).toBe(false);
-    expect(isOtherChoiceOfStepGroup(pathTwo, null)).toBe(false);
-    expect(isOtherChoiceOfStepGroup({ pathGroup: null, pathChoice: null }, pathOne)).toBe(false);
+  it('finds the producing scenario and vars of each need', () => {
+    expect(resolveStepNeeds(byName(ASSIGN), null, MTSS)).toEqual([
+      {
+        producer: byName(PUBLISH),
+        vars: ['firstInterventionEducationOrganizationId', 'firstInterventionIdentificationCode'],
+      },
+    ]);
+  });
+
+  it('keeps both path producers for a step without a path', () => {
+    expect(producers(null)).toEqual([RECORD, PATH_1, PATH_2]);
+    expect(producers({ pathGroup: null, pathChoice: null })).toEqual([RECORD, PATH_1, PATH_2]);
+  });
+
+  it("leaves out the other choice of the step's own path group", () => {
+    expect(producers({ pathGroup: 'staff-delivery', pathChoice: 1 })).toEqual([RECORD, PATH_1]);
+    expect(producers({ pathGroup: 'staff-delivery', pathChoice: 2 })).toEqual([RECORD, PATH_2]);
+  });
+
+  it('keeps both path producers for a step of another path group', () => {
+    expect(producers({ pathGroup: 'other', pathChoice: 1 })).toEqual([RECORD, PATH_1, PATH_2]);
+  });
+
+  it('leaves out a need naming no scenario', () => {
+    const orphan = { ...byName(ASSIGN), needs: [{ scenario: 'Renamed', vars: ['x'] }] };
+    expect(resolveStepNeeds(orphan, null, MTSS)).toEqual([]);
   });
 });
 

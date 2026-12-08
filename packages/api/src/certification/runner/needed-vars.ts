@@ -3,15 +3,14 @@ import {
   CertScenarioStatus,
   ReadinessScenario,
   ReadinessStep,
-  isOtherChoiceOfStepGroup,
+  ResolvedNeed,
+  resolveStepNeeds,
   takenScenarioPathChoices,
 } from '@edanalytics/models';
 import { CapturedVars } from './captured-vars';
 
 const hasVar = (vars: CapturedVars, name: string): boolean =>
   Object.prototype.hasOwnProperty.call(vars, name);
-
-type Source = { producer: ReadinessScenario; vars: string[] };
 
 export const pickNeededVars = (
   scenario: ReadinessScenario,
@@ -36,20 +35,13 @@ export const pickNeededVars = (
             .map((candidate) => candidate.displayOrder),
         );
   // A later scenario re-captures what an earlier one published, so its values are the latest.
-  const byPrecedence = ({ producer: a }: Source, { producer: b }: Source) =>
+  const byPrecedence = ({ producer: a }: ResolvedNeed, { producer: b }: ResolvedNeed) =>
     Number(isUntaken(a)) - Number(isUntaken(b)) ||
     unitOrder(b) - unitOrder(a) ||
     Number(isCompleted(b)) - Number(isCompleted(a)) ||
     a.displayOrder - b.displayOrder;
 
-  const sources = scenario.needs
-    .flatMap((need): Source[] => {
-      const producer = catalogScenarios.find((candidate) => candidate.name === need.scenario);
-      return producer && !isOtherChoiceOfStepGroup(producer, step)
-        ? [{ producer, vars: need.vars }]
-        : [];
-    })
-    .sort(byPrecedence);
+  const sources = resolveStepNeeds(scenario, step, catalogScenarios).sort(byPrecedence);
 
   const picked: CapturedVars = {};
   for (const { producer, vars } of sources) {
