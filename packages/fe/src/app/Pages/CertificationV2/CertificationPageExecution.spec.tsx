@@ -1211,6 +1211,18 @@ describe('CertificationPageExecution', () => {
         expect(executeButton().disabled).toBe(true);
       });
 
+      it('shows no parameter fields on a "Not required" step', () => {
+        (useCertificationSteps as jest.Mock).mockReturnValue({
+          steps: [{ ...pathSteps[0], parameters: steps[0].parameters }, pathSteps[1]],
+          isPending: false,
+        });
+        mockStepRuns({ 302: { stepId: 302, status: 'success', inputs: {}, errors: [] } });
+        renderMtss(0);
+
+        expect(screen.getByText('Not required: you completed PATH 2.')).toBeTruthy();
+        expect(screen.queryByRole('textbox')).toBeNull();
+      });
+
       it('keeps a "Not required" step disabled even when its needed values exist', () => {
         mockRunState(true, { runId: 7 }, publishCaptured);
         renderRecovered();
