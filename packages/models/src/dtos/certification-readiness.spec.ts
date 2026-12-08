@@ -12,6 +12,7 @@ import {
   notRequiredStepIds,
   pathTakenInstead,
   resolveStepNeeds,
+  statusByScenarioIdOf,
   takenScenarioPathChoices,
 } from './certification-readiness';
 import { CertScenarioStatus } from './certification-step-run.dto';
@@ -445,5 +446,17 @@ describe('pathTakenInstead', () => {
 describe('certStepPathTakenMessage', () => {
   it('names the path the vendor completed', () => {
     expect(certStepPathTakenMessage(1)).toBe('Not required: you completed PATH 1.');
+  });
+});
+
+describe('statusByScenarioIdOf', () => {
+  it('keeps the status of each scenario that has one', () => {
+    expect(
+      statusByScenarioIdOf({
+        1: { status: 'completed', capturedVarNames: ['a'] },
+        2: { capturedVarNames: ['b'] },
+        3: { status: 'failed', capturedVarNames: [] },
+      }),
+    ).toEqual({ 1: 'completed', 3: 'failed' });
   });
 });

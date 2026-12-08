@@ -101,7 +101,7 @@ describe('useCertificationScenarioStatuses', () => {
     expect(result.isUnknown).toBe(false);
   });
 
-  it('indexes the captured variable names by scenarioId', () => {
+  it('indexes the progress of each scenario by scenarioId', () => {
     const { result } = render(
       {},
       {
@@ -115,11 +115,15 @@ describe('useCertificationScenarioStatuses', () => {
         isPending: false,
       },
     );
-    expect(result.capturedVarNamesByScenarioId).toEqual({ 52: ['a', 'b'], 51: [] });
+    expect(result.progressByScenarioId).toEqual({
+      52: { status: 'completed', capturedVarNames: ['a', 'b'] },
+      51: { status: 'failed', capturedVarNames: [] },
+    });
+    expect(result.statusByScenarioId).toEqual({ 52: 'completed', 51: 'failed' });
   });
 
-  it('has no captured variable names before the statuses load', () => {
-    expect(render().result.capturedVarNamesByScenarioId).toEqual({});
+  it('has no progress before the statuses load', () => {
+    expect(render().result.progressByScenarioId).toEqual({});
   });
 
   it('treats a loaded empty list as known, not unknown', () => {

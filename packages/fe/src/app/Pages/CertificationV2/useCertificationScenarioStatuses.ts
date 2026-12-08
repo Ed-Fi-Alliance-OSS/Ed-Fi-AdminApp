@@ -1,4 +1,8 @@
-import { CertificationScenarioStatusesDto, CertScenarioStatus } from '@edanalytics/models';
+import {
+  CertificationScenarioStatusesDto,
+  ProgressByScenarioId,
+  statusByScenarioIdOf,
+} from '@edanalytics/models';
 import { useQuery } from '@tanstack/react-query';
 import { useMemo } from 'react';
 import { methods } from '../../api';
@@ -44,24 +48,24 @@ export const useCertificationScenarioStatuses = ({
     refetchOnMount: 'always',
   });
   const { data } = statusesQuery;
-  const statusByScenarioId = useMemo(
+  const progressByScenarioId: ProgressByScenarioId = useMemo(
     () =>
       Object.fromEntries(
-        (data?.scenarios ?? []).map((item) => [item.scenarioId, item.status]),
-      ) as Record<number, CertScenarioStatus>,
+        (data?.scenarios ?? []).map(({ scenarioId, status, capturedVarNames }) => [
+          scenarioId,
+          { status, capturedVarNames },
+        ]),
+      ),
     [data],
   );
-  const capturedVarNamesByScenarioId = useMemo(
-    () =>
-      Object.fromEntries(
-        (data?.scenarios ?? []).map((item) => [item.scenarioId, item.capturedVarNames]),
-      ) as Record<number, string[]>,
-    [data],
+  const statusByScenarioId = useMemo(
+    () => statusByScenarioIdOf(progressByScenarioId),
+    [progressByScenarioId],
   );
 
   return {
     statusByScenarioId,
-    capturedVarNamesByScenarioId,
+    progressByScenarioId,
     run: data?.run,
     canExecuteSteps: data?.run?.canExecuteSteps !== false,
     isUnknown: data === undefined,

@@ -23,7 +23,8 @@ import {
   pathTakenInstead,
   takenScenarioPathChoices,
   ReadinessScenario,
-  ScenarioProgress,
+  ProgressByScenarioId,
+  statusByScenarioIdOf,
   TakenPathChoices,
   sendToReviewStatus,
 } from '@edanalytics/models';
@@ -211,8 +212,7 @@ type RunProgress = {
   scenario: ReadinessScenario;
   catalogScenarios: ReadinessScenario[];
   capturedVarsByScenarioId: Partial<Record<number, CapturedVars | null>>;
-  statusByScenarioId: Partial<Record<number, CertScenarioStatus>>;
-  progressByScenarioId: Partial<Record<number, ScenarioProgress>>;
+  progressByScenarioId: ProgressByScenarioId;
 };
 
 const takenPathChoices = async (
@@ -436,13 +436,11 @@ export class CertificationService {
       scenario,
       catalogScenarios,
       capturedVarsByScenarioId: {},
-      statusByScenarioId: {},
       progressByScenarioId: {},
     };
     for (const { scenarioId, status, capturedVars } of runScenarios) {
       const captured = capturedVars ? sanitizeCapturedVars(capturedVars) : null;
       progress.capturedVarsByScenarioId[scenarioId] = captured;
-      progress.statusByScenarioId[scenarioId] = status as CertScenarioStatus;
       progress.progressByScenarioId[scenarioId] = {
         status: status as CertScenarioStatus,
         capturedVarNames: Object.keys(captured ?? {}),
@@ -454,7 +452,7 @@ export class CertificationService {
   private async refuseUntakenPath(
     step: StepCatalog,
     certificationRun: CertificationRun,
-    { scenario, catalogScenarios, statusByScenarioId }: RunProgress,
+    { scenario, catalogScenarios, progressByScenarioId }: RunProgress,
   ): Promise<void> {
     const [scenarioSteps, stepRuns] =
       step.pathGroup == null
@@ -478,7 +476,7 @@ export class CertificationService {
       scenarioSteps,
       stepRuns,
       catalogScenarios,
-      statusByScenarioId,
+      statusByScenarioIdOf(progressByScenarioId),
     );
     if (takenChoice !== undefined) {
       throw new ConflictException(CERT_RUN_MESSAGES.pathTaken(takenChoice));
@@ -487,13 +485,7 @@ export class CertificationService {
 
   private findNeededVars(
     step: StepCatalog,
-    {
-      scenario,
-      catalogScenarios,
-      capturedVarsByScenarioId,
-      statusByScenarioId,
-      progressByScenarioId,
-    }: RunProgress,
+    { scenario, catalogScenarios, capturedVarsByScenarioId, progressByScenarioId }: RunProgress,
   ): CapturedVars {
     const missing = findMissingNeeds(scenario, step, catalogScenarios, progressByScenarioId);
     if (missing.length > 0) throw new ConflictException(CERT_RUN_MESSAGES.missingNeeds(missing));
@@ -502,7 +494,7 @@ export class CertificationService {
       step,
       catalogScenarios,
       capturedVarsByScenarioId,
-      statusByScenarioId,
+      statusByScenarioIdOf(progressByScenarioId),
     );
   }
 

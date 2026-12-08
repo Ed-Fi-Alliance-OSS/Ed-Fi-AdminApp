@@ -192,7 +192,10 @@ const mockStepRuns = (runsByStepId: Record<number, unknown>, queryKey = STEP_RUN
 const mockRunState = (
   canExecuteSteps: boolean,
   run: object | null | undefined = null,
-  progress: {
+  {
+    statusByScenarioId = {},
+    capturedVarNamesByScenarioId = {},
+  }: {
     statusByScenarioId?: Record<number, string>;
     capturedVarNamesByScenarioId?: Record<number, string[]>;
   } = {},
@@ -201,9 +204,18 @@ const mockRunState = (
     run,
     canExecuteSteps,
     isUnknown: false,
-    statusByScenarioId: {},
-    capturedVarNamesByScenarioId: {},
-    ...progress,
+    statusByScenarioId,
+    progressByScenarioId: Object.fromEntries(
+      [...Object.keys(statusByScenarioId), ...Object.keys(capturedVarNamesByScenarioId)].map(
+        (id) => [
+          id,
+          {
+            status: statusByScenarioId[Number(id)],
+            capturedVarNames: capturedVarNamesByScenarioId[Number(id)] ?? [],
+          },
+        ],
+      ),
+    ),
   });
 
 /** The run in the address, which fixes the environment, tenant and data store. */
@@ -1144,7 +1156,7 @@ describe('CertificationPageExecution', () => {
         canExecuteSteps: true,
         isUnknown: true,
         statusByScenarioId: {},
-        capturedVarNamesByScenarioId: {},
+        progressByScenarioId: {},
       });
       renderMtss();
 

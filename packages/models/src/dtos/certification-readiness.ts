@@ -21,9 +21,19 @@ export type ReadinessScenario = {
   needs: ScenarioNeed[];
 };
 export type ScenarioProgress = { status?: CertScenarioStatus; capturedVarNames: readonly string[] };
+export type ProgressByScenarioId = Partial<Record<number, ScenarioProgress>>;
 /** Alternatives: more than one name only when any choice of a path group would do. */
 export type MissingNeed = { scenarioNames: string[] };
 export type TakenPathChoices = ReadonlyMap<string, ReadonlySet<number | null>>;
+
+export const statusByScenarioIdOf = (
+  progressByScenarioId: ProgressByScenarioId,
+): Partial<Record<number, CertScenarioStatus>> =>
+  Object.fromEntries(
+    Object.entries(progressByScenarioId).flatMap(([scenarioId, progress]) =>
+      progress?.status ? [[Number(scenarioId), progress.status]] : [],
+    ),
+  );
 
 type GroupedScenario = Pick<ReadinessScenario, 'scenarioId'> & { pathGroup?: string | null };
 
@@ -222,7 +232,7 @@ export const findMissingNeeds = (
   scenario: ReadinessScenario,
   step: Pick<ReadinessStep, 'pathGroup' | 'pathChoice'> | null,
   catalogScenarios: ReadinessScenario[],
-  progressByScenarioId: Partial<Record<number, ScenarioProgress>>,
+  progressByScenarioId: ProgressByScenarioId,
 ): MissingNeed[] => {
   const isMet = (target: ReadinessScenario, vars: string[]) => {
     const progress = progressByScenarioId[target.scenarioId];
