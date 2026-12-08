@@ -501,8 +501,8 @@ export class CertificationService {
   }
 
   /**
-   * Sends a Draft or Changes requested run to review (AC-659) and returns its new status. Every
-   * enabled scenario of the run's catalog version must be completed, else 409.
+   * Sends a Draft or Changes requested run to review and returns its new status. Every required
+   * scenario of the run's catalog version must be completed, a path group counting once, else 409.
    *
    * The status changes first and the scenarios are counted after, in the same transaction.
    * The update locks the run row, which saveResult also updates before saving a step result,
