@@ -3,6 +3,7 @@ import * as os from 'os';
 import * as path from 'path';
 import childProcess from 'child_process';
 import { createHash } from 'crypto';
+import { EventEmitter } from 'events';
 import { ArtifactService } from './artifact.service';
 import { resolveNpmCommand } from './npm-command';
 
@@ -50,7 +51,7 @@ type ArtifactServiceInternal = {
   logger: { warn(message: string): void };
   downloadArtifact(): Promise<Buffer | null>;
   ensureRuntime(): Promise<void>;
-  installRuntimeDependencies(): void;
+  installRuntimeDependencies(): Promise<void>;
 };
 
 const asInternal = (svc: ArtifactService): ArtifactServiceInternal =>
@@ -347,6 +348,24 @@ describe('ArtifactService: ensureRuntimeReady ref-check', () => {
 // installRuntimeDependencies / brunoCliPath (AC-466)
 // ---------------------------------------------------------------------------
 
+const fakeChild = ({
+  code,
+  stderr,
+  error,
+}: {
+  code?: number | null;
+  stderr?: string;
+  error?: Error;
+}) => {
+  const child = Object.assign(new EventEmitter(), { stderr: new EventEmitter() });
+  setImmediate(() => {
+    if (stderr) child.stderr.emit('data', Buffer.from(stderr));
+    if (error) child.emit('error', error);
+    child.emit('close', error ? -2 : code);
+  });
+  return child;
+};
+
 describe('ArtifactService: installRuntimeDependencies', () => {
   const savedEnv = { ...process.env };
   let tmpRoot: string;
@@ -370,21 +389,21 @@ describe('ArtifactService: installRuntimeDependencies', () => {
     jest.restoreAllMocks();
   });
 
-  it('refuses to install without a lockfile (fails closed)', () => {
-    const spawn = jest.spyOn(childProcess, 'spawnSync');
-    expect(() => asInternal(service).installRuntimeDependencies()).toThrow(
+  it('refuses to install without a lockfile (fails closed)', async () => {
+    const spawn = jest.spyOn(childProcess, 'spawn');
+    await expect(asInternal(service).installRuntimeDependencies()).rejects.toThrow(
       'refusing to install unpinned dependencies',
     );
     expect(spawn).not.toHaveBeenCalled();
   });
 
-  it('runs npm ci only and throws when it fails (no npm install fallback)', () => {
+  it('runs npm ci only and throws when it fails (no npm install fallback)', async () => {
     fs.writeFileSync(path.join(tmpRoot, 'package-lock.json'), '{}');
     const spawn = jest
-      .spyOn(childProcess, 'spawnSync')
-      .mockReturnValue({ status: 1, stdout: '', stderr: 'boom' } as never);
+      .spyOn(childProcess, 'spawn')
+      .mockImplementation(() => fakeChild({ code: 1, stderr: 'boom' }) as never);
 
-    expect(() => asInternal(service).installRuntimeDependencies()).toThrow(
+    await expect(asInternal(service).installRuntimeDependencies()).rejects.toThrow(
       'Bruno runtime dependencies could not be installed',
     );
     expect(spawn).toHaveBeenCalledTimes(1);
@@ -393,38 +412,75 @@ describe('ArtifactService: installRuntimeDependencies', () => {
     expect(args).not.toContain('install');
   });
 
-  it('runs npm ci without a shell, as an argument array', () => {
+  it('runs npm ci without a shell, as an argument array', async () => {
     fs.writeFileSync(path.join(tmpRoot, 'package-lock.json'), '{}');
     const spawn = jest
-      .spyOn(childProcess, 'spawnSync')
-      .mockReturnValue({ status: 0, stdout: '', stderr: '' } as never);
+      .spyOn(childProcess, 'spawn')
+      .mockImplementation(() => fakeChild({ code: 0 }) as never);
 
-    asInternal(service).installRuntimeDependencies();
+    await asInternal(service).installRuntimeDependencies();
 
     const [command, args, options] = spawn.mock.calls[0];
     expect(command).toBe(process.execPath);
     expect((args as string[])[0]).toMatch(/npm-cli\.js$/);
     expect(args).toEqual(expect.arrayContaining(['ci', '--ignore-scripts']));
-    expect(options).toMatchObject({ shell: false, cwd: tmpRoot });
+    expect(options).toMatchObject({ shell: false, cwd: tmpRoot, timeout: 10 * 60 * 1000 });
   });
 
-  it('propagates the Windows error when npm-cli.js is missing, without spawning', () => {
+  it('propagates the Windows error when npm-cli.js is missing, without spawning', async () => {
     fs.writeFileSync(path.join(tmpRoot, 'package-lock.json'), '{}');
     mockResolveNpmCommand.mockImplementation(() => {
       throw new Error('npm-cli.js not found next to node.exe; cannot run npm without a shell');
     });
-    const spawn = jest.spyOn(childProcess, 'spawnSync');
+    const spawn = jest.spyOn(childProcess, 'spawn');
 
-    expect(() => asInternal(service).installRuntimeDependencies()).toThrow('npm-cli.js not found');
+    await expect(asInternal(service).installRuntimeDependencies()).rejects.toThrow(
+      'npm-cli.js not found',
+    );
     expect(spawn).not.toHaveBeenCalled();
   });
 
-  it('succeeds when npm ci succeeds', () => {
+  it('succeeds when npm ci succeeds', async () => {
+    fs.writeFileSync(path.join(tmpRoot, 'package-lock.json'), '{}');
+    jest.spyOn(childProcess, 'spawn').mockImplementation(() => fakeChild({ code: 0 }) as never);
+    await expect(asInternal(service).installRuntimeDependencies()).resolves.toBeUndefined();
+  });
+
+  it('stays pending until npm ci exits (does not block)', async () => {
+    fs.writeFileSync(path.join(tmpRoot, 'package-lock.json'), '{}');
+    const child = Object.assign(new EventEmitter(), { stderr: new EventEmitter() });
+    jest.spyOn(childProcess, 'spawn').mockReturnValue(child as never);
+
+    let settled = false;
+    const install = asInternal(service)
+      .installRuntimeDependencies()
+      .then(() => {
+        settled = true;
+      });
+    await new Promise((resolve) => setImmediate(resolve));
+    expect(settled).toBe(false);
+
+    child.emit('close', 0);
+    await install;
+    expect(settled).toBe(true);
+  });
+
+  it('throws when npm ci is killed (timeout)', async () => {
+    fs.writeFileSync(path.join(tmpRoot, 'package-lock.json'), '{}');
+    jest.spyOn(childProcess, 'spawn').mockImplementation(() => fakeChild({ code: null }) as never);
+    await expect(asInternal(service).installRuntimeDependencies()).rejects.toThrow(
+      'Bruno runtime dependencies could not be installed',
+    );
+  });
+
+  it('throws on a spawn error', async () => {
     fs.writeFileSync(path.join(tmpRoot, 'package-lock.json'), '{}');
     jest
-      .spyOn(childProcess, 'spawnSync')
-      .mockReturnValue({ status: 0, stdout: '', stderr: '' } as never);
-    expect(() => asInternal(service).installRuntimeDependencies()).not.toThrow();
+      .spyOn(childProcess, 'spawn')
+      .mockImplementation(() => fakeChild({ error: new Error('spawn npm ENOENT') }) as never);
+    await expect(asInternal(service).installRuntimeDependencies()).rejects.toThrow(
+      'Bruno runtime dependencies could not be installed',
+    );
   });
 
   it('points brunoCliPath at the CLI installed from the artifact lockfile', () => {
@@ -523,7 +579,7 @@ describe('ArtifactService: combined artifact and collections', () => {
       .mockResolvedValueOnce(metadataResponse({ collections: ['SIS', 'MTSS'] }))
       .mockResolvedValueOnce(zipResponse());
     jest.spyOn(asInternal(svc), 'extractArtifact').mockImplementation(() => undefined);
-    jest.spyOn(asInternal(svc), 'installRuntimeDependencies').mockImplementation(() => undefined);
+    jest.spyOn(asInternal(svc), 'installRuntimeDependencies').mockResolvedValue(undefined);
 
     await asInternal(svc).ensureRuntime();
 
@@ -539,7 +595,7 @@ describe('ArtifactService: combined artifact and collections', () => {
       .mockResolvedValueOnce(metadataResponse())
       .mockResolvedValueOnce(zipResponse());
     jest.spyOn(asInternal(svc), 'extractArtifact').mockImplementation(() => undefined);
-    jest.spyOn(asInternal(svc), 'installRuntimeDependencies').mockImplementation(() => undefined);
+    jest.spyOn(asInternal(svc), 'installRuntimeDependencies').mockResolvedValue(undefined);
 
     await asInternal(svc).ensureRuntime();
 
@@ -580,7 +636,7 @@ describe('ArtifactService: combined artifact and collections', () => {
       .mockResolvedValueOnce(metadataResponse({ collections: ['SIS', 'MTSS'] }))
       .mockResolvedValueOnce(zipResponse());
     jest.spyOn(asInternal(svc), 'extractArtifact').mockImplementation(() => undefined);
-    jest.spyOn(asInternal(svc), 'installRuntimeDependencies').mockImplementation(() => undefined);
+    jest.spyOn(asInternal(svc), 'installRuntimeDependencies').mockResolvedValue(undefined);
     jest.spyOn(asInternal(svc).logger, 'warn').mockImplementation(() => undefined);
     fs.mkdirSync(path.join(tmpRoot, '.collections.json'));
 
@@ -608,7 +664,7 @@ describe('ArtifactService: combined artifact and collections', () => {
       .mockResolvedValueOnce(metadataResponse({ collections: ['SIS', 'MTSS'] }))
       .mockResolvedValueOnce(zipResponse());
     jest.spyOn(asInternal(svc), 'extractArtifact').mockImplementation(() => undefined);
-    jest.spyOn(asInternal(svc), 'installRuntimeDependencies').mockImplementation(() => undefined);
+    jest.spyOn(asInternal(svc), 'installRuntimeDependencies').mockResolvedValue(undefined);
 
     await asInternal(svc).ensureRuntime();
 
@@ -623,7 +679,7 @@ describe('ArtifactService: combined artifact and collections', () => {
       .mockResolvedValueOnce(metadataResponse({ collections: ['SIS', 'MTSS'] }))
       .mockResolvedValueOnce(zipResponse());
     jest.spyOn(asInternal(svc), 'extractArtifact').mockImplementation(() => undefined);
-    jest.spyOn(asInternal(svc), 'installRuntimeDependencies').mockImplementation(() => undefined);
+    jest.spyOn(asInternal(svc), 'installRuntimeDependencies').mockResolvedValue(undefined);
     fs.mkdirSync(path.join(tmpRoot, '.collections.json'));
 
     await asInternal(svc).ensureRuntime();
@@ -638,7 +694,7 @@ describe('ArtifactService: combined artifact and collections', () => {
       .mockResolvedValueOnce(zipResponse());
     const warn = jest.spyOn(asInternal(svc).logger, 'warn').mockImplementation(() => undefined);
     jest.spyOn(asInternal(svc), 'extractArtifact').mockImplementation(() => undefined);
-    jest.spyOn(asInternal(svc), 'installRuntimeDependencies').mockImplementation(() => undefined);
+    jest.spyOn(asInternal(svc), 'installRuntimeDependencies').mockResolvedValue(undefined);
 
     await asInternal(svc).ensureRuntime();
 
@@ -655,7 +711,7 @@ describe('ArtifactService: combined artifact and collections', () => {
       .mockResolvedValueOnce(zipResponse());
     const warn = jest.spyOn(asInternal(svc).logger, 'warn').mockImplementation(() => undefined);
     jest.spyOn(asInternal(svc), 'extractArtifact').mockImplementation(() => undefined);
-    jest.spyOn(asInternal(svc), 'installRuntimeDependencies').mockImplementation(() => undefined);
+    jest.spyOn(asInternal(svc), 'installRuntimeDependencies').mockResolvedValue(undefined);
 
     await asInternal(svc).ensureRuntime();
 

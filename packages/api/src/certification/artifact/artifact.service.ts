@@ -4,7 +4,7 @@ import * as config from 'config';
 import * as fs from 'fs';
 import * as os from 'os';
 import * as path from 'path';
-import { spawnSync } from 'child_process';
+import { spawn } from 'child_process';
 import AdmZip from 'adm-zip';
 import { CERT_MODEL, CertModel } from '@edanalytics/models';
 import { resolveNpmCommand } from './npm-command';
@@ -16,6 +16,39 @@ type ArtifactMetadata = { zipFileName: string; sha256: string; collections?: str
 const CERT_MODEL_VALUES: readonly string[] = Object.values(CERT_MODEL);
 const ZIP_FILE_NAME = /^[A-Za-z0-9._+-]+\.zip$/;
 const SHA256_HEX = /^[a-f0-9]{64}$/i;
+
+const NPM_CI_TIMEOUT_MS = 10 * 60 * 1000;
+const STDERR_TAIL_LENGTH = 4096;
+
+interface NpmResult {
+  code: number | null;
+  stderr: string;
+  error?: Error;
+}
+
+const runNpm = (command: string, args: string[], cwd: string): Promise<NpmResult> =>
+  new Promise((resolve) => {
+    let stderr = '';
+    let settled = false;
+    const settle = (result: NpmResult) => {
+      if (!settled) {
+        settled = true;
+        resolve(result);
+      }
+    };
+    const child = spawn(command, args, {
+      cwd,
+      shell: false,
+      windowsHide: true,
+      stdio: ['ignore', 'ignore', 'pipe'],
+      timeout: NPM_CI_TIMEOUT_MS,
+    });
+    child.stderr?.on('data', (chunk: Buffer) => {
+      stderr = (stderr + chunk.toString('utf8')).slice(-STDERR_TAIL_LENGTH);
+    });
+    child.on('error', (error) => settle({ code: null, stderr, error }));
+    child.on('close', (code) => settle({ code, stderr }));
+  });
 
 @Injectable()
 export class ArtifactService {
@@ -144,7 +177,7 @@ export class ArtifactService {
     }
 
     this.extractArtifact(zipBuffer);
-    this.installRuntimeDependencies();
+    await this.installRuntimeDependencies();
     this.writePersistedCollections();
     this.ensureEnvironmentFiles();
     this.writePersistedRef();
@@ -177,7 +210,7 @@ export class ArtifactService {
     this.logger.log(`Created environment placeholders: ${bruFile}`);
   }
 
-  private installRuntimeDependencies() {
+  private async installRuntimeDependencies(): Promise<void> {
     const pkgJson = path.join(this.runtimeRoot, 'package.json');
     if (!fs.existsSync(pkgJson)) {
       this.logger.log('No package.json in Bruno runtime; skipping npm install');
@@ -201,22 +234,15 @@ export class ArtifactService {
     const npmArgs = [...npm.prefixArgs, 'ci', '--no-audit', '--no-fund', '--ignore-scripts'];
 
     this.logger.log('Installing Bruno runtime dependencies (npm ci)...');
-    const result = spawnSync(npm.command, npmArgs, {
-      cwd: this.runtimeRoot,
-      shell: false,
-      windowsHide: true,
-      encoding: 'utf8',
-      stdio: 'pipe',
-      timeout: 10 * 60 * 1000,
-    });
+    const result = await runNpm(npm.command, npmArgs, this.runtimeRoot);
 
-    if (result?.error) {
+    if (result.error) {
       this.logger.warn(`Bruno runtime npm ci process error: ${result.error.message}`);
       throw new Error('Bruno runtime dependencies could not be installed');
     }
 
-    if (!result || result.status !== 0) {
-      this.logger.warn(`Bruno runtime npm ci failed: ${result && result.stderr}`);
+    if (result.code !== 0) {
+      this.logger.warn(`Bruno runtime npm ci failed: ${result.stderr}`);
       throw new Error('Bruno runtime dependencies could not be installed');
     }
 
