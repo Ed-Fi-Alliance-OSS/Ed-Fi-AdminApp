@@ -48,6 +48,10 @@ describe('deriveScenarioStatus', () => {
     expect(deriveScenarioStatus([core(1), core(2)], [success(1), success(2)])).toBe('completed');
   });
 
+  it('ignores the runs of steps it was not given, such as disabled ones', () => {
+    expect(deriveScenarioStatus([core(1)], [success(1), failed(2)])).toBe('completed');
+  });
+
   it('ignores a failed optional step', () => {
     expect(deriveScenarioStatus([core(1), optional(2)], [success(1), failed(2)])).toBe('completed');
   });

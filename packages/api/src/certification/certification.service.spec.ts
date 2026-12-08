@@ -328,6 +328,23 @@ describe('CertificationService.runStep', () => {
     expect(em.CertificationRunScenario.find).not.toHaveBeenCalled();
   });
 
+  it('completes a SIS scenario whose only failed run is of a step disabled since', async () => {
+    em.ScenarioStep.find.mockResolvedValue([
+      { stepId: 101, status: 'success' },
+      { stepId: 102, status: 'failed' },
+    ]);
+
+    await expect(run()).resolves.toMatchObject({ scenarioStatus: 'completed' });
+
+    expect(em.StepCatalog.find).toHaveBeenCalledWith({
+      where: { scenarioId: 20, isEnabled: true },
+      select: { stepId: true, isOptional: true, pathGroup: true, pathChoice: true },
+    });
+    expect(em.CertificationRunScenario.save).toHaveBeenCalledWith(
+      expect.objectContaining({ status: 'completed' }),
+    );
+  });
+
   it('saves a completed scenario when the only failed step is optional', async () => {
     em.StepCatalog.find.mockResolvedValue([
       { stepId: 101, isOptional: false, pathGroup: null, pathChoice: null },
