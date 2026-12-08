@@ -5,9 +5,11 @@
 
 import { expect } from '@playwright/test';
 import { createBdd } from 'playwright-bdd';
+import { completeAllScenarios, setRunStatusInDatabase } from '../core/admin-app-db';
 import { FIRST_SCHOOL_ID, SECOND_SCHOOL_ID } from '../core/certification-fixtures';
 import { SchoolField, changeSchoolField } from '../core/ods-api';
 import { OdsCredentials, createOdsCredentials } from '../core/ods-credentials';
+import CertificationReviewPage from '../pages/certification-review-page';
 import CertificationPage, {
   STEP_STATUS,
   StepParameter,
@@ -119,4 +121,57 @@ Then(/^the (.+) scenario shows as Successful$/, async ({}, name: string) => {
   await expect
     .poll(() => certificationPage.scenarioStatus(name), { timeout: API_FETCH_TIMEOUT_MS })
     .toBe(STEP_STATUS.success);
+});
+
+let reviewPage: CertificationReviewPage;
+// The vendor's run page address and ID, kept to come back after the reviewer's actions.
+let runUrl = '';
+let runId = 0;
+
+When('the user complete all the scenarios', async ({ page }) => {
+  runUrl = page.url();
+  runId = certificationPage.runIdFromUrl();
+  await completeAllScenarios(runId);
+  // The page still shows the statuses it fetched before the database change.
+  await page.reload();
+});
+
+When('the user sends the run to review', async () => {
+  await certificationPage.sendRunToReview();
+});
+
+// Reloads the run on purpose: the Scenarios page does not poll the run's status, and the
+// browser may be on the reviewer's pages after a decision.
+Then(/^the run status shows as (.+)$/, async ({ page }, label: string) => {
+  await page.goto(runUrl);
+  await certificationPage.expectRunStatus(label);
+});
+
+Then('the steps can no longer be executed', async () => {
+  await certificationPage.expectStepsLocked();
+});
+
+Then('the steps can be executed again', async () => {
+  await certificationPage.expectStepsExecutable();
+});
+
+When('the reviewer opens the Certification Dashboard', async ({ page }) => {
+  reviewPage = new CertificationReviewPage(page);
+  await reviewPage.openDashboard();
+});
+
+When('the reviewer picks up the run', async () => {
+  await reviewPage.pickUpRun(runId);
+});
+
+When('the reviewer requests changes on the run', async () => {
+  await reviewPage.decide('Request changes', 'E2E: please adjust the results and send again');
+});
+
+When('the reviewer approves the run', async () => {
+  await reviewPage.decide('Approve');
+});
+
+When('the run status is changed to Rejected directly in the database', async () => {
+  await setRunStatusInDatabase(runId, 'REJECTED');
 });
