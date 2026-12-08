@@ -325,14 +325,14 @@ export class CatalogService {
       for (const need of scenario.needs ?? []) {
         if (!names.has(need.scenario)) {
           this.logger.warn(
-            `${catalog}: scenario "${scenario.name}" needs unknown scenario "${need.scenario}"`
+            `${catalog}: scenario "${scenario.name}" needs unknown scenario "${need.scenario}"`,
           );
         }
       }
       for (const step of scenario.steps) {
         if (step.pathGroup !== null && !pathGroups.has(step.pathGroup)) {
           this.logger.warn(
-            `${catalog}: step "${step.fileName}" of scenario "${scenario.name}" is on path group "${step.pathGroup}", which no scenario declares`
+            `${catalog}: step "${step.fileName}" of scenario "${scenario.name}" is on path group "${step.pathGroup}", which no scenario declares`,
           );
         }
       }
