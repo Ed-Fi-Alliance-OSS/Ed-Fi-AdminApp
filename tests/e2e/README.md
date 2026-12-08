@@ -54,9 +54,7 @@ Schools scenario. It runs in the `chromium-certification` project, after `chromi
 (it needs the `FullSingleEnvironmentv2` environment and the `ApiTest` team) and before
 `chromium-ownerships`.
 
-- Stack: Ed-Fi ODS/API 7.3 with Data Standard 5.2 (single tenant, Admin API v2) and the certification
-  runtime on (`CERT_ENABLED=true`). `eng/testing/run-e2e-ui.ps1` sets `CERT_ENABLED` in the generated
-  `compose/.env`. The defaults of `run-e2e-ui.ps1` are the DS 5.2 templates and image; certification requires Data Standard 5
+- Stack: Ed-Fi ODS/API 7.3 with Data Standard 5.2 (single tenant, Admin API v2). The defaults of `run-e2e-ui.ps1` are the DS 5.2 templates and image; certification requires Data Standard 5
   (below it the request modal does not list the environment, so this feature would time out).
   `run-e2e-ui.ps1 -OdsDataStandard <non-5>` or `E2E_SKIP_CERTIFICATION=1` skip the feature; see
   `eng/testing/README.md`.
@@ -73,9 +71,8 @@ Schools scenario. It runs in the `chromium-certification` project, after `chromi
   (`SIS Vendor` can only read education organizations). The new value carries a per-run suffix, so reruns
   keep passing. All four steps and the scenario status are asserted `Successful`.
 - `compose/.env.example` has `TPDM_ENABLED=false`: the DS 5.2 templates have no TPDM tables, and a school write fails
-  while the TPDM plugin is loaded. `run-e2e-ui.ps1` also sets `CERT_ENABLED=true` and
-  `VITE_SHOW_REQUEST_CERTIFICATION=true` in the generated `compose/.env`; with `-KeepEnvFile` or a reused
-  `compose/.env` it warns when these are not set, and you edit them yourself.
+  while the TPDM plugin is loaded. With `-KeepEnvFile` or a reused `compose/.env`, `run-e2e-ui.ps1` warns
+  when `TPDM_ENABLED` is not `false`, and you edit it yourself.
 - The `UPDATE` steps of the Schools scenario are recognised by their name (`update`), not by position; the
   test fails with the list of step names when it does not find two.
 - The Admin API rate limits `/connect/register`; the helper retries on 429 and can wait up to two minutes. Both ODS applications are created in the Given step, and the project timeout is 5 minutes to cover that worst case.

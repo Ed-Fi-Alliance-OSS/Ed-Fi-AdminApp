@@ -177,7 +177,6 @@ services:
       - SSL_VERIFICATION=${SSL_VERIFICATION:-true}
       - YOPASS_URL=${YOPASS_URL:-http://edfiadminapp-yopass:80}
       - AUDIT_LOGGING_ENABLED=${AUDIT_LOGGING_ENABLED:-true}
-      - CERT_ENABLED=${CERT_ENABLED:-false}
       - CERT_BRUNO_SRC_REF=${CERT_BRUNO_SRC_REF:-commit-f41d657ff1dcb6522264b4bcfe1628f04eb09cc3}
       - CERT_BRUNO_SRC_CHECKSUM=${CERT_BRUNO_SRC_CHECKSUM:-3a1daf650227086600f2e2dba94e421bb3b8fc1d91131ca571f416ee58c25f4f}
       - CERT_BRUNO_ON_DOWNLOAD_ERROR=${CERT_BRUNO_ON_DOWNLOAD_ERROR:-warning}
@@ -220,7 +219,6 @@ services:
         VITE_STARTING_GUIDE: '${VITE_STARTING_GUIDE:-${VITE_HELP_GUIDE}/system-administrators/global-administration-tasks}'
         VITE_CONTACT: '${VITE_CONTACT:-https://community.ed-fi.org/}'
         VITE_APPLICATION_NAME: '${VITE_APPLICATION_NAME:-Ed-Fi Admin App}'
-        VITE_SHOW_REQUEST_CERTIFICATION: '${VITE_SHOW_REQUEST_CERTIFICATION:-false}'
     profiles:
       - adminapp
     container_name: edfiadminapp-fe

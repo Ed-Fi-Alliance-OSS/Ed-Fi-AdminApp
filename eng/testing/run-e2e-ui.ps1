@@ -229,9 +229,7 @@ function Test-CertificationEnvSettings {
   param([string]$EnvPath, [string]$Reason)
 
   $expected = [ordered]@{
-    'CERT_ENABLED'                    = @{ Value = 'true'; Effect = 'the certification run cannot start' }
-    'VITE_SHOW_REQUEST_CERTIFICATION' = @{ Value = 'true'; Effect = 'the My products link is hidden' }
-    'TPDM_ENABLED'                    = @{ Value = 'false'; Effect = 'school updates fail with 500 on the Data Standard 5.2 templates' }
+    'TPDM_ENABLED' = @{ Value = 'false'; Effect = 'school updates fail with 500 on the Data Standard 5.2 templates' }
   }
   foreach ($key in $expected.Keys) {
     if ((Get-EnvFileValue -EnvPath $EnvPath -Key $key) -ne $expected[$key].Value) {
@@ -328,8 +326,7 @@ function Set-AdminAppEnvFile {
   $content = $content -replace '^EDFI_ODS_DATASET=.*$', 'EDFI_ODS_DATASET=populated'
 
   # Each rewrite must match exactly one line, like the MSSQL rewrites below.
-  # The certification feature needs the certification runtime and its UI, which are off by default.
-  $rewrites = [ordered]@{ 'CERT_ENABLED' = 'true'; 'VITE_SHOW_REQUEST_CERTIFICATION' = 'true' }
+  $rewrites = [ordered]@{}
   if ($OdsApiTag) { $rewrites['ODS_API_TAG_7X'] = $OdsApiTag }
   if ($OdsTemplateSqlFolder) { $rewrites['SQL_BACKUPS_FOLDER'] = (Resolve-Path -Path $OdsTemplateSqlFolder).Path }
   foreach ($key in $rewrites.Keys) {

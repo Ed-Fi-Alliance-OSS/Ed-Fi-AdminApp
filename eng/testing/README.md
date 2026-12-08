@@ -474,8 +474,7 @@ By default the stack is left running after the suite finishes (pass or fail), so
     Use the existing compose/.env as-is instead of regenerating it. Fails if the
     file is missing or its DB_ENGINE does not match -DbEngine. Without it, an
     existing compose/.env is also reused as is. In both cases a warning is printed
-    when CERT_ENABLED, VITE_SHOW_REQUEST_CERTIFICATION or TPDM_ENABLED do not have
-    the values the certification E2E needs (true, true, false).
+    when TPDM_ENABLED is not false, the value the certification E2E needs.
 
 -OdsDataStandard <string>
     Data Standard of the ODS template packages to download. Default: '5.2.0',
