@@ -34,12 +34,14 @@ export const pickNeededVars = (
             .filter((candidate) => candidate.pathGroup === pathGroup)
             .map((candidate) => candidate.displayOrder),
         );
+  type Order = (a: ReadinessScenario, b: ReadinessScenario) => number;
+  const untakenPathLast: Order = (a, b) => Number(isUntaken(a)) - Number(isUntaken(b));
   // A later scenario re-captures what an earlier one published, so its values are the latest.
+  const latestFirst: Order = (a, b) => unitOrder(b) - unitOrder(a);
+  const completedFirst: Order = (a, b) => Number(isCompleted(b)) - Number(isCompleted(a));
+  const catalogOrder: Order = (a, b) => a.displayOrder - b.displayOrder;
   const byPrecedence = ({ producer: a }: ResolvedNeed, { producer: b }: ResolvedNeed) =>
-    Number(isUntaken(a)) - Number(isUntaken(b)) ||
-    unitOrder(b) - unitOrder(a) ||
-    Number(isCompleted(b)) - Number(isCompleted(a)) ||
-    a.displayOrder - b.displayOrder;
+    untakenPathLast(a, b) || latestFirst(a, b) || completedFirst(a, b) || catalogOrder(a, b);
 
   const sources = resolveStepNeeds(scenario, step, catalogScenarios).sort(byPrecedence);
 
@@ -53,6 +55,12 @@ export const pickNeededVars = (
   }
   return picked;
 };
+
+/** What a step starts with: the needed values, then the scenario's own values on top. */
+export const restoredStepVars = (injected: CapturedVars, own: CapturedVars): CapturedVars => ({
+  ...injected,
+  ...own,
+});
 
 export const withoutUnchangedInjected = (
   captured: CapturedVars,

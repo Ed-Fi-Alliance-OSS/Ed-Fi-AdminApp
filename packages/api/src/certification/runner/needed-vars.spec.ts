@@ -1,6 +1,6 @@
 import 'reflect-metadata';
 import { ReadinessScenario } from '@edanalytics/models';
-import { pickNeededVars, withoutUnchangedInjected } from './needed-vars';
+import { pickNeededVars, restoredStepVars, withoutUnchangedInjected } from './needed-vars';
 
 const scenario = (
   scenarioId: number,
@@ -154,6 +154,15 @@ describe('pickNeededVars', () => {
 
   it('returns nothing for a scenario without needs', () => {
     expect(pickNeededVars(publish, null, catalog, { 1: { interventionId: 'I1' } })).toEqual({});
+  });
+});
+
+describe('restoredStepVars', () => {
+  it("starts from the needed values with the scenario's own values winning", () => {
+    expect(restoredStepVars({ staffId: 'needed', cohortId: 'C1' }, { staffId: 'own' })).toEqual({
+      staffId: 'own',
+      cohortId: 'C1',
+    });
   });
 });
 

@@ -62,7 +62,7 @@ import {
   readBrunoReport,
 } from './runner/bruno-report';
 import { CapturedVars, sanitizeCapturedVars } from './runner/captured-vars';
-import { pickNeededVars, withoutUnchangedInjected } from './runner/needed-vars';
+import { pickNeededVars, restoredStepVars, withoutUnchangedInjected } from './runner/needed-vars';
 import { createRunWorkspace, readStepInputNames } from './runner/run-workspace';
 import { validateStepInputs } from './runner/step-inputs';
 
@@ -570,7 +570,7 @@ export class CertificationService {
     });
     const storedVars = scenarioRow?.capturedVars ?? null;
     const ownVars = sanitizeCapturedVars(storedVars ?? {}) ?? {};
-    const restoredVars = { ...injectedVars, ...ownVars };
+    const restoredVars = restoredStepVars(injectedVars, ownVars);
     if (storedVars && sanitizeCapturedVars(storedVars) === null) {
       this.logger.warn(
         `Certification step ${step.stepId}: stored captured values were invalid and were ignored (keys: ${describeKeys(
