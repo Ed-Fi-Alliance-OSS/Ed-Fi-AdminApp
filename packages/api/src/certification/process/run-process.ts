@@ -8,6 +8,7 @@ export type ProcessResult =
 export interface RunProcessOptions {
   cwd: string;
   timeoutMs: number;
+  env?: NodeJS.ProcessEnv;
   stderrTailChars?: number;
   killGraceMs?: number;
 }
@@ -21,6 +22,7 @@ export function runProcess(
   {
     cwd,
     timeoutMs,
+    env,
     stderrTailChars = DEFAULT_STDERR_TAIL_CHARS,
     killGraceMs = DEFAULT_KILL_GRACE_MS,
   }: RunProcessOptions,
@@ -33,6 +35,7 @@ export function runProcess(
 
     const child = spawn(command, args, {
       cwd,
+      env,
       shell: false,
       windowsHide: true,
       // stdout is ignored, not piped: an unread pipe fills up and stalls the child.

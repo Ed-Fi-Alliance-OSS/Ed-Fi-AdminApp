@@ -75,6 +75,19 @@ describe('runProcess', () => {
     expect(result.kind === 'error' && result.error.message).toContain('ENOENT');
   });
 
+  it('gives the child only the env it is passed', async () => {
+    const result = await runProcess(
+      process.execPath,
+      [
+        '-e',
+        'process.exit(process.env.ONLY_VAR === "yes" && process.env.JEST_WORKER_ID === undefined ? 0 : 1)',
+      ],
+      { cwd: os.tmpdir(), timeoutMs: 10000, env: { ONLY_VAR: 'yes' } },
+    );
+
+    expect(result).toMatchObject({ kind: 'exited', code: 0 });
+  });
+
   it('spawns without a shell and hides the window', async () => {
     const spawn = jest.spyOn(childProcess, 'spawn');
     const cwd = os.tmpdir();

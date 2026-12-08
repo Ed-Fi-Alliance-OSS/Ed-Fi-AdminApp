@@ -4,7 +4,7 @@ import * as config from 'config';
 import * as fs from 'fs';
 import * as os from 'os';
 import * as path from 'path';
-import { ProcessResult, runProcess } from './run-process';
+import { ProcessResult, runProcess } from '../process/run-process';
 import AdmZip from 'adm-zip';
 import { CERT_MODEL, CertModel } from '@edanalytics/models';
 import { resolveNpmCommand } from './npm-command';

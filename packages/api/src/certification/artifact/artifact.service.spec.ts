@@ -5,11 +5,11 @@ import AdmZip from 'adm-zip';
 import { createHash } from 'crypto';
 import { ArtifactService } from './artifact.service';
 import { resolveNpmCommand } from './npm-command';
-import { ProcessResult, runProcess } from './run-process';
+import { ProcessResult, runProcess } from '../process/run-process';
 
 jest.mock('./npm-command');
 const mockResolveNpmCommand = jest.mocked(resolveNpmCommand);
-jest.mock('./run-process');
+jest.mock('../process/run-process');
 const mockRunProcess = jest.mocked(runProcess);
 
 jest.mock('config', () => ({

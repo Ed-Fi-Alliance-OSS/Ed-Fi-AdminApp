@@ -159,6 +159,19 @@ describe('runBrunoCli', () => {
     expect(result.timedOut).toBe(true);
   });
 
+  it('reports why the CLI could not be started', async () => {
+    const result = await runBrunoCli({
+      cliPath: script('ok.js', ''),
+      cwd: path.join(dir, 'missing-dir'),
+      args: [],
+      token: 't',
+      timeoutMs: 10_000,
+    });
+
+    expect(result).toMatchObject({ exitCode: null, timedOut: false });
+    expect(result.stderrTail).toContain('ENOENT');
+  });
+
   it('keeps only the tail of stderr', async () => {
     const cliPath = script('noisy.js', "process.stderr.write('x'.repeat(5000) + 'END');\n");
     const result = await runBrunoCli({
