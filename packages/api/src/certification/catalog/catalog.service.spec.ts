@@ -357,6 +357,29 @@ describe('CatalogService', () => {
 
       expect(warnSpy).toHaveBeenCalledWith(expect.stringContaining('missing.bru'));
     });
+
+    it('warns on a need naming no scenario and a step path group no scenario declares', async () => {
+      writeScenario(mtssRoot, 'v5', 'Producer', { '01 - a.bru': stepBru('a') });
+      writeScenario(mtssRoot, 'v5', 'Consumer', {
+        '01 - a.bru': stepBru('a'),
+        'scenario.config.json': JSON.stringify({
+          version: 1,
+          needs: [
+            { scenario: 'Producer', vars: ['x'] },
+            { scenario: 'Renamed Producer', vars: ['y'] },
+          ],
+          steps: { '01 - a.bru': { path: { group: 'renamed-group', choice: 1 } } },
+        }),
+      });
+      const warnSpy = jest.spyOn(Logger.prototype, 'warn').mockImplementation();
+
+      await service.sync('v2.1.0', [{ certificationType: 'MTSS', root: mtssRoot }]);
+
+      expect(warnSpy.mock.calls.map(([message]) => String(message))).toEqual([
+        'MTSS v5: scenario "Consumer" needs unknown scenario "Renamed Producer"',
+        'MTSS v5: step "01 - a.bru" of scenario "Consumer" is on path group "renamed-group", which no scenario declares',
+      ]);
+    });
   });
 
   it('sync should skip when artifact version is missing', async () => {

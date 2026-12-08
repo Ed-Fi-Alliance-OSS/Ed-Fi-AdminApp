@@ -139,6 +139,7 @@ export class CatalogService {
       `Syncing ${certificationType} catalog for ${artifactVersion}/${dataStandardVersion}...`,
     );
     const domains = this.parseDomains(versionRoot);
+    this.warnOnUnmatchedNames(`${certificationType} ${dataStandardVersion}`, domains);
 
     await this.dataSource.transaction(async (manager) => {
       await manager
@@ -311,6 +312,29 @@ export class CatalogService {
         this.logger.warn(
           `scenario.config.json in ${scenarioPath} references unknown step: ${configured}`,
         );
+      }
+    }
+  }
+
+  // A need or step path that matches nothing is ignored, so its step would run without waiting.
+  private warnOnUnmatchedNames(catalog: string, domains: ParsedDomain[]): void {
+    const scenarios = domains.flatMap((domain) => domain.scenarios);
+    const names = new Set(scenarios.map((scenario) => scenario.name));
+    const pathGroups = new Set(scenarios.flatMap((scenario) => scenario.pathGroup ?? []));
+    for (const scenario of scenarios) {
+      for (const need of scenario.needs ?? []) {
+        if (!names.has(need.scenario)) {
+          this.logger.warn(
+            `${catalog}: scenario "${scenario.name}" needs unknown scenario "${need.scenario}"`
+          );
+        }
+      }
+      for (const step of scenario.steps) {
+        if (step.pathGroup !== null && !pathGroups.has(step.pathGroup)) {
+          this.logger.warn(
+            `${catalog}: step "${step.fileName}" of scenario "${scenario.name}" is on path group "${step.pathGroup}", which no scenario declares`
+          );
+        }
       }
     }
   }
