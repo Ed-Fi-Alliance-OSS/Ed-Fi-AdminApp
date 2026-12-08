@@ -8,7 +8,7 @@ import {
 import { useCertificationRunEvents } from './useCertificationRunEvents';
 
 const APPROVED_NOTICE_LEAD =
-  "This run was approved. The reviewer is completing the final certification process, so steps can't be executed.";
+  "Test validation is complete. The reviewer is finishing the final certification process, so steps can't be executed.";
 
 /** Names that don't point the vendor at a person to contact. */
 const NOT_A_CONTACT = new Set([CERT_FORMER_USER_NAME, CERT_SYSTEM_ACTOR_NAME]);

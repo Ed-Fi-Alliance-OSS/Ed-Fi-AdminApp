@@ -13,7 +13,7 @@ jest.mock('../../api', () => ({ methods: {} }));
 jest.mock('./useCertificationRunEvents', () => ({ useCertificationRunEvents: jest.fn() }));
 
 const LEAD =
-  "This run was approved. The reviewer is completing the final certification process, so steps can't be executed.";
+  "Test validation is complete. The reviewer is finishing the final certification process, so steps can't be executed.";
 const WITH_NAME = `${LEAD} Contact Ann Reviewer for more details.`;
 const FALLBACK = `${LEAD} Contact your reviewer for more details.`;
 

@@ -1,7 +1,6 @@
 import {
   Alert,
   AlertIcon,
-  Badge,
   Box,
   Button,
   ButtonGroup,
@@ -29,8 +28,6 @@ import {
   CertificationStepDto,
   CertificationStepRunDto,
   CertificationStepRunsDto,
-  CERT_RUN_CATALOG_OUTDATED,
-  certRunModelNotRunnableMessage,
   isRunnableCertModel,
 } from '@edanalytics/models';
 import { certificationRunPath, myProductsPath } from '../../routes/paths';
@@ -40,6 +37,12 @@ import {
 } from '../../api-v2/useRunCertificationStep';
 import { CertificationAuthenticateForm } from './CertificationAuthenticateForm';
 import { isAuthValidFor, useCertificationAuth } from './CertificationAuthContext';
+import { CertificationStepName } from './CertificationStepName';
+import {
+  canRunStepIn,
+  CertificationStepNotice,
+  stepNoticeStateOf,
+} from './CertificationStepNotice';
 import { CertificationStepResponseDetails } from './CertificationStepResponseDetails';
 import { teamSnapshotSource } from './useCertificationStepSnapshot';
 import { CertificationStepResult } from './CertificationStepResult';
@@ -53,7 +56,7 @@ import {
 } from './certificationCatalog';
 import {
   classifyRunError,
-  STEP_STATUS_DISPLAY,
+  stepRowDisplay,
   toDisplayStatus,
   toParameterValues,
   toRunInputs,
@@ -66,6 +69,7 @@ import {
 import { toRunId, useCertificationRun } from './useCertificationRun';
 import { useCertificationScenarioStatuses } from './useCertificationScenarioStatuses';
 import { useCertificationStepRuns } from './useCertificationStepRuns';
+import { useStepReadiness } from './useStepReadiness';
 
 const UNKNOWN_RESULT_MESSAGE =
   "We couldn't confirm this run's result. It may still have been saved, so the step statuses have been refreshed.";
@@ -228,6 +232,15 @@ export const CertificationPageExecution = () => {
     [parameterDefinitions, selectedRun, validatedStep, typedValuesByStep],
   );
 
+  const { notRequiredIds, missingNeeds, takenPathChoice } = useStepReadiness({
+    domains: catalog.domains,
+    scenario: selected?.scenario,
+    scenarioSteps: scenarioRows,
+    runsByStepId: stepRuns.runsByStepId,
+    selectedStep: validatedStep,
+    scenarioStatuses,
+  });
+
   // The API refuses these environments too. The Scenarios page would only repeat this
   // warning, so Cancel goes back to My products.
   if (unsupportedMessage) {
@@ -260,6 +273,15 @@ export const CertificationPageExecution = () => {
   const mutationMatchesRun = run.variables === undefined || run.variables.runId === runId;
   const isRunningStep = (stepId: number) =>
     run.isPending && mutationMatchesRun && run.variables?.stepId === stepId;
+  const stepNotice = stepNoticeStateOf({
+    runModel,
+    isModelRunnable,
+    isCatalogOutdated: catalog.isCatalogOutdated,
+    takenPathChoice,
+    missingNeeds,
+    hasParameters: parameterDefinitions.length > 0,
+  });
+  const canRunStep = canRunStepIn(stepNotice);
   const canExecuteStep = parameterDefinitions.every((parameter) =>
     Boolean(parameterValues[parameter.parameterId]?.trim()),
   );
@@ -348,16 +370,18 @@ export const CertificationPageExecution = () => {
                   stepRuns.runsByStepId[row.stepId]?.status,
                   isRunningStep(row.stepId),
                 );
-                const display = STEP_STATUS_DISPLAY[status];
+                const display = stepRowDisplay(status, {
+                  isOptional: row.isOptional,
+                  isNotRequired: notRequiredIds.has(row.stepId),
+                });
                 return (
                   <Tr key={row.stepId}>
                     <Td>
-                      {stepNameOf(row)}
-                      {row.isOptional && (
-                        <Badge ml={2} colorScheme="gray">
-                          Optional
-                        </Badge>
-                      )}
+                      <CertificationStepName
+                        name={stepNameOf(row)}
+                        isOptional={row.isOptional}
+                        pathChoice={row.pathChoice}
+                      />
                     </Td>
                     <Td>
                       <CertificationStatusIndicator
@@ -401,54 +425,9 @@ export const CertificationPageExecution = () => {
                 borderRadius="md"
                 bg="gray.50"
               >
-                {/* Orange asks for input; a step with nothing to fill in gets a neutral blue note. */}
-                {!isModelRunnable ? (
-                  <Alert status="info" mb={4}>
-                    <AlertIcon />
-                    {certRunModelNotRunnableMessage(runModel)}
-                  </Alert>
-                ) : catalog.isCatalogOutdated ? (
-                  <Alert status="warning" mb={4}>
-                    <AlertIcon />
-                    {CERT_RUN_CATALOG_OUTDATED}
-                  </Alert>
-                ) : parameterDefinitions.length > 0 ? (
-                  <Box
-                    mb={4}
-                    p={3}
-                    border="1px solid"
-                    borderColor="orange.200"
-                    bg="orange.50"
-                    borderRadius="md"
-                  >
-                    <Text fontSize="md" fontWeight="semibold" color="orange.800" mb={1}>
-                      Enter Validation Parameters
-                    </Text>
-                    <Text fontSize="sm" color="orange.900">
-                      Complete the fields below, then click Execute step to run validation for the
-                      selected step.
-                    </Text>
-                  </Box>
-                ) : (
-                  <Box
-                    mb={4}
-                    p={3}
-                    border="1px solid"
-                    borderColor="blue.200"
-                    bg="blue.50"
-                    borderRadius="md"
-                  >
-                    <Text fontSize="md" fontWeight="semibold" color="blue.800" mb={1}>
-                      Ready to execute
-                    </Text>
-                    <Text fontSize="sm" color="blue.900">
-                      This step doesn't need any parameters. Click Execute step when you're ready.
-                    </Text>
-                  </Box>
-                )}
+                <CertificationStepNotice state={stepNotice} />
 
-                {isModelRunnable &&
-                  !catalog.isCatalogOutdated &&
+                {canRunStep &&
                   parameterDefinitions.map((parameter) => {
                     const { label, hint } = parameterFieldOf(parameter);
                     return (
@@ -489,8 +468,7 @@ export const CertificationPageExecution = () => {
                     colorScheme="primary"
                     type="button"
                     isDisabled={
-                      !isModelRunnable ||
-                      catalog.isCatalogOutdated ||
+                      !canRunStep ||
                       !isAuthenticated ||
                       !canExecuteStep ||
                       !scenarioStatuses.canExecuteSteps ||
@@ -523,6 +501,7 @@ export const CertificationPageExecution = () => {
                 <CertificationStepResult
                   run={selectedRun}
                   isRunning={isRunningStep(validatedStep.stepId)}
+                  isOptional={validatedStep.isOptional}
                 />
               </Box>
             </SimpleGrid>

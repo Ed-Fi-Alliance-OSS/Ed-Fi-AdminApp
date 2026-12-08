@@ -35,11 +35,6 @@ export class ArtifactService {
   private isRuntimeReady = false;
   private downloadedCollections: string[] = [CERT_MODEL.sis];
 
-  /** Absolute path to the SIS collection root inside the extracted artifact. */
-  get sisRoot(): string {
-    return this.collectionRoot(CERT_MODEL.sis);
-  }
-
   get collections(): CertificationCollection[] {
     return this.resolveCollections(this.downloadedCollections);
   }

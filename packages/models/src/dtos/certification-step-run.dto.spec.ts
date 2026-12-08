@@ -5,6 +5,7 @@ import {
   isSupportedSisVersion,
   PostCertificationStepRunDto,
   SUPPORTED_SIS_VERSIONS,
+  toCertificationScenarioStatusesDto,
   toCertificationStepRunDto,
   toCertificationStepRunsDto,
   toCertificationStepSnapshotDto,
@@ -51,6 +52,24 @@ describe('certification step run DTOs', () => {
 
   it('requires inputs to be an object', () => {
     expect(invalidProperties({ token: 't', inputs: 'nope' })).toContain('inputs');
+  });
+
+  it('serializes scenario statuses with captured variable names only', () => {
+    const dto = toCertificationScenarioStatusesDto({
+      run: null,
+      scenarios: [
+        {
+          scenarioId: 1,
+          status: 'completed',
+          capturedVarNames: ['a', 'b'],
+          capturedVars: { a: 1, b: 'x' },
+        },
+      ],
+    } as never);
+    expect(dto.scenarios).toEqual([
+      { scenarioId: 1, status: 'completed', capturedVarNames: ['a', 'b'] },
+    ]);
+    expect(JSON.stringify(dto)).not.toContain('"x"');
   });
 
   it('serializes a run result with its errors', () => {

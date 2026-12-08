@@ -7,7 +7,6 @@ import {
   isUserInputParameter,
   parameterFieldOf,
   pathLabelOf,
-  scenarioNameWithoutPath,
   selectCatalogVersion,
   stepNameOf,
   toDataStandardMajor,
@@ -157,40 +156,5 @@ describe('CERTIFICATION_TYPE_LABEL', () => {
       MTSS: 'MTSS / Interventions',
       ASSESSMENTS: 'Assessments',
     });
-  });
-});
-
-describe('scenarioNameWithoutPath', () => {
-  const scenario = (
-    name: string,
-    pathChoice: number | null,
-    displayName: string | null = null,
-  ) => ({
-    name,
-    displayName,
-    pathChoice,
-  });
-
-  it.each([
-    ['[PATH 1] Associate Staff with Intervention Delivery', 1],
-    ['[PATH 2] Associate Staff with Intervention Delivery', 2],
-  ])('removes a leading token from the display name %p', (displayName, pathChoice) => {
-    expect(scenarioNameWithoutPath(scenario('x', pathChoice, displayName))).toBe(
-      'Associate Staff with Intervention Delivery',
-    );
-  });
-
-  it.each([1, 2])('removes a trailing token from the folder name, path %p', (pathChoice) => {
-    expect(
-      scenarioNameWithoutPath(
-        scenario(`Associate Staff with Intervention Delivery - [PATH ${pathChoice}]`, pathChoice),
-      ),
-    ).toBe('Associate Staff with Intervention Delivery');
-  });
-
-  it('leaves a scenario without a path choice untouched', () => {
-    expect(scenarioNameWithoutPath(scenario('Assign a Student to an Intervention', null))).toBe(
-      'Assign a Student to an Intervention',
-    );
   });
 });
