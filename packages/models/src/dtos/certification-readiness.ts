@@ -49,6 +49,21 @@ export const scenarioNameWithoutPath = (scenario: {
   return scenario.pathChoice ? name.replace(PATH_TOKEN, ' ').trim() : name;
 };
 
+const OPTIONAL_TOKEN = /\s*-?\s*\[optional\]\s*-?\s*/i;
+const SEPARATOR_AT_ENDS = /^\s*-\s*|\s*-\s*$/g;
+
+/** The step name without the "[optional]" and "[PATH N]" tokens its badges already show. */
+export const stepNameWithoutTokens = (step: {
+  name: string;
+  isOptional: boolean;
+  pathChoice: number | null;
+}): string => {
+  let name = step.name;
+  if (step.isOptional) name = name.replace(OPTIONAL_TOKEN, ' - ');
+  if (step.pathChoice) name = name.replace(PATH_TOKEN, ' - ');
+  return name.replace(SEPARATOR_AT_ENDS, '').trim();
+};
+
 const groupBy = <T, K>(items: T[], keyOf: (item: T) => K): Map<K, T[]> => {
   const groups = new Map<K, T[]>();
   for (const item of items) groups.set(keyOf(item), [...(groups.get(keyOf(item)) ?? []), item]);

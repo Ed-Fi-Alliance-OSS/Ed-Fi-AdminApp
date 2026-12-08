@@ -304,6 +304,7 @@ describe('CertificationReviewStepsPage', () => {
     render(<CertificationReviewStepsPage />);
 
     expect(within(stepRow('Delete the event')).getByText('Optional')).toBeTruthy();
+    expect(within(stepRow('Staff path two')).getByText('PATH 2')).toBeTruthy();
     expect(within(stepRow('Staff path two')).getByText('Not required')).toBeTruthy();
     expect(within(stepRow('Staff path one')).queryByText('Not required')).toBeNull();
     expect(within(stepRow('Staff path one')).queryByText('Optional')).toBeNull();

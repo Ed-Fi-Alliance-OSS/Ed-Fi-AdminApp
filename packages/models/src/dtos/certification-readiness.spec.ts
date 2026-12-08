@@ -13,6 +13,7 @@ import {
   pathTakenInstead,
   resolveStepNeeds,
   scenarioNameWithoutPath,
+  stepNameWithoutTokens,
   missingNeedLabel,
   CERT_STEP_NEEDS_LIST_LEAD,
   statusByScenarioIdOf,
@@ -530,5 +531,44 @@ describe('scenarioNameWithoutPath', () => {
 
   it('prefers the display name, like the Scenarios table', () => {
     expect(scenarioNameWithoutPath(scenario('Folder name', null, 'Shown name'))).toBe('Shown name');
+  });
+});
+
+describe('stepNameWithoutTokens', () => {
+  const step = (name: string, isOptional = false, pathChoice: number | null = null) => ({
+    name,
+    isOptional,
+    pathChoice,
+  });
+
+  it.each([
+    [
+      step('08 - [optional] - 6th StudentInterventionAttendanceEvent is valid', true),
+      '08 - 6th StudentInterventionAttendanceEvent is valid',
+    ],
+    [
+      step('13 - [PATH 1] 1st Intervention staffs is valid', false, 1),
+      '13 - 1st Intervention staffs is valid',
+    ],
+    [
+      step('08 - [PATH 2] 1st StaffCohortAssociation is deleted', false, 2),
+      '08 - 1st StaffCohortAssociation is deleted',
+    ],
+    [step('[optional] Leading token', true), 'Leading token'],
+    [step('Trailing token [PATH 2]', false, 2), 'Trailing token'],
+  ])('removes the token the badges show: %p', (input, expected) => {
+    expect(stepNameWithoutTokens(input)).toBe(expected);
+  });
+
+  it('keeps a token the badges do not show', () => {
+    expect(stepNameWithoutTokens(step('08 - [optional] - Not optional in the config'))).toBe(
+      '08 - [optional] - Not optional in the config',
+    );
+  });
+
+  it('leaves a plain SIS step name untouched', () => {
+    expect(stepNameWithoutTokens(step('01 - 1st Student is valid'))).toBe(
+      '01 - 1st Student is valid',
+    );
   });
 });

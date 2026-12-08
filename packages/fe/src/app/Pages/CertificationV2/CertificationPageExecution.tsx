@@ -1,7 +1,6 @@
 import {
   Alert,
   AlertIcon,
-  Badge,
   Box,
   Button,
   ButtonGroup,
@@ -45,6 +44,7 @@ import {
 } from '../../api-v2/useRunCertificationStep';
 import { CertificationAuthenticateForm } from './CertificationAuthenticateForm';
 import { isAuthValidFor, useCertificationAuth } from './CertificationAuthContext';
+import { CertificationStepName } from './CertificationStepName';
 import { CertificationStepNeedsMessage } from './CertificationStepNeedsMessage';
 import { CertificationStepResponseDetails } from './CertificationStepResponseDetails';
 import { teamSnapshotSource } from './useCertificationStepSnapshot';
@@ -385,12 +385,11 @@ export const CertificationPageExecution = () => {
                 return (
                   <Tr key={row.stepId}>
                     <Td>
-                      {stepNameOf(row)}
-                      {row.isOptional && (
-                        <Badge ml={2} colorScheme="gray">
-                          Optional
-                        </Badge>
-                      )}
+                      <CertificationStepName
+                        name={stepNameOf(row)}
+                        isOptional={row.isOptional}
+                        pathChoice={row.pathChoice}
+                      />
                     </Td>
                     <Td>
                       <CertificationStatusIndicator

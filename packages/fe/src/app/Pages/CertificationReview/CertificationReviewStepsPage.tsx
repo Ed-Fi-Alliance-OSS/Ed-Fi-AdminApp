@@ -1,7 +1,6 @@
 import {
   Alert,
   AlertIcon,
-  Badge,
   Box,
   Button,
   ButtonGroup,
@@ -20,6 +19,7 @@ import { useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router';
 import { certificationReviewPath } from '../../routes/paths';
 import { CertificationStatusIndicator } from '../CertificationV2/CertificationStatusIndicator';
+import { CertificationStepName } from '../CertificationV2/CertificationStepName';
 import { CertificationStepResponseDetails } from '../CertificationV2/CertificationStepResponseDetails';
 import { CertificationStepResult } from '../CertificationV2/CertificationStepResult';
 import { NOT_REQUIRED_DISPLAY, toDisplayStatus } from '../CertificationV2/certificationStepResults';
@@ -156,12 +156,7 @@ export const CertificationReviewStepsPage = () => {
             return (
               <Tr key={step.stepId}>
                 <Td>
-                  {step.name}
-                  {step.isOptional && (
-                    <Badge ml={2} colorScheme="gray">
-                      Optional
-                    </Badge>
-                  )}
+                  <CertificationStepName {...step} />
                 </Td>
                 <Td>
                   <CertificationStatusIndicator
