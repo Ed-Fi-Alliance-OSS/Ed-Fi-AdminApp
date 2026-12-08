@@ -352,16 +352,18 @@ const fakeChild = ({
   code,
   stderr,
   error,
+  signal,
 }: {
   code?: number | null;
   stderr?: string;
   error?: Error;
+  signal?: NodeJS.Signals;
 }) => {
   const child = Object.assign(new EventEmitter(), { stderr: new EventEmitter() });
   setImmediate(() => {
     if (stderr) child.stderr.emit('data', Buffer.from(stderr));
     if (error) child.emit('error', error);
-    child.emit('close', error ? -2 : code);
+    child.emit('close', error ? -2 : code, signal ?? null);
   });
   return child;
 };
@@ -465,12 +467,17 @@ describe('ArtifactService: installRuntimeDependencies', () => {
     expect(settled).toBe(true);
   });
 
-  it('throws when npm ci is killed (timeout)', async () => {
+  it('throws when npm ci is killed (timeout) and logs the signal', async () => {
     fs.writeFileSync(path.join(tmpRoot, 'package-lock.json'), '{}');
-    jest.spyOn(childProcess, 'spawn').mockImplementation(() => fakeChild({ code: null }) as never);
+    jest
+      .spyOn(childProcess, 'spawn')
+      .mockImplementation(() => fakeChild({ code: null, signal: 'SIGTERM' }) as never);
+    const warn = jest.spyOn(asInternal(service).logger, 'warn').mockImplementation(() => undefined);
+
     await expect(asInternal(service).installRuntimeDependencies()).rejects.toThrow(
       'Bruno runtime dependencies could not be installed',
     );
+    expect(warn).toHaveBeenCalledWith(expect.stringContaining('SIGTERM'));
   });
 
   it('throws on a spawn error', async () => {

@@ -22,6 +22,7 @@ const STDERR_TAIL_LENGTH = 4096;
 
 interface NpmResult {
   code: number | null;
+  signal?: NodeJS.Signals | null;
   stderr: string;
   error?: Error;
 }
@@ -47,7 +48,7 @@ const runNpm = (command: string, args: string[], cwd: string): Promise<NpmResult
       stderr = (stderr + chunk.toString('utf8')).slice(-STDERR_TAIL_LENGTH);
     });
     child.on('error', (error) => settle({ code: null, stderr, error }));
-    child.on('close', (code) => settle({ code, stderr }));
+    child.on('close', (code, signal) => settle({ code, signal, stderr }));
   });
 
 @Injectable()
@@ -242,7 +243,9 @@ export class ArtifactService {
     }
 
     if (result.code !== 0) {
-      this.logger.warn(`Bruno runtime npm ci failed: ${result.stderr}`);
+      this.logger.warn(
+        `Bruno runtime npm ci failed (code ${result.code}, signal ${result.signal}): ${result.stderr}`,
+      );
       throw new Error('Bruno runtime dependencies could not be installed');
     }
 
