@@ -4,7 +4,7 @@ import * as config from 'config';
 import * as fs from 'fs';
 import * as os from 'os';
 import * as path from 'path';
-import { spawnSync } from 'child_process';
+import { ProcessResult, runProcess } from '../process/run-process';
 import AdmZip from 'adm-zip';
 import { CERT_MODEL, CertModel } from '@edanalytics/models';
 import { resolveNpmCommand } from './npm-command';
@@ -16,6 +16,7 @@ type ArtifactMetadata = { zipFileName: string; sha256: string; collections?: str
 const CERT_MODEL_VALUES: readonly string[] = Object.values(CERT_MODEL);
 const ZIP_FILE_NAME = /^[A-Za-z0-9._+-]+\.zip$/;
 const SHA256_HEX = /^[a-f0-9]{64}$/i;
+const NPM_CI_TIMEOUT_MS = 10 * 60 * 1000;
 
 @Injectable()
 export class ArtifactService {
@@ -138,8 +139,8 @@ export class ArtifactService {
       return;
     }
 
-    this.extractArtifact(zipBuffer);
-    this.installRuntimeDependencies();
+    await this.extractArtifact(zipBuffer);
+    await this.installRuntimeDependencies();
     this.writePersistedCollections();
     this.ensureEnvironmentFiles();
     this.writePersistedRef();
@@ -172,7 +173,7 @@ export class ArtifactService {
     this.logger.log(`Created environment placeholders: ${bruFile}`);
   }
 
-  private installRuntimeDependencies() {
+  private async installRuntimeDependencies(): Promise<void> {
     const pkgJson = path.join(this.runtimeRoot, 'package.json');
     if (!fs.existsSync(pkgJson)) {
       this.logger.log('No package.json in Bruno runtime; skipping npm install');
@@ -196,26 +197,30 @@ export class ArtifactService {
     const npmArgs = [...npm.prefixArgs, 'ci', '--no-audit', '--no-fund', '--ignore-scripts'];
 
     this.logger.log('Installing Bruno runtime dependencies (npm ci)...');
-    const result = spawnSync(npm.command, npmArgs, {
+    const result = await runProcess(npm.command, npmArgs, {
       cwd: this.runtimeRoot,
-      shell: false,
-      windowsHide: true,
-      encoding: 'utf8',
-      stdio: 'pipe',
-      timeout: 10 * 60 * 1000,
+      timeoutMs: NPM_CI_TIMEOUT_MS,
     });
 
-    if (result?.error) {
-      this.logger.warn(`Bruno runtime npm ci process error: ${result.error.message}`);
-      throw new Error('Bruno runtime dependencies could not be installed');
+    if (result.kind === 'exited' && result.code === 0) {
+      this.logger.log('Bruno runtime dependencies installed');
+      return;
     }
 
-    if (!result || result.status !== 0) {
-      this.logger.warn(`Bruno runtime npm ci failed: ${result && result.stderr}`);
-      throw new Error('Bruno runtime dependencies could not be installed');
-    }
+    this.logger.warn(this.npmCiFailureMessage(result));
+    await fs.promises.rm(nodeModulesDir, { recursive: true, force: true });
+    throw new Error('Bruno runtime dependencies could not be installed');
+  }
 
-    this.logger.log('Bruno runtime dependencies installed');
+  private npmCiFailureMessage(result: ProcessResult): string {
+    switch (result.kind) {
+      case 'error':
+        return `Bruno runtime npm ci process error: ${result.error.message}`;
+      case 'timeout':
+        return `Bruno runtime npm ci timed out after ${NPM_CI_TIMEOUT_MS / 60_000} minutes: ${result.stderrTail}`;
+      case 'exited':
+        return `Bruno runtime npm ci failed (exit ${result.code}): ${result.stderrTail}`;
+    }
   }
 
   private handleDownloadError(message: string): void {
@@ -321,7 +326,7 @@ export class ArtifactService {
     return zipBuffer;
   }
 
-  private extractArtifact(zipBuffer: Buffer): void {
+  private async extractArtifact(zipBuffer: Buffer): Promise<void> {
     const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'cert-artifact-'));
 
     try {
@@ -341,9 +346,7 @@ export class ArtifactService {
       const extractedBrunoDir = path.join(tmpDir, brunoEntry.name);
 
       // Remove stale runtime before moving in the fresh copy
-      if (fs.existsSync(this.runtimeRoot)) {
-        fs.rmSync(this.runtimeRoot, { recursive: true, force: true });
-      }
+      await fs.promises.rm(this.runtimeRoot, { recursive: true, force: true });
       fs.mkdirSync(path.dirname(this.runtimeRoot), { recursive: true });
       fs.renameSync(extractedBrunoDir, this.runtimeRoot);
 
@@ -351,7 +354,7 @@ export class ArtifactService {
     } finally {
       // Clean up the temp directory (best-effort)
       try {
-        fs.rmSync(tmpDir, { recursive: true, force: true });
+        await fs.promises.rm(tmpDir, { recursive: true, force: true });
       } catch (_) {
         // ignore cleanup errors
       }

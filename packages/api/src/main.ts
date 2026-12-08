@@ -25,8 +25,7 @@ import {
   describeMissingDatabase,
   findMissingDatabase,
 } from './database/mssql-connection';
-import { ArtifactService } from './certification/artifact/artifact.service';
-import { CatalogService } from './certification/catalog/catalog.service';
+import { startCertificationRuntime } from './certification/start-certification-runtime';
 import { AggregateErrorHandler } from './app/aggregate-error-handler';
 import { AggregateErrorFilter } from './app/aggregate-error.filter';
 import { AuditActionMiddleware } from './audit/audit-action.middleware';
@@ -325,34 +324,7 @@ async function bootstrap() {
   }
   Logger.log(`🚀 Application is running on: http://localhost:${port}/${globalPrefix}`);
 
-  // Initialize certification runtime workspace
-  if (config.CERT_ENABLED === false || config.CERT_ENABLED === 'false') {
-    Logger.log('Certification runtime disabled (CERT_ENABLED=false)');
-  } else {
-    try {
-      const artifactService = app.get(ArtifactService, { strict: false });
-      await artifactService.ensureRuntimeReady();
-      if (artifactService.isRunTimeReady) {
-        Logger.log('Certification runtime ensured');
-
-        const catalogService = app.get(CatalogService, { strict: false });
-        const skipped = await catalogService.sync(
-          artifactService.currentRef,
-          artifactService.collections,
-        );
-        if (skipped.length === 0) {
-          Logger.log('Certification catalog sync complete');
-        } else {
-          Logger.warn(`Certification catalog sync complete, skipped: ${skipped.join(', ')}`);
-        }
-      } else {
-        Logger.warn('Certification runtime is not ready; skipping catalog sync');
-      }
-    } catch (err) {
-      const details = err instanceof Error ? (err.stack ?? err.message) : String(err);
-      Logger.error(`Certification runtime failed: ${details}`);
-    }
-  }
+  void startCertificationRuntime(app);
 
   // Set up global error handlers for AggregateError and other unhandled errors
   process.on('uncaughtException', (error) => {
