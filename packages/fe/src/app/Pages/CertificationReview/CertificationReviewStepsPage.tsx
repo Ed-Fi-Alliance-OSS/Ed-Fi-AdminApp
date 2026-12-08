@@ -1,6 +1,7 @@
 import {
   Alert,
   AlertIcon,
+  Badge,
   Box,
   Button,
   ButtonGroup,
@@ -21,9 +22,13 @@ import { certificationReviewPath } from '../../routes/paths';
 import { CertificationStatusIndicator } from '../CertificationV2/CertificationStatusIndicator';
 import { CertificationStepResponseDetails } from '../CertificationV2/CertificationStepResponseDetails';
 import { CertificationStepResult } from '../CertificationV2/CertificationStepResult';
-import { toDisplayStatus } from '../CertificationV2/certificationStepResults';
+import { NOT_REQUIRED_DISPLAY, toDisplayStatus } from '../CertificationV2/certificationStepResults';
 import { CertificationReviewHeader } from './CertificationReviewHeader';
-import { REVIEW_PAGE_TITLE, REVIEW_STEP_STATUS_DISPLAY } from './reviewDisplay';
+import {
+  REVIEW_PAGE_TITLE,
+  REVIEW_STEP_STATUS_DISPLAY,
+  reviewNotRequiredStepIds,
+} from './reviewDisplay';
 import { ReviewRunAlert } from './ReviewRunAlert';
 import { useReviewRun } from './useReviewRun';
 
@@ -102,6 +107,7 @@ export const CertificationReviewStepsPage = () => {
     );
   }
 
+  const notRequiredIds = reviewNotRequiredStepIds(scenario, data.scenarios);
   const openStep = scenario.steps.find((step) => step.stepId === openStepId);
   const openResult = openStep?.result ?? undefined;
 
@@ -144,12 +150,22 @@ export const CertificationReviewStepsPage = () => {
         <Tbody>
           {scenario.steps.map((step) => {
             const status = toDisplayStatus(step.result?.status, false);
+            const display = notRequiredIds.has(step.stepId)
+              ? NOT_REQUIRED_DISPLAY
+              : REVIEW_STEP_STATUS_DISPLAY[status];
             return (
               <Tr key={step.stepId}>
-                <Td>{step.name}</Td>
+                <Td>
+                  {step.name}
+                  {step.isOptional && (
+                    <Badge ml={2} colorScheme="gray">
+                      Optional
+                    </Badge>
+                  )}
+                </Td>
                 <Td>
                   <CertificationStatusIndicator
-                    display={REVIEW_STEP_STATUS_DISPLAY[status]}
+                    display={display}
                     fontWeight={status === 'notExecuted' ? 'normal' : 'medium'}
                   />
                 </Td>

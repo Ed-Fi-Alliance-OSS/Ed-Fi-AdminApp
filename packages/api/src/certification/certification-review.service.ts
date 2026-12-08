@@ -260,6 +260,9 @@ export class CertificationReviewService {
               return {
                 stepId: step.stepId,
                 name: nameOf(step.displayName, step.stepName),
+                isOptional: step.isOptional,
+                pathGroup: step.pathGroup,
+                pathChoice: step.pathChoice,
                 result: stepRun ? toSavedStepRunDto(stepRun, errors) : null,
               };
             });
@@ -271,6 +274,8 @@ export class CertificationReviewService {
               scenarioId: scenario.scenarioId,
               domainName: nameOf(domain.displayName, domain.name),
               name: nameOf(scenario.displayName, scenario.name),
+              pathGroup: scenario.pathGroup,
+              pathChoice: scenario.pathChoice,
               status: isScenarioStatus(savedStatus) ? savedStatus : null,
               steps: scenarioSteps,
             },
