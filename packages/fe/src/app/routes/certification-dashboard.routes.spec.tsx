@@ -1,4 +1,3 @@
-import { config } from '../../config/config';
 import { CertificationDashboardPage } from '../Pages/CertificationDashboard/CertificationDashboardPage';
 import { CertificationReviewPage } from '../Pages/CertificationReview/CertificationReviewPage';
 import { CertificationReviewStepsPage } from '../Pages/CertificationReview/CertificationReviewStepsPage';
@@ -15,14 +14,9 @@ jest.mock('../Pages/CertificationReview/CertificationReviewStepsPage', () => ({
 }));
 // paths.ts only needs useNavContext from the helpers barrel, which pulls in ESM-only modules.
 jest.mock('../helpers', () => ({ useNavContext: jest.fn() }));
-jest.mock('../../config/config', () => ({ config: { showRequestCertification: false } }));
 
 describe('getCertificationDashboardRoutes', () => {
-  afterEach(() => jest.restoreAllMocks());
-
-  it('registers /certification/dashboard when the flag is on', () => {
-    jest.replaceProperty(config, 'showRequestCertification', true);
-
+  it('registers /certification/dashboard', () => {
     const route = getCertificationDashboardRoutes().find(
       (r) => r.path === '/certification/dashboard',
     );
@@ -32,9 +26,7 @@ describe('getCertificationDashboardRoutes', () => {
     expect((route?.handle as { crumb: () => string }).crumb()).toBe('Certification dashboard');
   });
 
-  it('registers the review page when the flag is on', () => {
-    jest.replaceProperty(config, 'showRequestCertification', true);
-
+  it('registers the review page', () => {
     const route = getCertificationDashboardRoutes().find(
       (r) => r.path === '/certification/runs/:runId/review',
     );
@@ -44,9 +36,7 @@ describe('getCertificationDashboardRoutes', () => {
     expect((route?.handle as { crumb: () => string }).crumb()).toBe('Review');
   });
 
-  it('registers the review steps page when the flag is on', () => {
-    jest.replaceProperty(config, 'showRequestCertification', true);
-
+  it('registers the review steps page', () => {
     const route = getCertificationDashboardRoutes().find(
       (r) => r.path === '/certification/runs/:runId/review/steps',
     );
@@ -56,8 +46,11 @@ describe('getCertificationDashboardRoutes', () => {
     expect((route?.handle as { crumb: () => string }).crumb()).toBe('Steps');
   });
 
-  it('registers nothing when the flag is off', () => {
-    jest.replaceProperty(config, 'showRequestCertification', false);
-    expect(getCertificationDashboardRoutes()).toEqual([]);
+  it('always registers the three certification routes', () => {
+    expect(getCertificationDashboardRoutes().map((r) => r.path)).toEqual([
+      '/certification/dashboard',
+      '/certification/runs/:runId/review',
+      '/certification/runs/:runId/review/steps',
+    ]);
   });
 });

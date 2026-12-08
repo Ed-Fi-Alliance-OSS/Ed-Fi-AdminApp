@@ -2,7 +2,6 @@ import 'reflect-metadata';
 import '@testing-library/jest-dom';
 import { render, screen } from '@testing-library/react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { config } from '../../config/config';
 import { authorize, useAuthorize } from '../helpers';
 import { GlobalNav } from './GlobalNav';
 
@@ -19,8 +18,6 @@ jest.mock('react-router', () => ({
 jest.mock('../api', () => ({
   sbEnvironmentQueries: { getAll: jest.fn(() => ({ queryKey: ['sb-environments-key'] })) },
 }));
-
-jest.mock('../../config/config', () => ({ config: { showRequestCertification: true } }));
 
 jest.mock('../routes/paths', () => ({
   usePaths: jest.fn(() => ({
@@ -60,12 +57,11 @@ describe('GlobalNav — Certification menu', () => {
     (useQueryClient as jest.Mock).mockReturnValue({});
     (useQuery as jest.Mock).mockReturnValue({ data: undefined });
     (useAuthorize as jest.Mock).mockReturnValue(false);
-    jest.replaceProperty(config, 'showRequestCertification', true);
   });
 
   afterEach(() => jest.restoreAllMocks());
 
-  it('shows Certification heading and Dashboard when privileged and flag on', () => {
+  it('shows Certification heading and Dashboard when privileged', () => {
     grantAllExcept();
     render(<GlobalNav />);
     expect(screen.getByText('Certification')).toBeInTheDocument();
@@ -74,14 +70,6 @@ describe('GlobalNav — Certification menu', () => {
 
   it('hides it without certification:read', () => {
     grantAllExcept('certification:read');
-    render(<GlobalNav />);
-    expect(screen.queryByText('Certification')).not.toBeInTheDocument();
-    expect(screen.queryByText('Dashboard')).not.toBeInTheDocument();
-  });
-
-  it('hides it when the flag is off', () => {
-    jest.replaceProperty(config, 'showRequestCertification', false);
-    grantAllExcept();
     render(<GlobalNav />);
     expect(screen.queryByText('Certification')).not.toBeInTheDocument();
     expect(screen.queryByText('Dashboard')).not.toBeInTheDocument();

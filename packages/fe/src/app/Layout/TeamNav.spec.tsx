@@ -38,7 +38,7 @@ jest.mock('../api-v2', () => ({
 }));
 
 // TeamNav imports GlobalNav helpers, and GlobalNav reads the certification flag from config.
-jest.mock('../../config/config', () => ({ config: { showRequestCertification: false } }));
+jest.mock('../../config/config', () => ({ config: {} }));
 
 jest.mock('../routes/paths', () => ({
   usePaths: jest.fn(() => ({
