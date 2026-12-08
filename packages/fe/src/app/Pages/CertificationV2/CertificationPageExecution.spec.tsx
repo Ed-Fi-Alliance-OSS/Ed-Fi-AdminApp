@@ -1326,6 +1326,20 @@ describe('CertificationPageExecution', () => {
       expect(within(row).getByText('Failed')).toBeTruthy();
       expect(within(row).getByText('Optional')).toBeTruthy();
     });
+
+    it("notes on an open failed optional step that it doesn't affect the scenario result", () => {
+      (useCertificationSteps as jest.Mock).mockReturnValue({
+        steps: [steps[0], { ...steps[1], isOptional: true }],
+        isPending: false,
+      });
+      mockStepRuns({ 190: { ...savedFailure, stepId: 190 } });
+      mockRunState(true, { runId: 7 }, { statusByScenarioId: { 60: 'completed' } });
+      renderMtss(1);
+
+      expect(
+        screen.getByText("Optional: this step doesn't affect the scenario result."),
+      ).toBeTruthy();
+    });
   });
 
   it('marks an optional step', () => {

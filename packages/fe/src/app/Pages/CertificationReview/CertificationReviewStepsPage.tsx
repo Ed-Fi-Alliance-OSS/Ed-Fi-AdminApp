@@ -22,7 +22,7 @@ import { CertificationStatusIndicator } from '../CertificationV2/CertificationSt
 import { CertificationStepName } from '../CertificationV2/CertificationStepName';
 import { CertificationStepResponseDetails } from '../CertificationV2/CertificationStepResponseDetails';
 import { CertificationStepResult } from '../CertificationV2/CertificationStepResult';
-import { NOT_REQUIRED_DISPLAY, toDisplayStatus } from '../CertificationV2/certificationStepResults';
+import { stepRowDisplay, toDisplayStatus } from '../CertificationV2/certificationStepResults';
 import { CertificationReviewHeader } from './CertificationReviewHeader';
 import {
   REVIEW_PAGE_TITLE,
@@ -150,9 +150,11 @@ export const CertificationReviewStepsPage = () => {
         <Tbody>
           {scenario.steps.map((step) => {
             const status = toDisplayStatus(step.result?.status, false);
-            const display = notRequiredIds.has(step.stepId)
-              ? NOT_REQUIRED_DISPLAY
-              : REVIEW_STEP_STATUS_DISPLAY[status];
+            const display = stepRowDisplay(
+              status,
+              { isOptional: step.isOptional, isNotRequired: notRequiredIds.has(step.stepId) },
+              REVIEW_STEP_STATUS_DISPLAY,
+            );
             return (
               <Tr key={step.stepId}>
                 <Td>
@@ -194,6 +196,7 @@ export const CertificationReviewStepsPage = () => {
             <CertificationStepResult
               run={openResult}
               isRunning={false}
+              isOptional={openStep.isOptional}
               notRunMessage="This step wasn't run."
             />
           </Box>
