@@ -862,6 +862,7 @@ describe('CertificationService.runStep', () => {
         select: {
           scenarioId: true,
           name: true,
+          displayName: true,
           displayOrder: true,
           pathGroup: true,
           pathChoice: true,
@@ -884,11 +885,11 @@ describe('CertificationService.runStep', () => {
       await expect(result).rejects.toBeInstanceOf(ConflictException);
       await expect(result).rejects.toMatchObject({
         status: 409,
-        message: certStepNeedsMessage([{ scenarioNames: ['Publish'] }]),
+        message: certStepNeedsMessage([{ scenarioName: 'Publish', anyOfPathChoices: [] }]),
       });
-      expect(CERT_RUN_MESSAGES.missingNeeds([{ scenarioNames: ['Publish'] }])).toBe(
-        "Run 'Publish' first.",
-      );
+      expect(
+        CERT_RUN_MESSAGES.missingNeeds([{ scenarioName: 'Publish', anyOfPathChoices: [] }]),
+      ).toBe("Run 'Publish' first.");
       expect(readStepInputNames).not.toHaveBeenCalled();
       expect(tryAcquire).not.toHaveBeenCalled();
       expect(targetService.resolve).not.toHaveBeenCalled();

@@ -15,6 +15,7 @@ export type ReadinessStepRun = { stepId: number; status: string };
 export type ReadinessScenario = {
   scenarioId: number;
   name: string;
+  displayName?: string | null;
   displayOrder: number;
   pathGroup: string | null;
   pathChoice: number | null;
@@ -22,8 +23,7 @@ export type ReadinessScenario = {
 };
 export type ScenarioProgress = { status?: CertScenarioStatus; capturedVarNames: readonly string[] };
 export type ProgressByScenarioId = Partial<Record<number, ScenarioProgress>>;
-/** Alternatives: more than one name only when any choice of a path group would do. */
-export type MissingNeed = { scenarioNames: string[] };
+export type MissingNeed = { scenarioName: string; anyOfPathChoices: number[] };
 export type TakenPathChoices = ReadonlyMap<string, ReadonlySet<number | null>>;
 
 export const statusByScenarioIdOf = (
@@ -36,6 +36,18 @@ export const statusByScenarioIdOf = (
   );
 
 type GroupedScenario = Pick<ReadinessScenario, 'scenarioId'> & { pathGroup?: string | null };
+
+const PATH_TOKEN = /\s*-?\s*\[PATH\s*\d+\]\s*-?\s*/i;
+
+/** The display name without its "[PATH N]" token, which the page shows as a PATH badge. */
+export const scenarioNameWithoutPath = (scenario: {
+  displayName?: string | null;
+  name: string;
+  pathChoice: number | null;
+}): string => {
+  const name = scenario.displayName?.trim() || scenario.name;
+  return scenario.pathChoice ? name.replace(PATH_TOKEN, ' ').trim() : name;
+};
 
 const groupBy = <T, K>(items: T[], keyOf: (item: T) => K): Map<K, T[]> => {
   const groups = new Map<K, T[]>();
@@ -255,12 +267,23 @@ export const findMissingNeeds = (
       alternatives.map(({ target }) => target).sort((a, b) => a.displayOrder - b.displayOrder),
     )
     .sort((a, b) => a[0].displayOrder - b[0].displayOrder)
-    .map((targets) => ({ scenarioNames: targets.map((target) => target.name) }));
+    .map((targets) => ({
+      scenarioName: scenarioNameWithoutPath(targets[0]),
+      anyOfPathChoices: targets.flatMap((target) => target.pathChoice ?? []),
+    }));
 };
 
-export const certStepNeedsMessage = (missing: MissingNeed[]): string =>
-  missing.length === 0
-    ? ''
-    : `Run ${missing
-        .map((need) => need.scenarioNames.map((name) => `'${name}'`).join(' or '))
-        .join(' and ')} first.`;
+export const missingNeedLabel = ({ scenarioName, anyOfPathChoices }: MissingNeed): string =>
+  anyOfPathChoices.length === 0
+    ? scenarioName
+    : `${scenarioName} (${anyOfPathChoices.map((choice) => `PATH ${choice}`).join(' or ')})`;
+
+export const CERT_STEP_NEEDS_LIST_LEAD = 'Run these scenarios first:';
+
+export const certStepNeedsMessage = (missing: MissingNeed[]): string => {
+  const labels = missing.map((need) => `'${missingNeedLabel(need)}'`);
+  if (labels.length === 0) return '';
+  return labels.length === 1
+    ? `Run ${labels[0]} first.`
+    : `${CERT_STEP_NEEDS_LIST_LEAD} ${labels.join(', ')}.`;
+};

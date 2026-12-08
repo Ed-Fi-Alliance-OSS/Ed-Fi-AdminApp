@@ -12,6 +12,9 @@ import {
   notRequiredStepIds,
   pathTakenInstead,
   resolveStepNeeds,
+  scenarioNameWithoutPath,
+  missingNeedLabel,
+  CERT_STEP_NEEDS_LIST_LEAD,
   statusByScenarioIdOf,
   takenScenarioPathChoices,
 } from './certification-readiness';
@@ -249,11 +252,11 @@ describe('findMissingNeeds', () => {
   const captured = (...capturedVarNames: string[]): ScenarioProgress => ({ capturedVarNames });
   const nonPathStep = { pathGroup: null, pathChoice: null };
   const recordReady = { 3: { status: 'completed' as const, capturedVarNames: [] } };
+  const plain = (scenarioName: string) => ({ scenarioName, anyOfPathChoices: [] });
+  const STAFF = 'Associate Staff with Intervention Delivery';
 
   it('reports an untouched needed scenario', () => {
-    expect(findMissingNeeds(byName(ASSIGN), nonPathStep, MTSS, {})).toEqual([
-      { scenarioNames: [PUBLISH] },
-    ]);
+    expect(findMissingNeeds(byName(ASSIGN), nonPathStep, MTSS, {})).toEqual([plain(PUBLISH)]);
   });
 
   it('is met when the needed vars were captured, even by a failed scenario', () => {
@@ -272,18 +275,18 @@ describe('findMissingNeeds', () => {
 
   it('need met by a completed scenario even with vars missing', () => {
     const missing = findMissingNeeds(byName(RECOVERY), nonPathStep, MTSS, recordReady);
-    expect(missing).not.toContainEqual({ scenarioNames: [RECORD] });
+    expect(missing).not.toContainEqual(plain(RECORD));
   });
 
   it('groups path needs into one alternative when neither choice captured', () => {
     expect(findMissingNeeds(byName(RECOVERY), nonPathStep, MTSS, recordReady)).toEqual([
-      { scenarioNames: [PATH_1, PATH_2] },
+      { scenarioName: STAFF, anyOfPathChoices: [1, 2] },
     ]);
   });
 
   it('treats a null step like a non-path step', () => {
     expect(findMissingNeeds(byName(RECOVERY), null, MTSS, recordReady)).toEqual([
-      { scenarioNames: [PATH_1, PATH_2] },
+      { scenarioName: STAFF, anyOfPathChoices: [1, 2] },
     ]);
   });
 
@@ -302,13 +305,22 @@ describe('findMissingNeeds', () => {
         ...recordReady,
         6: captured('firstCohortIdentifier', 'firstStaffCohortAssociationUniqueId'),
       }),
-    ).toEqual([{ scenarioNames: [PATH_1] }]);
+    ).toEqual([{ scenarioName: STAFF, anyOfPathChoices: [1] }]);
   });
 
   it('orders missing needs by catalog display order', () => {
     expect(findMissingNeeds(byName(RECOVERY), nonPathStep, MTSS, {})).toEqual([
-      { scenarioNames: [RECORD] },
-      { scenarioNames: [PATH_1, PATH_2] },
+      plain(RECORD),
+      { scenarioName: STAFF, anyOfPathChoices: [1, 2] },
+    ]);
+  });
+
+  it('names a needed scenario by its display name', () => {
+    const shown = MTSS.map((item) =>
+      item.name === PUBLISH ? { ...item, displayName: 'Publish interventions' } : item,
+    );
+    expect(findMissingNeeds(byName(ASSIGN), nonPathStep, shown, {})).toEqual([
+      plain('Publish interventions'),
     ]);
   });
 
@@ -328,27 +340,44 @@ describe('findMissingNeeds', () => {
     ]);
     expect(
       findMissingNeeds(repeated, nonPathStep, MTSS, { 1: captured('firstInterventionUniqueId') }),
-    ).toEqual([{ scenarioNames: [PUBLISH] }]);
+    ).toEqual([plain(PUBLISH)]);
   });
 });
 
 describe('certStepNeedsMessage', () => {
-  it('names one scenario', () => {
-    expect(certStepNeedsMessage([{ scenarioNames: ['A'] }])).toBe("Run 'A' first.");
+  const need = (scenarioName: string, anyOfPathChoices: number[] = []) => ({
+    scenarioName,
+    anyOfPathChoices,
   });
 
-  it('joins alternatives with or', () => {
-    expect(certStepNeedsMessage([{ scenarioNames: ['A', 'B'] }])).toBe("Run 'A' or 'B' first.");
+  it('names one scenario in a sentence', () => {
+    expect(certStepNeedsMessage([need('A')])).toBe("Run 'A' first.");
   });
 
-  it('joins several needs with and', () => {
-    expect(certStepNeedsMessage([{ scenarioNames: ['A'] }, { scenarioNames: ['B', 'C'] }])).toBe(
-      "Run 'A' and 'B' or 'C' first.",
+  it('names the path choices that would do', () => {
+    expect(certStepNeedsMessage([need('Staff', [1, 2])])).toBe(
+      "Run 'Staff (PATH 1 or PATH 2)' first.",
     );
+  });
+
+  it('lists several scenarios after a lead', () => {
+    expect(certStepNeedsMessage([need('A'), need('Staff', [1, 2])])).toBe(
+      `${CERT_STEP_NEEDS_LIST_LEAD} 'A', 'Staff (PATH 1 or PATH 2)'.`,
+    );
+    expect(CERT_STEP_NEEDS_LIST_LEAD).toBe('Run these scenarios first:');
   });
 
   it('is empty when nothing is missing', () => {
     expect(certStepNeedsMessage([])).toBe('');
+  });
+});
+
+describe('missingNeedLabel', () => {
+  it('is the scenario name, with its path choices when any would do', () => {
+    expect(missingNeedLabel({ scenarioName: 'A', anyOfPathChoices: [] })).toBe('A');
+    expect(missingNeedLabel({ scenarioName: 'Staff', anyOfPathChoices: [1] })).toBe(
+      'Staff (PATH 1)',
+    );
   });
 });
 
@@ -462,5 +491,44 @@ describe('statusByScenarioIdOf', () => {
         3: { status: 'failed', capturedVarNames: [] },
       }),
     ).toEqual({ 1: 'completed', 3: 'failed' });
+  });
+});
+
+describe('scenarioNameWithoutPath', () => {
+  const scenario = (
+    name: string,
+    pathChoice: number | null,
+    displayName: string | null = null,
+  ) => ({
+    name,
+    displayName,
+    pathChoice,
+  });
+
+  it.each([
+    ['[PATH 1] Associate Staff with Intervention Delivery', 1],
+    ['[PATH 2] Associate Staff with Intervention Delivery', 2],
+  ])('removes a leading token from the display name %p', (displayName, pathChoice) => {
+    expect(scenarioNameWithoutPath(scenario('x', pathChoice, displayName))).toBe(
+      'Associate Staff with Intervention Delivery',
+    );
+  });
+
+  it.each([1, 2])('removes a trailing token from the folder name, path %p', (pathChoice) => {
+    expect(
+      scenarioNameWithoutPath(
+        scenario(`Associate Staff with Intervention Delivery - [PATH ${pathChoice}]`, pathChoice),
+      ),
+    ).toBe('Associate Staff with Intervention Delivery');
+  });
+
+  it('leaves a scenario without a path choice untouched', () => {
+    expect(scenarioNameWithoutPath(scenario('Assign a Student to an Intervention', null))).toBe(
+      'Assign a Student to an Intervention',
+    );
+  });
+
+  it('prefers the display name, like the Scenarios table', () => {
+    expect(scenarioNameWithoutPath(scenario('Folder name', null, 'Shown name'))).toBe('Shown name');
   });
 });

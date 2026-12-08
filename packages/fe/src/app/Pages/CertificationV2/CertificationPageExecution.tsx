@@ -31,7 +31,6 @@ import {
   CertificationStepRunsDto,
   CERT_RUN_CATALOG_OUTDATED,
   certRunModelNotRunnableMessage,
-  certStepNeedsMessage,
   certStepPathTakenMessage,
   findMissingNeeds,
   isRunnableCertModel,
@@ -46,6 +45,7 @@ import {
 } from '../../api-v2/useRunCertificationStep';
 import { CertificationAuthenticateForm } from './CertificationAuthenticateForm';
 import { isAuthValidFor, useCertificationAuth } from './CertificationAuthContext';
+import { CertificationStepNeedsMessage } from './CertificationStepNeedsMessage';
 import { CertificationStepResponseDetails } from './CertificationStepResponseDetails';
 import { teamSnapshotSource } from './useCertificationStepSnapshot';
 import { CertificationStepResult } from './CertificationStepResult';
@@ -452,7 +452,7 @@ export const CertificationPageExecution = () => {
                 ) : isStepBlocked ? (
                   <Alert status="warning" mb={4}>
                     <AlertIcon />
-                    {certStepNeedsMessage(missingNeeds)}
+                    <CertificationStepNeedsMessage missing={missingNeeds} />
                   </Alert>
                 ) : parameterDefinitions.length > 0 ? (
                   <Box

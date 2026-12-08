@@ -25,6 +25,7 @@ import {
   CERT_RUN_CATALOG_OUTDATED,
   isRunnableCertModel,
   notRequiredScenarioIds,
+  scenarioNameWithoutPath,
 } from '@edanalytics/models';
 import { ReactNode, useMemo, useState } from 'react';
 import { useNavigate, useParams } from 'react-router';
@@ -42,7 +43,6 @@ import {
   displayNameOf,
   formatArtifactVersion,
   pathLabelOf,
-  scenarioNameWithoutPath,
 } from './certificationCatalog';
 import { useCertificationCatalog } from './useCertificationCatalog';
 import { toRunId, useCertificationRun } from './useCertificationRun';

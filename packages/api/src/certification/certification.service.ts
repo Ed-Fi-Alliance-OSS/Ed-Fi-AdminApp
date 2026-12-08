@@ -144,11 +144,12 @@ const stepSegments = (step: StepCatalog): string[] => [
 const toReadinessScenario = (
   scenario: Pick<
     ScenarioCatalog,
-    'scenarioId' | 'name' | 'displayOrder' | 'pathGroup' | 'pathChoice' | 'needs'
+    'scenarioId' | 'name' | 'displayName' | 'displayOrder' | 'pathGroup' | 'pathChoice' | 'needs'
   >,
 ): ReadinessScenario => ({
   scenarioId: scenario.scenarioId,
   name: scenario.name,
+  displayName: scenario.displayName,
   displayOrder: scenario.displayOrder,
   pathGroup: scenario.pathGroup,
   pathChoice: scenario.pathChoice,
@@ -420,6 +421,7 @@ export class CertificationService {
         select: {
           scenarioId: true,
           name: true,
+          displayName: true,
           displayOrder: true,
           pathGroup: true,
           pathChoice: true,
