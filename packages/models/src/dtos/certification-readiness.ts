@@ -52,14 +52,34 @@ const allIn = (steps: ReadinessStep[], stepIds: Set<number>): boolean =>
 const anyIn = (steps: ReadinessStep[], stepIds: Set<number>): boolean =>
   steps.some((step) => stepIds.has(step.stepId));
 
+const choicesInPlay = (
+  choices: ReadinessStep[][],
+  takenScenarioChoices: ReadonlySet<number | null> | undefined,
+): ReadinessStep[][] => {
+  const locked = choices.filter((choice) => takenScenarioChoices?.has(choice[0].pathChoice));
+  return locked.length > 0 ? locked : choices;
+};
+
+const takenChoices = (
+  choices: ReadinessStep[][],
+  passed: Set<number>,
+  takenScenarioChoices: ReadonlySet<number | null> | undefined,
+): ReadinessStep[][] => {
+  const locked = choicesInPlay(choices, takenScenarioChoices);
+  return locked !== choices ? locked : choices.filter((choice) => allIn(choice, passed));
+};
+
 export const deriveScenarioStatus = (
   steps: ReadinessStep[],
   runs: ReadinessStepRun[],
+  takenScenarioChoices: TakenPathChoices = new Map(),
 ): CertScenarioStatus => {
   const passed = stepIdsWithStatus(runs, CERT_STEP_STATUS.success);
   const failed = stepIdsWithStatus(runs, CERT_STEP_STATUS.failed);
   const coreSteps = steps.filter((step) => !step.isOptional && step.pathGroup == null);
-  const groups = [...pathChoicesByGroup(steps).values()];
+  const groups = [...pathChoicesByGroup(steps)].map(([group, choices]) =>
+    choicesInPlay(choices, takenScenarioChoices.get(group)),
+  );
   const groupDone = (choices: ReadinessStep[][]) => choices.some((choice) => allIn(choice, passed));
 
   if (
@@ -80,13 +100,10 @@ export const notRequiredStepIds = (
   const passed = stepIdsWithStatus(runs, CERT_STEP_STATUS.success);
   const ids = new Set<number>();
   for (const [group, choices] of pathChoicesByGroup(steps)) {
-    const passedHere = choices.some((choice) => allIn(choice, passed));
-    const takenElsewhere = takenScenarioChoices.get(group);
-    if (!passedHere && !takenElsewhere) continue;
-    const isTaken = (choice: ReadinessStep[]) =>
-      passedHere ? allIn(choice, passed) : !!takenElsewhere?.has(choice[0].pathChoice);
+    const taken = takenChoices(choices, passed, takenScenarioChoices.get(group));
+    if (taken.length === 0) continue;
     for (const choice of choices)
-      if (!isTaken(choice)) choice.forEach((step) => ids.add(step.stepId));
+      if (!taken.includes(choice)) choice.forEach((step) => ids.add(step.stepId));
   }
   return ids;
 };
@@ -146,6 +163,37 @@ export const notRequiredScenarioIds = (
       .flatMap((unit) => unit.filter((scenario) => !isCompleted(scenario, statusByScenarioId)))
       .map((scenario) => scenario.scenarioId),
   );
+
+const firstChoice = (choices: Iterable<number | null>): number | undefined =>
+  [...choices].find((choice): choice is number => choice !== null);
+
+export const pathTakenInstead = (
+  scenario: Pick<ReadinessScenario, 'scenarioId' | 'pathGroup'>,
+  step: ReadinessStep,
+  scenarioSteps: ReadinessStep[],
+  stepRuns: ReadinessStepRun[],
+  catalogScenarios: Pick<ReadinessScenario, 'scenarioId' | 'pathGroup' | 'pathChoice'>[],
+  statusByScenarioId: Partial<Record<number, CertScenarioStatus>>,
+): number | undefined => {
+  const taken = takenScenarioPathChoices(catalogScenarios, statusByScenarioId);
+  if (
+    scenario.pathGroup != null &&
+    notRequiredScenarioIds(catalogScenarios, statusByScenarioId).has(scenario.scenarioId)
+  )
+    return firstChoice(taken.get(scenario.pathGroup) ?? []);
+  if (step.pathGroup == null) return undefined;
+  const choices = pathChoicesByGroup(scenarioSteps).get(step.pathGroup) ?? [];
+  const passed = stepIdsWithStatus(stepRuns, CERT_STEP_STATUS.success);
+  const takenHere = takenChoices(choices, passed, taken.get(step.pathGroup)).map(
+    (choice) => choice[0].pathChoice,
+  );
+  return takenHere.length > 0 && !takenHere.includes(step.pathChoice)
+    ? firstChoice(takenHere)
+    : undefined;
+};
+
+export const certStepPathTakenMessage = (takenChoice: number): string =>
+  `Not required: you completed PATH ${takenChoice}.`;
 
 export const isOtherChoiceOfStepGroup = (
   target: Pick<ReadinessScenario, 'pathGroup' | 'pathChoice'>,

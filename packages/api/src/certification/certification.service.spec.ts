@@ -96,10 +96,11 @@ const makeRun = (overrides: object = {}) =>
   }) as never;
 
 describe('CertificationService.runStep', () => {
-  let stepRepository: { findOne: jest.Mock };
+  let stepRepository: { findOne: jest.Mock; find: jest.Mock };
   let runRepository: { findOne: jest.Mock; create: jest.Mock; save: jest.Mock };
   let runScenarioRepository: { findOne: jest.Mock; find: jest.Mock };
   let scenarioRepository: { find: jest.Mock };
+  let stepRunRepository: { find: jest.Mock };
   let em: Record<string, Record<string, jest.Mock>>;
   let dataSource: { transaction: jest.Mock };
   let artifactService: {
@@ -134,7 +135,10 @@ describe('CertificationService.runStep', () => {
       .mockImplementation((target) =>
         target === '/sis/bru.js' ? cliExists : realExistsSync(target),
       );
-    stepRepository = { findOne: jest.fn().mockResolvedValue(makeStep()) };
+    stepRepository = {
+      findOne: jest.fn().mockResolvedValue(makeStep()),
+      find: jest.fn().mockResolvedValue([]),
+    };
     runRepository = {
       findOne: jest.fn().mockResolvedValue({ certificationRunId: 7, status: 'DRAFT' }),
       create: jest.fn((value) => value),
@@ -145,6 +149,7 @@ describe('CertificationService.runStep', () => {
       find: jest.fn().mockResolvedValue([]),
     };
     scenarioRepository = { find: jest.fn().mockResolvedValue([]) };
+    stepRunRepository = { find: jest.fn().mockResolvedValue([]) };
     // Keyed by entity class name, matching em.getRepository(Entity) in the service.
     em = {
       [ScenarioStep.name]: {
@@ -162,7 +167,9 @@ describe('CertificationService.runStep', () => {
         }),
         create: jest.fn((value) => value),
         save: jest.fn(),
+        find: jest.fn().mockResolvedValue([]),
       },
+      [ScenarioCatalog.name]: { find: jest.fn().mockResolvedValue([]) },
       [CertificationRun.name]: { update: jest.fn().mockResolvedValue({ affected: 1 }) },
       [StepCatalog.name]: {
         find: jest
@@ -208,6 +215,7 @@ describe('CertificationService.runStep', () => {
       runScenarioRepository as never,
       dataSource as never,
       scenarioRepository as never,
+      stepRunRepository as never,
     );
   });
 
@@ -310,6 +318,15 @@ describe('CertificationService.runStep', () => {
       expect(dispose).toHaveBeenCalled();
     },
   );
+
+  it('saves a SIS step without reading path scenarios or other run scenarios', async () => {
+    await run();
+
+    expect(em.ScenarioCatalog.find).toHaveBeenCalledWith(
+      expect.objectContaining({ select: { scenarioId: true, pathGroup: true, pathChoice: true } }),
+    );
+    expect(em.CertificationRunScenario.find).not.toHaveBeenCalled();
+  });
 
   it('saves a completed scenario when the only failed step is optional', async () => {
     em.StepCatalog.find.mockResolvedValue([
@@ -723,6 +740,28 @@ describe('CertificationService.runStep', () => {
     const mtssRun = () =>
       makeRun({ certificationModel: 'MTSS', catalogVersion: MTSS_CATALOG_VERSION });
     const runMtss = () => run({ certificationRun: mtssRun(), inputs: {} });
+    const staffChoice = (scenarioId: number, pathChoice: number) => ({
+      scenarioId,
+      name: `Staff [PATH ${pathChoice}]`,
+      displayOrder: scenarioId,
+      pathGroup: 'staff-delivery',
+      pathChoice,
+      needs: null,
+    });
+    const onStaffPath = (stepId: number, pathChoice: number | null) => ({
+      stepId,
+      isOptional: false,
+      pathGroup: pathChoice === null ? null : 'staff-delivery',
+      pathChoice,
+    });
+    const stepOfPathScenario = async (scenarioId: number, pathChoice: number) => {
+      const step = await stepRepository.findOne();
+      return {
+        ...step,
+        scenarioId,
+        scenario: { ...step.scenario, ...staffChoice(scenarioId, pathChoice), provides: [] },
+      };
+    };
     const capture = (values: object) => {
       const report = fixture('step-passed');
       report[0].results[2].request.data = JSON.stringify(values);
@@ -871,7 +910,7 @@ describe('CertificationService.runStep', () => {
       );
     });
 
-    it("gives a path step only its own path's values, even when the other path completed", async () => {
+    it("gives a path step only its own path's values, even when the other path has some too", async () => {
       const staffNeeds = [
         { scenario: 'Staff [PATH 1]', vars: ['staffId'] },
         { scenario: 'Staff [PATH 2]', vars: ['staffId'] },
@@ -883,24 +922,114 @@ describe('CertificationService.runStep', () => {
         pathChoice: 1,
         scenario: { ...step.scenario, needs: staffNeeds },
       });
-      const choice = (scenarioId: number, pathChoice: number) => ({
-        scenarioId,
-        name: `Staff [PATH ${pathChoice}]`,
-        displayOrder: scenarioId,
-        pathGroup: 'staff-delivery',
-        pathChoice,
-        needs: null,
-      });
-      scenarioRepository.find.mockResolvedValue([choice(31, 1), choice(32, 2)]);
+      stepRepository.find.mockResolvedValue([onStaffPath(201, 1), onStaffPath(202, 2)]);
+      scenarioRepository.find.mockResolvedValue([staffChoice(31, 1), staffChoice(32, 2)]);
       runScenarioRepository.find.mockResolvedValue([
         { scenarioId: 31, status: 'inprogress', capturedVars: { staffId: 'S1' } },
-        { scenarioId: 32, status: 'completed', capturedVars: { staffId: 'S2' } },
+        { scenarioId: 32, status: 'inprogress', capturedVars: { staffId: 'S2' } },
       ]);
 
       await runMtss();
 
       expect(createRunWorkspace).toHaveBeenCalledWith(
         expect.objectContaining({ restoredVars: { staffId: 'S1' } }),
+      );
+    });
+
+    it("refuses the other path's step in a shared scenario once a path scenario completed", async () => {
+      const step = await stepRepository.findOne();
+      stepRepository.findOne.mockResolvedValue({
+        ...step,
+        pathGroup: 'staff-delivery',
+        pathChoice: 2,
+      });
+      stepRepository.find.mockResolvedValue([onStaffPath(201, 2), onStaffPath(202, 1)]);
+      scenarioRepository.find.mockResolvedValue([staffChoice(31, 1), staffChoice(32, 2)]);
+      runScenarioRepository.find.mockResolvedValue([
+        { scenarioId: 30, status: 'completed', capturedVars: null },
+        { scenarioId: 31, status: 'completed', capturedVars: null },
+      ]);
+
+      await expect(runMtss()).rejects.toMatchObject({
+        status: 409,
+        message: 'Not required: you completed PATH 1.',
+      });
+      expect(stepRepository.find).toHaveBeenCalledWith({
+        where: { scenarioId: 40, isEnabled: true },
+        select: { stepId: true, isOptional: true, pathGroup: true, pathChoice: true },
+      });
+      expect(stepRunRepository.find).toHaveBeenCalledWith({
+        where: { certificationRunId: 7, scenarioId: 40 },
+        select: { stepId: true, status: true },
+      });
+      expect(runBrunoCli).not.toHaveBeenCalled();
+      expect(dataSource.transaction).not.toHaveBeenCalled();
+    });
+
+    it('refuses a step of the other path scenario once one path scenario completed', async () => {
+      stepRepository.findOne.mockResolvedValue(await stepOfPathScenario(32, 2));
+      scenarioRepository.find.mockResolvedValue([staffChoice(31, 1), staffChoice(32, 2)]);
+      runScenarioRepository.find.mockResolvedValue([
+        { scenarioId: 31, status: 'completed', capturedVars: null },
+      ]);
+
+      await expect(runMtss()).rejects.toMatchObject({
+        status: 409,
+        message: CERT_RUN_MESSAGES.pathTaken(1),
+      });
+      expect(stepRunRepository.find).not.toHaveBeenCalled();
+      expect(runBrunoCli).not.toHaveBeenCalled();
+    });
+
+    it('runs a step of either path scenario while no path is taken', async () => {
+      stepRepository.findOne.mockResolvedValue(await stepOfPathScenario(32, 2));
+      scenarioRepository.find.mockResolvedValue([staffChoice(31, 1), staffChoice(32, 2)]);
+      runScenarioRepository.find.mockResolvedValue([
+        { scenarioId: 31, status: 'failed', capturedVars: null },
+      ]);
+
+      await expect(runMtss()).resolves.toMatchObject({ status: 'success' });
+    });
+
+    it('makes a shared scenario follow the path a path scenario just completed', async () => {
+      stepRepository.findOne.mockResolvedValue(await stepOfPathScenario(31, 1));
+      scenarioRepository.find.mockResolvedValue([staffChoice(31, 1), staffChoice(32, 2)]);
+      runScenarioRepository.find.mockResolvedValue([]);
+      const rows: Record<number, { scenarioId: number; status: string }> = {
+        31: { scenarioId: 31, status: 'inprogress' },
+        40: { scenarioId: 40, status: 'completed' },
+      };
+      em.ScenarioCatalog.find.mockResolvedValue([staffChoice(31, 1), staffChoice(32, 2)]);
+      em.CertificationRunScenario.findOne.mockImplementation(
+        async ({ where }) => rows[where.scenarioId] ?? null,
+      );
+      em.CertificationRunScenario.find.mockImplementation(async ({ where }) =>
+        where.scenarioId.value.map((id: number) => rows[id]).filter(Boolean),
+      );
+      const stepsByScenario: Record<number, object[]> = {
+        31: [onStaffPath(201, null)],
+        40: [onStaffPath(410, null), onStaffPath(411, 1), onStaffPath(412, 2)],
+      };
+      em.StepCatalog.find.mockImplementation(async ({ where }) =>
+        where.pathGroup
+          ? [{ scenarioId: 40 }, { scenarioId: 40 }]
+          : stepsByScenario[where.scenarioId],
+      );
+      const runsByScenario: Record<number, object[]> = {
+        31: [{ stepId: 201, status: 'success' }],
+        40: [
+          { stepId: 410, status: 'success' },
+          { stepId: 412, status: 'success' },
+        ],
+      };
+      em.ScenarioStep.find.mockImplementation(
+        async ({ where }) => runsByScenario[where.scenarioId],
+      );
+
+      await expect(runMtss()).resolves.toMatchObject({ scenarioStatus: 'completed' });
+
+      expect(em.CertificationRunScenario.save).toHaveBeenCalledWith(
+        expect.objectContaining({ scenarioId: 40, status: 'inprogress' }),
       );
     });
 
@@ -1141,6 +1270,7 @@ describe('CertificationService.sendToReview', () => {
       {} as never,
       {} as never,
       dataSource as never,
+      {} as never,
       {} as never,
     );
   });

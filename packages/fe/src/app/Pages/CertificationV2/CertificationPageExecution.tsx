@@ -32,9 +32,11 @@ import {
   CERT_RUN_CATALOG_OUTDATED,
   certRunModelNotRunnableMessage,
   certStepNeedsMessage,
+  certStepPathTakenMessage,
   findMissingNeeds,
   isRunnableCertModel,
   notRequiredStepIds,
+  pathTakenInstead,
   takenScenarioPathChoices,
   ScenarioProgress,
 } from '@edanalytics/models';
@@ -287,6 +289,18 @@ export const CertificationPageExecution = () => {
       ? findMissingNeeds(selected.scenario, validatedStep, catalogScenarios, progressByScenarioId)
       : [];
   const isStepBlocked = missingNeeds.length > 0;
+  const takenPathChoice =
+    validatedStep && !scenarioStatuses.isUnknown
+      ? pathTakenInstead(
+          selected.scenario,
+          validatedStep,
+          scenarioRows,
+          Object.values(stepRuns.runsByStepId),
+          catalogScenarios,
+          statusByScenarioId,
+        )
+      : undefined;
+  const isPathNotTaken = takenPathChoice !== undefined;
   const canExecuteStep = parameterDefinitions.every((parameter) =>
     Boolean(parameterValues[parameter.parameterId]?.trim()),
   );
@@ -441,17 +455,15 @@ export const CertificationPageExecution = () => {
                     <AlertIcon />
                     {CERT_RUN_CATALOG_OUTDATED}
                   </Alert>
+                ) : isPathNotTaken ? (
+                  <Text fontSize="sm" color="gray.600" mb={4}>
+                    {certStepPathTakenMessage(takenPathChoice)}
+                  </Text>
                 ) : isStepBlocked ? (
-                  notRequiredIds.has(validatedStep.stepId) ? (
-                    <Text fontSize="sm" color="gray.600" mb={4}>
-                      {certStepNeedsMessage(missingNeeds)}
-                    </Text>
-                  ) : (
-                    <Alert status="warning" mb={4}>
-                      <AlertIcon />
-                      {certStepNeedsMessage(missingNeeds)}
-                    </Alert>
-                  )
+                  <Alert status="warning" mb={4}>
+                    <AlertIcon />
+                    {certStepNeedsMessage(missingNeeds)}
+                  </Alert>
                 ) : parameterDefinitions.length > 0 ? (
                   <Box
                     mb={4}
@@ -532,6 +544,7 @@ export const CertificationPageExecution = () => {
                     isDisabled={
                       !isModelRunnable ||
                       catalog.isCatalogOutdated ||
+                      isPathNotTaken ||
                       isStepBlocked ||
                       !isAuthenticated ||
                       !canExecuteStep ||

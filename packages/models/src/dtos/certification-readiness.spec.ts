@@ -4,12 +4,14 @@ import {
   ReadinessStep,
   ScenarioProgress,
   certStepNeedsMessage,
+  certStepPathTakenMessage,
   countReadyScenarios,
   deriveScenarioStatus,
   findMissingNeeds,
   isOtherChoiceOfStepGroup,
   notRequiredScenarioIds,
   notRequiredStepIds,
+  pathTakenInstead,
   takenScenarioPathChoices,
 } from './certification-readiness';
 import { CertScenarioStatus } from './certification-step-run.dto';
@@ -77,6 +79,22 @@ describe('deriveScenarioStatus', () => {
     ).toBe('failed');
   });
 
+  it('requires the completed path scenario choice, even when the other choice passed here', () => {
+    const taken = new Map([['staff-delivery', new Set([1])]]);
+    const otherChoicePassed = [success(1), success(10), success(8), success(14)];
+    expect(deriveScenarioStatus(RECOVERY_STEPS, otherChoicePassed, taken)).toBe('inprogress');
+    expect(deriveScenarioStatus(RECOVERY_STEPS, [...otherChoicePassed, success(13)], taken)).toBe(
+      'completed',
+    );
+  });
+
+  it('ignores a failed step of the choice the path scenarios did not take', () => {
+    const taken = new Map([['staff-delivery', new Set([1])]]);
+    expect(deriveScenarioStatus(RECOVERY_STEPS, [success(1), success(10), failed(8)], taken)).toBe(
+      'inprogress',
+    );
+  });
+
   it('passes a path choice whose only failed step is optional', () => {
     const steps = [core(1), onPath(8, 2), { ...onPath(9, 2), isOptional: true }, onPath(13, 1)];
     expect(deriveScenarioStatus(steps, [success(1), success(8), failed(9)])).toBe('completed');
@@ -103,10 +121,10 @@ describe('notRequiredStepIds', () => {
     expect(notRequiredStepIds(RECOVERY_STEPS, [success(1)], taken)).toEqual(new Set([8, 14]));
   });
 
-  it('prefers the choice passed in this scenario over the scenario-level choice', () => {
+  it('follows the completed path scenario over a choice passed in this scenario', () => {
     const taken = new Map([['staff-delivery', new Set([1])]]);
     expect(notRequiredStepIds(RECOVERY_STEPS, [success(8), success(14)], taken)).toEqual(
-      new Set([13]),
+      new Set([8, 14]),
     );
   });
 
@@ -352,5 +370,60 @@ describe('takenScenarioPathChoices', () => {
 
   it('is empty when no path scenario completed', () => {
     expect(takenScenarioPathChoices(MTSS, { 1: 'completed', 5: 'inprogress' })).toEqual(new Map());
+  });
+});
+
+describe('pathTakenInstead', () => {
+  const recoveryStep = (stepId: number) =>
+    RECOVERY_STEPS.find((step) => step.stepId === stepId) as ReadinessStep;
+  const recovery = byName(RECOVERY);
+
+  it('locks the other path scenario once one path scenario completed', () => {
+    const statuses = { 5: 'completed', 6: 'inprogress' } as const;
+    expect(pathTakenInstead(byName(PATH_2), core(60), [core(60)], [], MTSS, statuses)).toBe(1);
+    expect(
+      pathTakenInstead(byName(PATH_1), core(50), [core(50)], [], MTSS, statuses),
+    ).toBeUndefined();
+  });
+
+  it("locks the other choice's steps in a shared scenario once a path scenario completed", () => {
+    const statuses = { 6: 'completed' } as const;
+    const lockOf = (stepId: number) =>
+      pathTakenInstead(recovery, recoveryStep(stepId), RECOVERY_STEPS, [], MTSS, statuses);
+    expect(lockOf(13)).toBe(2);
+    expect(lockOf(8)).toBeUndefined();
+    expect(lockOf(1)).toBeUndefined();
+  });
+
+  it("locks the other choice's steps once one choice passed in the shared scenario", () => {
+    const lockOf = (stepId: number) =>
+      pathTakenInstead(recovery, recoveryStep(stepId), RECOVERY_STEPS, [success(13)], MTSS, {});
+    expect(lockOf(8)).toBe(1);
+    expect(lockOf(14)).toBe(1);
+    expect(lockOf(13)).toBeUndefined();
+  });
+
+  it('locks an optional step of the other choice too', () => {
+    const optionalOnTwo = { ...onPath(15, 2), isOptional: true };
+    const steps = [...RECOVERY_STEPS, optionalOnTwo];
+    expect(pathTakenInstead(recovery, optionalOnTwo, steps, [], MTSS, { 5: 'completed' })).toBe(1);
+  });
+
+  it('locks nothing before any path is taken', () => {
+    expect(
+      pathTakenInstead(recovery, recoveryStep(13), RECOVERY_STEPS, [], MTSS, {}),
+    ).toBeUndefined();
+    expect(pathTakenInstead(byName(PATH_2), core(60), [core(60)], [], MTSS, {})).toBeUndefined();
+  });
+
+  it('locks nothing for SIS scenarios and steps', () => {
+    const sis = { scenarioId: 100, pathGroup: null };
+    expect(pathTakenInstead(sis, core(1), [core(1)], [failed(1)], [], {})).toBeUndefined();
+  });
+});
+
+describe('certStepPathTakenMessage', () => {
+  it('names the path the vendor completed', () => {
+    expect(certStepPathTakenMessage(1)).toBe('Not required: you completed PATH 1.');
   });
 });

@@ -1190,20 +1190,21 @@ describe('CertificationPageExecution', () => {
         expect(within(row).queryByText('Not executed')).toBeNull();
       });
 
-      it('keeps a blocked "Not required" step disabled with a muted note, not the warning alert', () => {
+      it('disables a "Not required" step with a muted note naming the path taken', () => {
         renderRecovered();
 
-        expect(screen.getByText(blockedMessage)).toBeTruthy();
+        expect(screen.getByText('Not required: you completed PATH 2.')).toBeTruthy();
+        expect(screen.queryByText(blockedMessage)).toBeNull();
         expect(screen.queryByRole('alert')).toBeNull();
         expect(executeButton().disabled).toBe(true);
       });
 
-      it('leaves a "Not required" step that is not blocked runnable', () => {
+      it('keeps a "Not required" step disabled even when its needed values exist', () => {
         mockRunState(true, { runId: 7 }, publishCaptured);
         renderRecovered();
 
-        expect(screen.queryByText(blockedMessage)).toBeNull();
-        expect(executeButton().disabled).toBe(false);
+        expect(screen.getByText('Not required: you completed PATH 2.')).toBeTruthy();
+        expect(executeButton().disabled).toBe(true);
       });
     });
 
@@ -1213,7 +1214,8 @@ describe('CertificationPageExecution', () => {
         pathGroup: 'PATH',
         pathChoice,
       });
-      const renderWithScenarioPath = () => {
+      const renderWithScenarioPath = (runsByStepId = {}) => {
+        mockStepRuns(runsByStepId);
         (useCertificationSteps as jest.Mock).mockReturnValue({
           steps: [
             { ...steps[0], stepId: 301, parameters: [], pathGroup: 'PATH', pathChoice: 1 },
@@ -1252,6 +1254,51 @@ describe('CertificationPageExecution', () => {
         const taken = screen.getByText('01 - 1st Calendar is valid').closest('tr') as HTMLElement;
         expect(within(untaken).getByText('Not required')).toBeTruthy();
         expect(within(taken).queryByText('Not required')).toBeNull();
+      });
+
+      it("follows the completed path scenario even when the other path's steps passed here", () => {
+        renderWithScenarioPath({
+          302: { stepId: 302, status: 'success', inputs: {}, errors: [] },
+        });
+
+        const untaken = screen.getByText('02 - 2nd Calendar is valid').closest('tr') as HTMLElement;
+        expect(within(untaken).getByText('Not required')).toBeTruthy();
+      });
+    });
+
+    describe('in the path scenario the vendor did not take', () => {
+      it('disables Execute with a note naming the path taken', () => {
+        const pathScenario = (scenarioId: number, pathChoice: number) => ({
+          ...scenarioFixture(scenarioId, `Associate Staff - [PATH ${pathChoice}]`),
+          pathGroup: 'PATH',
+          pathChoice,
+        });
+        (useCertificationSteps as jest.Mock).mockReturnValue({
+          steps: [{ ...steps[0], parameters: [] }],
+          isPending: false,
+        });
+        mockRunState(true, { runId: 7 }, { statusByScenarioId: { 70: 'completed' } });
+        mockRun({ certificationModel: 'MTSS' });
+        (useCertificationCatalog as jest.Mock).mockReturnValue({
+          ...mtssCatalog,
+          domains: [
+            {
+              ...mtssCatalog.domains[0],
+              scenarios: [pathScenario(70, 1), pathScenario(71, 2)],
+            },
+          ],
+        });
+        (useCertificationSelection as jest.Mock).mockReturnValue({ scenarioId: 71 });
+        (useCertificationAuth as jest.Mock).mockReturnValue({
+          auth: validAuth,
+          setAuth: jest.fn(),
+          clearAuth: jest.fn(),
+        });
+        render(<CertificationPageExecution />);
+        fireEvent.click(screen.getByRole('button', { name: 'Open' }));
+
+        expect(screen.getByText('Not required: you completed PATH 1.')).toBeTruthy();
+        expect(executeButton().disabled).toBe(true);
       });
     });
 
