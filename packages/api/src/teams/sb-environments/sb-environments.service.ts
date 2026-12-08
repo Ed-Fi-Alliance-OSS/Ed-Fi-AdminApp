@@ -18,11 +18,11 @@ export class SbEnvironmentsService {
     private sbEnvironmentsRepository: Repository<SbEnvironment>,
     @InjectEntityManager()
     private readonly entityManager: EntityManager,
-    private readonly startingBlocksServiceV2: StartingBlocksServiceV2
+    private readonly startingBlocksServiceV2: StartingBlocksServiceV2,
   ) {}
   create(createSbEnvironmentDto: PostSbEnvironmentDto) {
     return this.sbEnvironmentsRepository.save(
-      this.sbEnvironmentsRepository.create(withoutId(createSbEnvironmentDto))
+      this.sbEnvironmentsRepository.create(withoutId(createSbEnvironmentDto)),
     );
   }
 
@@ -45,9 +45,8 @@ export class SbEnvironmentsService {
   }
 
   async getOdsTemplates(sbEnvironment: SbEnvironment) {
-    const templates = await this.startingBlocksServiceV2.odsMgmtService.listTemplates(
-      sbEnvironment
-    );
+    const templates =
+      await this.startingBlocksServiceV2.odsMgmtService.listTemplates(sbEnvironment);
     if (templates.status !== 'SUCCESS') {
       throw new CustomHttpException(
         {
@@ -56,7 +55,7 @@ export class SbEnvironmentsService {
           message: templates.status + '. ' + (templates?.data?.errorMessage ?? 'Unknown error.'),
           regarding: regarding(sbEnvironment),
         },
-        500
+        500,
       );
     }
     return toOdsTemplateOptionDto(templates.data.map((t) => ({ id: t, displayName: t })));

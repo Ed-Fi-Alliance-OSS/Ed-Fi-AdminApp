@@ -28,7 +28,7 @@ export class OdsManageJobService {
     private readonly edfiTenantsRepository: Repository<EdfiTenant>,
     @Inject('IJobQueueService')
     private readonly jobQueue: IJobQueueService,
-    private readonly strategyFactory: AdminApiVersionStrategyFactory
+    private readonly strategyFactory: AdminApiVersionStrategyFactory,
   ) {}
 
   async handle(job: Job<OdsManageJobData>): Promise<{ message: string }> {
@@ -47,7 +47,7 @@ export class OdsManageJobService {
         .getAdminApiService() as unknown as Partial<ManageCapableAdminApiService>;
       if (typeof service?.getAdminApiClient !== 'function') {
         throw new Error(
-          `Admin API version ${edfiTenant.sbEnvironment.version} does not support tracking datastore jobs.`
+          `Admin API version ${edfiTenant.sbEnvironment.version} does not support tracking datastore jobs.`,
         );
       }
       const client = service.getAdminApiClient(edfiTenant);
@@ -64,7 +64,7 @@ export class OdsManageJobService {
           intervalMs: Number.isFinite(rawInterval) && rawInterval >= 0 ? rawInterval : 5000,
           // A transient Admin API error must not end tracking early with a false timeout.
           retryOnError: true,
-        }
+        },
       );
 
       if (result.outcome === 'completed') {
@@ -83,7 +83,7 @@ export class OdsManageJobService {
         await this.jobQueue.send(ENV_SYNC_CHNL, { sbEnvironmentId }, { expireInHours: 2 });
       } catch (sendError) {
         this.logger.warn(
-          `Failed to queue environment sync for environment ${sbEnvironmentId}: ${(sendError as Error).message}`
+          `Failed to queue environment sync for environment ${sbEnvironmentId}: ${(sendError as Error).message}`,
         );
       }
     }

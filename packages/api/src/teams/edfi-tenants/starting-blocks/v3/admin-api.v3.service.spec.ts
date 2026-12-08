@@ -227,17 +227,15 @@ describe('AdminApiServiceV3', () => {
 
   describe('getVendors', () => {
     it('returns vendors mapped through the V3 DTO serializer', async () => {
-      const mockGet = jest
-        .fn()
-        .mockResolvedValue([
-          {
-            id: 1,
-            company: 'Acme',
-            contactName: 'Jane',
-            contactEmailAddress: 'jane@acme.com',
-            namespacePrefixes: '',
-          },
-        ]);
+      const mockGet = jest.fn().mockResolvedValue([
+        {
+          id: 1,
+          company: 'Acme',
+          contactName: 'Jane',
+          contactEmailAddress: 'jane@acme.com',
+          namespacePrefixes: '',
+        },
+      ]);
       jest.spyOn(service as any, 'getAdminApiClient').mockReturnValue({ get: mockGet });
 
       const result = await service.getVendors(mockEdfiTenant as EdfiTenant);
@@ -426,7 +424,9 @@ describe('AdminApiServiceV3', () => {
               name: 'types',
               parentId: 0,
               parentName: null,
-              children: [{ id: 12, name: 'schoolYearType', parentId: 1, parentName: 'types', children: [] }],
+              children: [
+                { id: 12, name: 'schoolYearType', parentId: 1, parentName: 'types', children: [] },
+              ],
             },
           ]);
         }
@@ -440,7 +440,7 @@ describe('AdminApiServiceV3', () => {
       expect(schoolYearType).toBeDefined();
       expect(schoolYearType!.actions).toEqual([]);
       expect(schoolYearType!.parentClaimName).toBe(
-        'http://ed-fi.org/ods/identity/claims/domains/edFiTypes'
+        'http://ed-fi.org/ods/identity/claims/domains/edFiTypes',
       );
     });
 
@@ -490,7 +490,7 @@ describe('AdminApiServiceV3', () => {
       jest.spyOn(service as any, 'getAdminApiClient').mockReturnValue({ get: mockGet });
 
       await expect(service.getClaimset(mockEdfiTenant as EdfiTenant, 1)).rejects.toThrow(
-        'claimset endpoint unavailable'
+        'claimset endpoint unavailable',
       );
     });
   });
@@ -571,7 +571,7 @@ describe('AdminApiServiceV3', () => {
         name: 'Test Environment',
         adminApiUrl: 'https://api.test.com',
         configPublic: { version: 'v3', values: { tenants } } as any,
-      } as SbEnvironment);
+      }) as SbEnvironment;
 
     it('prefers the "default" tenant when available', () => {
       const environment = buildEnv({ 'tenant-a': {}, default: {} });
@@ -649,7 +649,7 @@ describe('AdminApiServiceV3', () => {
 
       expect(result).toBeNull();
       expect(warnSpy).toHaveBeenCalledWith(
-        expect.stringContaining('Failed to trigger EdOrg refresh')
+        expect.stringContaining('Failed to trigger EdOrg refresh'),
       );
     });
   });
@@ -754,7 +754,7 @@ describe('AdminApiServiceV3', () => {
       jest.spyOn(service as any, 'getAdminApiClient').mockReturnValue({ post: mockPost });
 
       await expect(service.postInstance({ id: 1 } as any, payload as any)).rejects.toThrow(
-        'Admin API did not return a Location header containing the created instance id.'
+        'Admin API did not return a Location header containing the created instance id.',
       );
       expect(mockPost).toHaveBeenCalledWith('dataStores/manage', payload);
     });
@@ -793,7 +793,7 @@ describe('AdminApiServiceV3', () => {
       jest.spyOn(service as any, 'getAdminApiClient').mockReturnValue({ delete: mockDelete });
 
       await expect(service.deleteInstance({ id: 1 } as any, instanceManageId)).rejects.toThrow(
-        'failed to delete'
+        'failed to delete',
       );
       expect(mockDelete).toHaveBeenCalledWith(`dataStores/manage/${instanceManageId}`);
     });

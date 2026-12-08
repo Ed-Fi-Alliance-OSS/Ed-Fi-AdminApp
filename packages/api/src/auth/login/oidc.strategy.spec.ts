@@ -5,7 +5,7 @@ jest.mock('openid-client', () => {
       private readonly server: Record<string, unknown>,
       private readonly clientId: string,
       readonly metadata?: unknown,
-      readonly clientAuthentication?: unknown
+      readonly clientAuthentication?: unknown,
     ) {}
 
     serverMetadata() {
@@ -83,7 +83,7 @@ const keycloakConfig = new client.Configuration(
     end_session_endpoint: 'http://keycloak/realms/edfi/protocol/openid-connect/logout',
   },
   'adminapp-client',
-  { client_secret: 'secret' }
+  { client_secret: 'secret' },
 );
 
 // Google does not expose an end_session_endpoint in its discovery document
@@ -96,7 +96,7 @@ const googleConfig = new client.Configuration(
     jwks_uri: 'https://www.googleapis.com/oauth2/v3/certs',
   },
   'google-client',
-  { client_secret: 'secret' }
+  { client_secret: 'secret' },
 );
 
 describe('OidcIdpBootstrapper', () => {
@@ -166,7 +166,7 @@ describe('OidcIdpBootstrapper', () => {
           ...(keycloakConfig.serverMetadata() as unknown as Record<string, unknown>),
           token_endpoint_auth_methods_supported: methods,
         } as never,
-        'adminapp-client'
+        'adminapp-client',
       );
       jest.spyOn(client, 'discovery').mockResolvedValue(discovered);
       await bootstrap([{ ...keycloakOidcRow, clientSecret }]);
@@ -273,13 +273,13 @@ describe('OidcIdpBootstrapper', () => {
       return (strategy as any)._verify as (
         // eslint-disable-next-line @typescript-eslint/no-explicit-any
         tokenset: any,
-        done: jest.Mock
+        done: jest.Mock,
       ) => Promise<void>;
     };
 
     it('passes the id_token along when the user is valid', async () => {
       const verify = await captureVerify(
-        jest.fn().mockResolvedValue({ roleId: 5, userTeamMemberships: [{}] })
+        jest.fn().mockResolvedValue({ roleId: 5, userTeamMemberships: [{}] }),
       );
       const done = jest.fn();
 
@@ -289,7 +289,7 @@ describe('OidcIdpBootstrapper', () => {
           id_token: 'the-id-token',
           claims: () => ({ sub: 'user-1' }),
         },
-        done
+        done,
       );
 
       expect(done).toHaveBeenCalledWith(null, expect.objectContaining({ roleId: 5 }), {
@@ -298,7 +298,7 @@ describe('OidcIdpBootstrapper', () => {
       expect(client.fetchUserInfo).toHaveBeenCalledWith(
         expect.objectContaining({ clientId: 'adminapp-client' }),
         'the-access-token',
-        'user-1'
+        'user-1',
       );
     });
 
@@ -310,7 +310,7 @@ describe('OidcIdpBootstrapper', () => {
 
       expect(done).toHaveBeenCalledWith(
         expect.objectContaining({ message: USER_NOT_FOUND, username: 'teacher@example.org' }),
-        false
+        false,
       );
     });
 
@@ -322,13 +322,13 @@ describe('OidcIdpBootstrapper', () => {
 
       expect(done).toHaveBeenCalledWith(
         expect.objectContaining({ message: NO_ROLE, username: 'teacher@example.org' }),
-        false
+        false,
       );
     });
 
     it('maps a validateUser failure to a database error', async () => {
       const verify = await captureVerify(
-        jest.fn().mockRejectedValue(new Error('connection refused'))
+        jest.fn().mockRejectedValue(new Error('connection refused')),
       );
       const done = jest.fn();
 
@@ -336,7 +336,7 @@ describe('OidcIdpBootstrapper', () => {
 
       expect(done).toHaveBeenCalledWith(
         expect.objectContaining({ message: 'Database connection error during authentication' }),
-        false
+        false,
       );
     });
 
@@ -349,7 +349,7 @@ describe('OidcIdpBootstrapper', () => {
         .mockResolvedValueOnce({ sub: 'user-1', email: '' } as UserInfo);
 
       await expect(
-        verify({ access_token: 'tok', claims: () => ({ sub: 'user-1' }) }, done)
+        verify({ access_token: 'tok', claims: () => ({ sub: 'user-1' }) }, done),
       ).rejects.toThrow('Invalid email from IdP');
       expect(done).not.toHaveBeenCalled();
     });

@@ -3,49 +3,53 @@
 // The Ed-Fi Alliance licenses this file to you under the Apache License, Version 2.0.
 // See the LICENSE and NOTICES files in the project root for more information.
 
-import { defineConfig, devices } from '@playwright/test'
-import { defineBddConfig } from 'playwright-bdd'
+import { defineConfig, devices } from '@playwright/test';
+import { defineBddConfig } from 'playwright-bdd';
 
 const testDir = defineBddConfig({
   features: 'tests/e2e/**/*.feature',
   steps: 'tests/e2e/**/*.steps.ts',
   featuresRoot: 'tests/e2e',
   outputDir: 'tests/e2e/.features-gen',
-})
+});
 
 // `--grep-invert` is not applied to projects that run as dependencies of other projects,
 // so the @v1 exclusion is also set on the projects that contain @v1 tests. Set by
 // run-e2e-ui.ps1 -SkipV1; `--grep-invert @v1`, `--grep-invert=@v1`, `-gv @v1` and `-gv=@v1`
 // on the command line are honoured too.
-const grepInvertFlags = ['--grep-invert', '-gv']
+const grepInvertFlags = ['--grep-invert', '-gv'];
 const cliInvertsV1 = process.argv.some((arg, index) => {
-  const flag = grepInvertFlags.find((f) => arg === f || arg.startsWith(`${f}=`))
-  if (!flag) return false
-  const value = arg === flag ? process.argv[index + 1] : arg.slice(flag.length + 1)
-  return value?.includes('@v1') === true
-})
-const skipV1 = process.env.E2E_SKIP_V1 === '1' || cliInvertsV1
-const skipV1Grep = skipV1 ? { grepInvert: /@v1/ } : {}
+  const flag = grepInvertFlags.find((f) => arg === f || arg.startsWith(`${f}=`));
+  if (!flag) return false;
+  const value = arg === flag ? process.argv[index + 1] : arg.slice(flag.length + 1);
+  return value?.includes('@v1') === true;
+});
+const skipV1 = process.env.E2E_SKIP_V1 === '1' || cliInvertsV1;
+const skipV1Grep = skipV1 ? { grepInvert: /@v1/ } : {};
 
 // The certification feature needs Data Standard 5: the request modal does not list environments
 // below it, and the certification scenarios target Data Standard 5. E2E_ODS_DATA_STANDARD (set by
 // run-e2e-ui.ps1 from -OdsDataStandard, for example '6.1.0') or E2E_SKIP_CERTIFICATION=1 leaves the
 // certification project without tests. The project stays in the graph, so the projects that depend
 // on it still run.
-const odsDataStandardMajor = process.env.E2E_ODS_DATA_STANDARD?.split('.')[0]
+const odsDataStandardMajor = process.env.E2E_ODS_DATA_STANDARD?.split('.')[0];
 const skipCertification =
   process.env.E2E_SKIP_CERTIFICATION === '1' ||
-  (odsDataStandardMajor !== undefined && odsDataStandardMajor !== '' && odsDataStandardMajor !== '5')
-const skipCertificationIgnore = skipCertification ? { testIgnore: /certification\.feature\.spec\.js/ } : {}
+  (odsDataStandardMajor !== undefined &&
+    odsDataStandardMajor !== '' &&
+    odsDataStandardMajor !== '5');
+const skipCertificationIgnore = skipCertification
+  ? { testIgnore: /certification\.feature\.spec\.js/ }
+  : {};
 
 export default defineConfig({
   testDir,
   timeout: 120000,
   retries: 1,
   reporter: [
-    [ 'line' ],
-    [ 'allure-playwright', { resultsDir: 'test-results/allure-results' } ],
-    [ 'junit', { outputFile: 'test-results/e2e/junit-e2e-bdd.xml' } ]
+    ['line'],
+    ['allure-playwright', { resultsDir: 'test-results/allure-results' }],
+    ['junit', { outputFile: 'test-results/e2e/junit-e2e-bdd.xml' }],
   ],
   use: {
     baseURL: 'https://localhost/adminapp',
@@ -69,8 +73,8 @@ export default defineConfig({
       testMatch: /.*\.setup\.ts/,
       use: {
         ...devices['Desktop Chrome'],
-        trace: 'on'
-      }
+        trace: 'on',
+      },
     },
     {
       // Independent of the other specs. It depends on `setup` only for scheduling: with no
@@ -81,7 +85,7 @@ export default defineConfig({
       testMatch: /login-page\/login\.feature\.spec\.js/,
       use: {
         ...devices['Desktop Chrome'],
-      }
+      },
     },
 
     // The suite runs as a few independent "lanes" in parallel (see `workers` below).
@@ -103,7 +107,7 @@ export default defineConfig({
       use: {
         ...devices['Desktop Chrome'],
         storageState: 'playwright/.auth/user.json',
-      }
+      },
     },
     {
       name: 'chromium-environments-v2',
@@ -113,7 +117,7 @@ export default defineConfig({
       use: {
         ...devices['Desktop Chrome'],
         storageState: 'playwright/.auth/user.json',
-      }
+      },
     },
     {
       // Creates the teams and Full*Environmentv2 environments the next two projects use.
@@ -126,7 +130,7 @@ export default defineConfig({
       use: {
         ...devices['Desktop Chrome'],
         storageState: 'playwright/.auth/user.json',
-      }
+      },
     },
     {
       name: 'chromium-environmentv2andApi',
@@ -138,7 +142,7 @@ export default defineConfig({
       use: {
         ...devices['Desktop Chrome'],
         storageState: 'playwright/.auth/user.json',
-      }
+      },
     },
     {
       // Vendor certification happy path. It needs the FullSingleEnvironmentv2 environment and the
@@ -156,7 +160,7 @@ export default defineConfig({
         ...devices['Desktop Chrome'],
         storageState: 'playwright/.auth/user.json',
         trace: 'off',
-      }
+      },
     },
     {
       // Must run after `chromium-environmentv2andApi`, not alongside it: these specs
@@ -173,7 +177,7 @@ export default defineConfig({
       use: {
         ...devices['Desktop Chrome'],
         storageState: 'playwright/.auth/user.json',
-      }
+      },
     },
 
     // Lane B: users, teams and memberships share the same teams/users tables, so they
@@ -185,7 +189,7 @@ export default defineConfig({
       use: {
         ...devices['Desktop Chrome'],
         storageState: 'playwright/.auth/user.json',
-      }
+      },
     },
     {
       name: 'chromium-teams',
@@ -194,7 +198,7 @@ export default defineConfig({
       use: {
         ...devices['Desktop Chrome'],
         storageState: 'playwright/.auth/user.json',
-      }
+      },
     },
     {
       name: 'chromium-users',
@@ -203,7 +207,7 @@ export default defineConfig({
       use: {
         ...devices['Desktop Chrome'],
         storageState: 'playwright/.auth/user.json',
-      }
+      },
     },
 
     // Lane C: read-only pages and roles.
@@ -214,7 +218,7 @@ export default defineConfig({
       use: {
         ...devices['Desktop Chrome'],
         storageState: 'playwright/.auth/user.json',
-      }
+      },
     },
     {
       name: 'chromium-pages',
@@ -223,7 +227,7 @@ export default defineConfig({
       use: {
         ...devices['Desktop Chrome'],
         storageState: 'playwright/.auth/user.json',
-      }
+      },
     },
 
     {
@@ -242,14 +246,14 @@ export default defineConfig({
       use: {
         ...devices['Desktop Chrome'],
         storageState: 'playwright/.auth/user.json',
-      }
-    }
+      },
+    },
   ],
   webServer: {
     command: 'echo "Using existing server"',
     url: 'https://localhost/adminapp',
     reuseExistingServer: true,
-    ignoreHTTPSErrors: true
+    ignoreHTTPSErrors: true,
   },
   // One worker per project that can be running at once (see the lanes in `projects`):
   // chromium-login plus lanes A (environments, environmentv2andApi setup, environmentv2andApi,
@@ -257,5 +261,4 @@ export default defineConfig({
   // pages). Four workers hit the API from one IP, so a stack started outside run-e2e-ui.ps1
   // needs a raised RATE_LIMIT_LIMIT (see eng/testing/README.md).
   workers: 4,
-
-})
+});

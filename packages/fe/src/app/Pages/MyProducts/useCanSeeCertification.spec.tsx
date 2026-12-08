@@ -113,7 +113,12 @@ describe('useCanSeeCertification', () => {
     const navError = new Error('Request failed with status code 500');
     setup({ data: undefined, navError });
     const { result } = renderHook(() => useCanSeeCertification(5));
-    expect(result.current).toEqual({ canSee: false, canRun: false, isLoading: false, error: navError });
+    expect(result.current).toEqual({
+      canSee: false,
+      canRun: false,
+      isLoading: false,
+      error: navError,
+    });
   });
 
   it('loading while the nav list loads', () => {

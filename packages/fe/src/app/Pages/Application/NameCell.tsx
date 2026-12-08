@@ -14,7 +14,7 @@ export const NameCell = (info: SbaaCellContext<GetApplicationDto>) => {
     applicationQueriesV1.getAll({
       teamId,
       edfiTenant,
-    })
+    }),
   );
   const actions = useSingleApplicationActions({
     application: info.row.original,

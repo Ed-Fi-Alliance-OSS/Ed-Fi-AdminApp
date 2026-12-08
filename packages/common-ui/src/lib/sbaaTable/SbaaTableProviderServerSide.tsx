@@ -25,7 +25,7 @@ import { SbaaColumnDef, SbaaTableFeatures, sbaaTableFeatures } from './sbaaTable
 export function SbaaTableProviderServerSide<
   UseSubRows extends boolean,
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  T extends UseSubRows extends true ? { id: any; subRows: T[] } : { id: any }
+  T extends (UseSubRows extends true ? { id: any; subRows: T[] } : { id: any }),
 >(props: {
   useSubRows?: UseSubRows;
   children?: React.ReactNode;
@@ -55,11 +55,11 @@ export function SbaaTableProviderServerSide<
 
   const columnFilters = getColumnFilterParam(searchParams, props.queryKeyPrefix);
   const setColumnFilters = (
-    updater: ColumnFiltersState | ((old: ColumnFiltersState) => ColumnFiltersState)
+    updater: ColumnFiltersState | ((old: ColumnFiltersState) => ColumnFiltersState),
   ) => {
     if (typeof updater === 'function') {
       setSearchParams(
-        setColumnFilterParam(updater(columnFilters), searchParams, props.queryKeyPrefix)
+        setColumnFilterParam(updater(columnFilters), searchParams, props.queryKeyPrefix),
       );
     } else {
       setSearchParams(setColumnFilterParam(updater, searchParams, props.queryKeyPrefix));
@@ -70,7 +70,7 @@ export function SbaaTableProviderServerSide<
   const globalFilter = getGlobalFilterParam(searchParams, props.queryKeyPrefix);
   const setGlobalFilter = (value: string | undefined) => {
     setSearchParams(
-      setGlobalFilterParam(value === '' ? undefined : value, searchParams, props.queryKeyPrefix)
+      setGlobalFilterParam(value === '' ? undefined : value, searchParams, props.queryKeyPrefix),
     );
   };
   const sortParams = getSortParams(searchParams, props.queryKeyPrefix);
@@ -117,8 +117,8 @@ export function SbaaTableProviderServerSide<
         setSortParams(
           typeof updater === 'function' ? updater(sortParams) : updater,
           searchParams,
-          props.queryKeyPrefix
-        )
+          props.queryKeyPrefix,
+        ),
       ),
     onPaginationChange: (updater) =>
       setSearchParams(
@@ -126,8 +126,8 @@ export function SbaaTableProviderServerSide<
           typeof updater === 'function' ? updater(paginationParams) : updater,
           searchParams,
           pageSizes[0],
-          props.queryKeyPrefix
-        )
+          props.queryKeyPrefix,
+        ),
       ),
     globalFilterFn: fuzzyFilter,
     ...(props.onRowSelectionChange ? { onRowSelectionChange: props.onRowSelectionChange } : {}),

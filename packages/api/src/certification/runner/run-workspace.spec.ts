@@ -86,7 +86,7 @@ describe('createRunWorkspace', () => {
     'rejects unsafe path segment %j',
     (segment) => {
       expect(() => assertSafeSegment(segment)).toThrow('Unsafe certification path segment');
-    }
+    },
   );
 
   it('rejects a step path that escapes the collection root', async () => {

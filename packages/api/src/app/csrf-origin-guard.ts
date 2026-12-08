@@ -24,7 +24,7 @@ export const shouldBlockCrossSiteMutation = (
   method: string,
   originHeader: string | undefined,
   secFetchSiteHeader: string | undefined,
-  allowedOrigin: string
+  allowedOrigin: string,
 ): boolean => {
   if (IDEMPOTENT_HTTP_METHODS.has(method.toUpperCase())) {
     return false;

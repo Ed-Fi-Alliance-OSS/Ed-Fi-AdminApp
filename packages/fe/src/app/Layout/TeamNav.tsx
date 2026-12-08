@@ -45,7 +45,7 @@ const addPinnedTenant = (
   pinnedTenants: Record<string, OpenNavs>,
   teamId: string | number,
   sbEnvironmentId: string | number,
-  edfiTenantId: number
+  edfiTenantId: number,
 ) => {
   const teamIdStr = String(teamId);
   const sbEnvironmentIdStr = String(sbEnvironmentId);
@@ -55,7 +55,7 @@ const addPinnedTenant = (
       ...pinnedTenants[teamIdStr],
       [sbEnvironmentIdStr]: [
         ...(pinnedTenants[teamIdStr]?.[Number(sbEnvironmentIdStr)] || []).filter(
-          (id) => id !== edfiTenantId
+          (id) => id !== edfiTenantId,
         ),
         edfiTenantId,
       ],
@@ -66,7 +66,7 @@ const removePinnedTenant = (
   pinnedTenants: Record<string, OpenNavs>,
   teamId: string | number,
   sbEnvironmentId: string | number,
-  edfiTenantId: number
+  edfiTenantId: number,
 ) => {
   const teamIdStr = String(teamId);
   const sbEnvironmentIdStr = String(sbEnvironmentId);
@@ -75,7 +75,7 @@ const removePinnedTenant = (
     [teamIdStr]: {
       ...pinnedTenants[teamIdStr],
       [sbEnvironmentIdStr]: (pinnedTenants[teamIdStr][Number(sbEnvironmentIdStr)] || []).filter(
-        (id) => id !== edfiTenantId
+        (id) => id !== edfiTenantId,
       ),
     },
   };
@@ -85,7 +85,7 @@ export const TeamNav = (props: { teamId: string }) => {
   const paths = usePaths({ asTeam: true });
   const { edfiTenantId, sbEnvironmentId } = useParams();
   const [lastTenantFromNav, setLastTenantFromNav] = useState(
-    edfiTenantId ? { [sbEnvironmentId!]: [Number(edfiTenantId)] } : {}
+    edfiTenantId ? { [sbEnvironmentId!]: [Number(edfiTenantId)] } : {},
   );
   useEffect(() => {
     if (edfiTenantId) {
@@ -168,7 +168,7 @@ export const TeamNav = (props: { teamId: string }) => {
           privilege: 'team.sb-environment.edfi-tenant.ods.edorg.application:read' as const,
           subject: { id: '__filtered__', edfiTenantId, teamId },
         },
-      ])
+      ]),
     ),
   ]);
 
@@ -177,8 +177,8 @@ export const TeamNav = (props: { teamId: string }) => {
       {
         enabled: useAuthorize(sbEnvironmentAuth),
       },
-      { teamId }
-    )
+      { teamId },
+    ),
   );
 
   const envNavTenantNams = useMemo(() => {
@@ -190,7 +190,7 @@ export const TeamNav = (props: { teamId: string }) => {
   }, [envNavList.data]);
 
   const sbEnvironmentItems = sortBy(Object.values(sbEnvironments.data || {}), (sbEnvironment) =>
-    sbEnvironment.displayName.toLocaleLowerCase()
+    sbEnvironment.displayName.toLocaleLowerCase(),
   )
     .map((sbEnvironment) => {
       return arrayElemIf(
@@ -236,8 +236,8 @@ export const TeamNav = (props: { teamId: string }) => {
                                       pinnedTenants,
                                       teamId,
                                       sbEnvironment.id,
-                                      edfiTenantId
-                                    )
+                                      edfiTenantId,
+                                    ),
                                   )
                               : () =>
                                   setPinnedTenants(
@@ -245,8 +245,8 @@ export const TeamNav = (props: { teamId: string }) => {
                                       pinnedTenants,
                                       teamId,
                                       sbEnvironment.id,
-                                      edfiTenantId
-                                    )
+                                      edfiTenantId,
+                                    ),
                                   )
                           }
                           pos="absolute"
@@ -290,7 +290,7 @@ export const TeamNav = (props: { teamId: string }) => {
                               sbEnvironment.version === 'v3'
                                 ? getOdsTerminology(sbEnvironment.version).plural
                                 : 'ODSs',
-                          }
+                          },
                         ),
                         ...arrayElemIf(
                           authorize({
@@ -304,7 +304,7 @@ export const TeamNav = (props: { teamId: string }) => {
                             route: `${tenantRootUrl}/edorgs`,
                             icon: Icons.EdOrg,
                             text: 'Ed-Orgs',
-                          }
+                          },
                         ),
                         ...arrayElemIf(
                           authorize({
@@ -318,7 +318,7 @@ export const TeamNav = (props: { teamId: string }) => {
                             route: `${tenantRootUrl}/vendors`,
                             icon: Icons.Vendor,
                             text: 'Vendors',
-                          }
+                          },
                         ),
                         ...arrayElemIf(
                           authorize({
@@ -333,7 +333,7 @@ export const TeamNav = (props: { teamId: string }) => {
                             route: `${tenantRootUrl}/applications`,
                             icon: Icons.Application,
                             text: 'Applications',
-                          }
+                          },
                         ),
                         ...arrayElemIf(
                           authorize({
@@ -347,7 +347,7 @@ export const TeamNav = (props: { teamId: string }) => {
                             route: `${tenantRootUrl}/claimsets`,
                             icon: Icons.Claimset,
                             text: 'Claimsets',
-                          }
+                          },
                         ),
                         ...arrayElemIf(
                           authorize({
@@ -361,7 +361,7 @@ export const TeamNav = (props: { teamId: string }) => {
                             route: `${tenantRootUrl}/profiles`,
                             icon: Icons.Profile,
                             text: 'Profiles',
-                          }
+                          },
                         ),
                       ],
                     });
@@ -369,7 +369,7 @@ export const TeamNav = (props: { teamId: string }) => {
                   }, [] as INavButtonProps[])
                   .sort((a, b) => a.text.localeCompare(b.text))
               : undefined,
-        }
+        },
       );
     })
     .flat();
@@ -391,7 +391,7 @@ export const TeamNav = (props: { teamId: string }) => {
         route: `/as/${props.teamId}/users`,
         icon: Icons.User,
         text: 'Users',
-      }
+      },
     ),
     ...arrayElemIf(
       integrationProviderCount > 0 &&
@@ -406,7 +406,7 @@ export const TeamNav = (props: { teamId: string }) => {
         route: paths.integrationProvider.index(),
         icon: Icons.IntegrationProvider,
         text: 'Integration Providers',
-      }
+      },
     ),
   ];
 
@@ -431,7 +431,7 @@ export const TeamNav = (props: { teamId: string }) => {
     ...(item.childItems ?? []).flatMap((ci) => flatten(ci)),
   ];
   const allItemsFlat = [...mainItems, ...certificationItems, ...sbEnvironmentItems].flatMap(
-    (item) => flatten(item)
+    (item) => flatten(item),
   );
 
   const deepestMatch: string | null = findDeepestMatch(useMatches(), allItemsFlat);

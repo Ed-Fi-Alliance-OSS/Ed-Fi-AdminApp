@@ -2,7 +2,7 @@ jest.mock('openid-client', () => {
   class AuthorizationResponseError extends Error {
     constructor(
       readonly error: string,
-      readonly error_description?: string
+      readonly error_description?: string,
     ) {
       super(error);
     }
@@ -13,14 +13,14 @@ jest.mock('openid-client', () => {
     buildAuthorizationUrl: jest.fn(
       (
         config: { serverMetadata: () => { authorization_endpoint: string } },
-        params: URLSearchParams
+        params: URLSearchParams,
       ) => {
         const url = new URL(config.serverMetadata().authorization_endpoint);
         params.forEach((value, key) => url.searchParams.set(key, value));
         url.searchParams.set('client_id', 'adminapp-client');
         url.searchParams.set('response_type', 'code');
         return url;
-      }
+      },
     ),
     calculatePKCECodeChallenge: jest.fn(async (verifier: string) => `challenge-of-${verifier}`),
     randomPKCECodeVerifier: jest.fn(() => 'the-verifier'),
@@ -41,7 +41,7 @@ type Outcome = { redirect?: URL; error?: Error; user?: unknown; info?: unknown }
 
 const setup = (
   usePKCE: boolean,
-  verify: OidcVerify = (_t, done) => done(null, { id: 7 }, { idToken: 'the-id-token' })
+  verify: OidcVerify = (_t, done) => done(null, { id: 7 }, { idToken: 'the-id-token' }),
 ) => {
   const passport = new Passport();
   passport.use(
@@ -49,8 +49,8 @@ const setup = (
     new AdminAppOidcStrategy(
       { config: oidcConfig, callbackURL, scope: 'openid profile', usePKCE, sessionKey: 'oidc:1' },
       verify,
-      'oidc-1'
-    ) as never
+      'oidc-1',
+    ) as never,
   );
 
   const run = (req: Record<string, unknown>, options: Record<string, unknown> = {}) =>
@@ -68,7 +68,7 @@ const setup = (
         'oidc-1',
         options,
         (error: Error | null, user: unknown, info: unknown) =>
-          resolve({ error: error ?? undefined, user, info })
+          resolve({ error: error ?? undefined, user, info }),
       )(req as never, res as never, (error: Error) => resolve({ error }));
     });
 
@@ -154,7 +154,7 @@ describe('AdminAppOidcStrategy', () => {
         expect((currentUrl as URL).searchParams.get('code')).toBe('abc');
         expect(checks).toEqual({ expectedState: 'the-state', ...pkceChecks });
         expect(session['oidc:1']).toBeUndefined();
-      }
+      },
     );
 
     it('hands the verify info (id_token) to the passport callback', async () => {
@@ -183,10 +183,10 @@ describe('AdminAppOidcStrategy', () => {
 
     it('fails (not errors) when the user denies access', async () => {
       (client.authorizationCodeGrant as jest.Mock).mockRejectedValue(
-        new client.AuthorizationResponseError('access_denied' as never, 'nope' as never)
+        new client.AuthorizationResponseError('access_denied' as never, 'nope' as never),
       );
       const { user, info, error } = await setup(false).run(
-        callbackRequest({ 'oidc:1': { state: 'the-state' } })
+        callbackRequest({ 'oidc:1': { state: 'the-state' } }),
       );
 
       expect(error).toBeUndefined();
@@ -197,7 +197,7 @@ describe('AdminAppOidcStrategy', () => {
     it('surfaces token exchange failures as errors', async () => {
       (client.authorizationCodeGrant as jest.Mock).mockRejectedValue(new Error('invalid_grant'));
       const { error } = await setup(false).run(
-        callbackRequest({ 'oidc:1': { state: 'the-state' } })
+        callbackRequest({ 'oidc:1': { state: 'the-state' } }),
       );
 
       expect(error?.message).toBe('invalid_grant');
@@ -206,7 +206,7 @@ describe('AdminAppOidcStrategy', () => {
     it('surfaces verify errors', async () => {
       const verify: OidcVerify = (_t, done) => done(new Error('User not found'));
       const { error } = await setup(false, verify).run(
-        callbackRequest({ 'oidc:1': { state: 'the-state' } })
+        callbackRequest({ 'oidc:1': { state: 'the-state' } }),
       );
 
       expect(error?.message).toBe('User not found');

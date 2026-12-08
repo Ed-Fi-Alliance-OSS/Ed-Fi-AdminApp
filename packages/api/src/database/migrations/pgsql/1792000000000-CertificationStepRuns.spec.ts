@@ -22,8 +22,12 @@ describe('CertificationStepRuns1792000000000 (pgsql) SQL', () => {
     const sql = await upSql();
     expect(sql).toContain('REFERENCES "edfi_tenant"("id")');
     expect(sql).toContain('REFERENCES "ods"("id")');
-    expect(sql).toMatch(/UNIQUE INDEX "UQ_cert_certification_process_ods"[\s\S]*WHERE "odsId" IS NOT NULL/);
-    expect(sql).toMatch(/UNIQUE INDEX "UQ_cert_certification_process_no_ods"[\s\S]*WHERE "odsId" IS NULL/);
+    expect(sql).toMatch(
+      /UNIQUE INDEX "UQ_cert_certification_process_ods"[\s\S]*WHERE "odsId" IS NOT NULL/,
+    );
+    expect(sql).toMatch(
+      /UNIQUE INDEX "UQ_cert_certification_process_no_ods"[\s\S]*WHERE "odsId" IS NULL/,
+    );
   });
 
   it('makes a re-run replace the step row and records the step file name', async () => {

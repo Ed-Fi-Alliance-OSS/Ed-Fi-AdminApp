@@ -35,11 +35,7 @@ import {
 } from '@edanalytics/models';
 import { trimTrailingSlashes } from '@edanalytics/utils';
 import axios from 'axios';
-import {
-  deleteOdsCertificationRuns,
-  persistSyncTenant,
-  SyncableOds,
-} from '../sb-sync/sync-ods';
+import { deleteOdsCertificationRuns, persistSyncTenant, SyncableOds } from '../sb-sync/sync-ods';
 import {
   EDFI_TENANT_ODSS_EDORGS_RELATIONS,
   SB_ENVIRONMENT_EDFI_TENANTS_RELATIONS,

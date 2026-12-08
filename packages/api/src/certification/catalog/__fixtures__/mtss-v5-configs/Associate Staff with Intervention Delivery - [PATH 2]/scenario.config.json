@@ -5,7 +5,10 @@
   "needs": [
     {
       "scenario": "Assign a Student to an Intervention",
-      "vars": ["firstStudentInterventionAssociationUniqueId", "firstStudentInterventionAssociationCohortKey"]
+      "vars": [
+        "firstStudentInterventionAssociationUniqueId",
+        "firstStudentInterventionAssociationCohortKey"
+      ]
     }
   ],
   "provides": [

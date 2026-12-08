@@ -25,7 +25,14 @@ When('the user clicks the Grant new ownership button', async () => {
 
 When(
   /^the user fills the ownership fields ([^,]+), ([^,]+), ([^,]+), ([^,]+), (.+)$/,
-  async ({}, resourceType: string, environment: string, tenant: string, team: string, role: string) => {
+  async (
+    {},
+    resourceType: string,
+    environment: string,
+    tenant: string,
+    team: string,
+    role: string,
+  ) => {
     await ownershipsPage.fillRequiredFields(
       resourceType.trim(),
       environment.trim(),

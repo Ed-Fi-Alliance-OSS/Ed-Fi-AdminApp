@@ -1,11 +1,23 @@
 import { CronExpressionParser } from 'cron-parser';
-import { Injectable, Logger, NotFoundException, OnApplicationBootstrap, OnApplicationShutdown } from '@nestjs/common';
+import {
+  Injectable,
+  Logger,
+  NotFoundException,
+  OnApplicationBootstrap,
+  OnApplicationShutdown,
+} from '@nestjs/common';
 import { InjectDataSource, InjectRepository } from '@nestjs/typeorm';
 import { randomUUID } from 'crypto';
 import { DataSource, In, Repository } from 'typeorm';
 import config from 'config';
 import { JobQueue } from '@edanalytics/models-server';
-import { IJobQueueService, Job, JobOptions, ScheduleOptions, WorkOptions } from './job-queue.interface';
+import {
+  IJobQueueService,
+  Job,
+  JobOptions,
+  ScheduleOptions,
+  WorkOptions,
+} from './job-queue.interface';
 
 @Injectable()
 export class MssqlJobQueueService
@@ -33,7 +45,7 @@ export class MssqlJobQueueService
     @InjectRepository(JobQueue)
     private readonly jobRepository: Repository<JobQueue>,
     @InjectDataSource()
-    private readonly dataSource: DataSource
+    private readonly dataSource: DataSource,
   ) {
     this.pollIntervalMs = config.MSSQL_JOB_POLL_MS ?? 1000;
     this.scheduleIntervalMs = config.MSSQL_SCHEDULE_POLL_MS ?? 10000;
@@ -86,7 +98,16 @@ export class MssqlJobQueueService
              (id, name, data, state, createdon, singletonKey, retrylimit, retrydelay, retrybackoff, expirein)
            VALUES
              (@0, @1, @2, 'created', GETUTCDATE(), @3, @4, @5, @6, DATEADD(${expireUnit}, @7, GETUTCDATE()))`,
-          [id, queueName, jobData, singletonKey, retrylimit, retrydelay, retrybackoff, expireAmount]
+          [
+            id,
+            queueName,
+            jobData,
+            singletonKey,
+            retrylimit,
+            retrydelay,
+            retrybackoff,
+            expireAmount,
+          ],
         );
       } else {
         await this.jobRepository.query(
@@ -94,7 +115,7 @@ export class MssqlJobQueueService
              (id, name, data, state, createdon, singletonKey, retrylimit, retrydelay, retrybackoff)
            VALUES
              (@0, @1, @2, 'created', GETUTCDATE(), @3, @4, @5, @6)`,
-          [id, queueName, jobData, singletonKey, retrylimit, retrydelay, retrybackoff]
+          [id, queueName, jobData, singletonKey, retrylimit, retrydelay, retrybackoff],
         );
       }
       this.logger.log(`Job ${id} queued for ${queueName}`);
@@ -127,7 +148,7 @@ export class MssqlJobQueueService
     queueName: string,
     cron: string,
     data: unknown,
-    options?: ScheduleOptions
+    options?: ScheduleOptions,
   ): Promise<void> {
     this.scheduleRegistry.set(queueName, { cron, data, tz: options?.tz ?? 'UTC' });
     this.logger.log(`Cron schedule registered in-process for queue: ${queueName} (${cron})`);
@@ -136,7 +157,7 @@ export class MssqlJobQueueService
   async work<T = object>(
     queueName: string,
     handler: (job: Job<T>) => Promise<unknown>,
-    options?: WorkOptions
+    options?: WorkOptions,
   ): Promise<void> {
     // Without localConcurrency a queue is unbounded: processJobs() claims up to 10 jobs per tick
     // and runs each handler fire-and-forget. With it, claims are limited to the free capacity.
@@ -213,7 +234,7 @@ export class MssqlJobQueueService
         : await this.claimJobs(
             10,
             `AND name NOT IN (${limitedQueues.map((_, i) => `@${i}`).join(', ')})`,
-            limitedQueues
+            limitedQueues,
           );
 
     for (const [queueName, limit] of this.concurrencyLimits) {
@@ -258,7 +279,7 @@ export class MssqlJobQueueService
               `Unclaimed job ${row.id} (${row.name}): state=${row.state}, ` +
                 `availableAt=${row.availableAt?.toISOString() ?? 'null'} (ok=${row.availableOk}), ` +
                 `expirein=${row.expirein?.toISOString() ?? 'null'} (ok=${row.expireOk}), ` +
-                `serverNow=${row.serverNow?.toISOString()}`
+                `serverNow=${row.serverNow?.toISOString()}`,
             );
           }
         }
@@ -279,7 +300,7 @@ export class MssqlJobQueueService
          AND (availableAt IS NULL OR availableAt <= GETUTCDATE())
          AND (expirein    IS NULL OR expirein    >  GETUTCDATE())
          ${nameFilter}`,
-      params
+      params,
     );
   }
 
@@ -302,7 +323,7 @@ export class MssqlJobQueueService
       await this.jobRepository.query(
         `UPDATE job_queue SET leaseUntil = DATEADD(MINUTE, ${this.leaseMinutes}, GETUTCDATE())
          WHERE id = @0 AND state = 'active'`,
-        [jobId]
+        [jobId],
       );
     } catch (err) {
       // The next renewal retries; the lease only lapses after leaseMinutes without one.
@@ -313,10 +334,12 @@ export class MssqlJobQueueService
   private async executeJob(job: JobQueue): Promise<void> {
     const handler = this.workers.get(job.name);
     if (!handler) {
-      this.logger.warn(`No worker registered for queue: ${job.name} — marking job ${job.id} as failed`);
+      this.logger.warn(
+        `No worker registered for queue: ${job.name} — marking job ${job.id} as failed`,
+      );
       await this.jobRepository.query(
         `UPDATE job_queue SET state='failed', completedon=GETUTCDATE(), output=@1 WHERE id=@0`,
-        [job.id, JSON.stringify({ error: `No worker registered for queue: ${job.name}` })]
+        [job.id, JSON.stringify({ error: `No worker registered for queue: ${job.name}` })],
       );
       return;
     }
@@ -338,7 +361,7 @@ export class MssqlJobQueueService
 
       await this.jobRepository.query(
         `UPDATE job_queue SET state='completed', completedon=GETUTCDATE() WHERE id=@0`,
-        [job.id]
+        [job.id],
       );
 
       this.logger.log(`Job ${job.id} completed successfully`);
@@ -364,14 +387,14 @@ export class MssqlJobQueueService
           `UPDATE job_queue SET state='retry', retrycount=@1, output=@2,
              availableAt=DATEADD(MILLISECOND, @3, GETUTCDATE())
            WHERE id=@0`,
-          [job.id, job.retrycount + 1, output, nextRetryMs]
+          [job.id, job.retrycount + 1, output, nextRetryMs],
         );
 
         this.logger.log(`Job ${job.id} will retry in ${nextRetryMs}ms`);
       } else {
         await this.jobRepository.query(
           `UPDATE job_queue SET state='failed', completedon=GETUTCDATE(), output=@1 WHERE id=@0`,
-          [job.id, output]
+          [job.id, output],
         );
       }
     }
@@ -447,7 +470,7 @@ export class MssqlJobQueueService
         `DECLARE @ret INT;
          EXEC @ret = sp_getapplock @Resource = @0, @LockMode = 'Exclusive', @LockOwner = 'Transaction', @LockTimeout = 0;
          SELECT @ret AS returnCode;`,
-        [`scheduler_${name}`]
+        [`scheduler_${name}`],
       );
       const returnCode: number = Array.isArray(result) && result[0] ? result[0].returnCode : -1;
       if (returnCode >= 0) {

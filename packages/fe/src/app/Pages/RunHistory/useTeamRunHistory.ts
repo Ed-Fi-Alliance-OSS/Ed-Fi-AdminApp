@@ -8,7 +8,7 @@ export const useTeamRunHistory = (teamId: number, enabled: boolean) =>
     queryKey: [QUERY_KEYS.certification, 'run-history', teamId],
     queryFn: async () =>
       (await apiClient.get(
-        `teams/${teamId}/certification/runs`
+        `teams/${teamId}/certification/runs`,
       )) as unknown as CertificationRunHistoryRowDto[],
     enabled,
     staleTime: 0,

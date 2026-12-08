@@ -20,7 +20,7 @@ export class CertificationStepRuns1792000000000 implements MigrationInterface {
     // Cascades to areas, scenarios, steps and parameters; the next startup re-syncs them.
     await queryRunner.query(`DELETE FROM "cert"."catalog_version"`);
     await queryRunner.query(
-      `ALTER TABLE "cert"."step_catalog" ADD "fileName" character varying(255) NOT NULL`
+      `ALTER TABLE "cert"."step_catalog" ADD "fileName" character varying(255) NOT NULL`,
     );
 
     await queryRunner.query(`

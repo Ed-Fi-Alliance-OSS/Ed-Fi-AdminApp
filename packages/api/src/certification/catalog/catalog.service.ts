@@ -63,7 +63,7 @@ export class CatalogService {
   constructor(
     @InjectRepository(CatalogVersion)
     private readonly catalogVersionRepo: Repository<CatalogVersion>,
-    private readonly dataSource: DataSource
+    private readonly dataSource: DataSource,
   ) {}
 
   /**
@@ -73,7 +73,7 @@ export class CatalogService {
    */
   async sync(
     artifactVersion: string | undefined,
-    collections: CertificationCollection[]
+    collections: CertificationCollection[],
   ): Promise<string[]> {
     if (!artifactVersion) {
       this.logger.warn('Artifact version not set; skipping catalog sync');
@@ -100,12 +100,12 @@ export class CatalogService {
             artifactVersion,
             certificationType,
             dataStandardVersion,
-            path.join(root, dataStandardVersion)
+            path.join(root, dataStandardVersion),
           );
         } catch (error) {
           if (!(error instanceof ScenarioConfigError)) throw error;
           this.logger.error(
-            `Catalog sync failed for ${certificationType} ${artifactVersion}/${dataStandardVersion}: ${error.message}`
+            `Catalog sync failed for ${certificationType} ${artifactVersion}/${dataStandardVersion}: ${error.message}`,
           );
           skipped.push(`${certificationType} ${dataStandardVersion}`);
         }
@@ -122,7 +122,7 @@ export class CatalogService {
     artifactVersion: string,
     certificationType: CertModel,
     dataStandardVersion: string,
-    versionRoot: string
+    versionRoot: string,
   ): Promise<void> {
     const existing = await this.catalogVersionRepo.findOne({
       where: { certificationType, artifactVersion, dataStandardVersion },
@@ -130,13 +130,13 @@ export class CatalogService {
 
     if (existing) {
       this.logger.log(
-        `Catalog already synced for ${certificationType} ${artifactVersion}/${dataStandardVersion}, skipping`
+        `Catalog already synced for ${certificationType} ${artifactVersion}/${dataStandardVersion}, skipping`,
       );
       return;
     }
 
     this.logger.log(
-      `Syncing ${certificationType} catalog for ${artifactVersion}/${dataStandardVersion}...`
+      `Syncing ${certificationType} catalog for ${artifactVersion}/${dataStandardVersion}...`,
     );
     const domains = this.parseDomains(versionRoot);
 
@@ -151,7 +151,7 @@ export class CatalogService {
             dsv: dataStandardVersion,
             certificationType,
             isActive: true,
-          }
+          },
         )
         .execute();
 
@@ -210,7 +210,7 @@ export class CatalogService {
                   type: param.type,
                   name: param.name,
                   description: param.description,
-                })
+                }),
               );
             }
           }
@@ -219,7 +219,7 @@ export class CatalogService {
     });
 
     this.logger.log(
-      `Catalog sync complete for ${certificationType} ${artifactVersion}/${dataStandardVersion}: ${domains.length} domains`
+      `Catalog sync complete for ${certificationType} ${artifactVersion}/${dataStandardVersion}: ${domains.length} domains`,
     );
   }
 
@@ -273,7 +273,7 @@ export class CatalogService {
   private parseSteps(
     scenarioPath: string,
     stepTypeMap: Record<number, string> | null,
-    config: ScenarioConfig
+    config: ScenarioConfig,
   ): ParsedStep[] {
     return fs
       .readdirSync(scenarioPath)
@@ -303,13 +303,13 @@ export class CatalogService {
   private warnOnUnmatchedConfigSteps(
     scenarioPath: string,
     config: ScenarioConfig,
-    steps: ParsedStep[]
+    steps: ParsedStep[],
   ): void {
     const fileNames = new Set(steps.map((step) => step.fileName));
     for (const configured of Object.keys(config.steps)) {
       if (!fileNames.has(configured)) {
         this.logger.warn(
-          `scenario.config.json in ${scenarioPath} references unknown step: ${configured}`
+          `scenario.config.json in ${scenarioPath} references unknown step: ${configured}`,
         );
       }
     }
@@ -337,7 +337,7 @@ export class CatalogService {
     if (!docsMatch) return null;
     const map: Record<number, string> = {};
     for (const [, seq, type] of docsMatch[1].matchAll(
-      /^\s*(\d+)\.\s*__(CREATE|UPDATE|DELETE)__/gm
+      /^\s*(\d+)\.\s*__(CREATE|UPDATE|DELETE)__/gm,
     )) {
       map[parseInt(seq, 10)] = type;
     }

@@ -1,11 +1,5 @@
 export type JobState =
-  | 'created'
-  | 'retry'
-  | 'active'
-  | 'completed'
-  | 'expired'
-  | 'cancelled'
-  | 'failed';
+  'created' | 'retry' | 'active' | 'completed' | 'expired' | 'cancelled' | 'failed';
 
 export interface Job<T = object> {
   id: string;
@@ -48,12 +42,12 @@ export interface IJobQueueService {
     queueName: string,
     cron: string,
     data: unknown,
-    options?: ScheduleOptions
+    options?: ScheduleOptions,
   ): Promise<void>;
   work<T = object>(
     queueName: string,
     handler: (job: Job<T>) => Promise<unknown>,
-    options?: WorkOptions
+    options?: WorkOptions,
   ): Promise<void>;
   getJobById(id: string): Promise<Job>;
 }

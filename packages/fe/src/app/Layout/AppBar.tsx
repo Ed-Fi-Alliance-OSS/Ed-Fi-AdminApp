@@ -83,11 +83,7 @@ export const AppBar = () => {
             </HStack>
           </MenuButton>
           <MenuList>
-            <MenuItem
-              onClick={logout}
-            >
-              Sign out
-            </MenuItem>
+            <MenuItem onClick={logout}>Sign out</MenuItem>
             {me.data?.role ? (
               <MenuItem to="/account" as={RouterLink}>
                 My profile

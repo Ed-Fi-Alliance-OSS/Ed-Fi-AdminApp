@@ -84,11 +84,11 @@ export const CreateUser = () => {
                 {
                   onSuccess: () => navigate(`/users/${result.id}`),
                   ...mutationErrCallback({ popGlobalBanner, setFormError }),
-                }
+                },
               )
               .catch(noop);
           },
-        }
+        },
       )
       .catch(noop);
 

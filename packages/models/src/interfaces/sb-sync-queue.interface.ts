@@ -1,13 +1,7 @@
 import { OdsManageJobData } from './ods-manage-job.interface';
 
 export type PgBossJobState =
-  | 'created'
-  | 'retry'
-  | 'active'
-  | 'completed'
-  | 'expired'
-  | 'cancelled'
-  | 'failed';
+  'created' | 'retry' | 'active' | 'completed' | 'expired' | 'cancelled' | 'failed';
 export interface ISbSyncQueue {
   id: string;
   type: 'SbEnvironment' | 'EdfiTenant' | 'OdsManage';
