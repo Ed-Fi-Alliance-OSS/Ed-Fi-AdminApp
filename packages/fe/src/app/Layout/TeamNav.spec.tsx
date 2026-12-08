@@ -73,7 +73,7 @@ jest.mock('@edanalytics/common-ui', () => ({
     {},
     {
       get: () => () => null,
-    }
+    },
   ),
 }));
 
@@ -173,7 +173,7 @@ describe('TeamNav - Certification menu', () => {
     expect(runHistory).toHaveAttribute('to', '/as/7/certification/run-history');
     expect(
       screen.getByTitle('My products').compareDocumentPosition(runHistory) &
-        Node.DOCUMENT_POSITION_FOLLOWING
+        Node.DOCUMENT_POSITION_FOLLOWING,
     ).toBeTruthy();
   });
 

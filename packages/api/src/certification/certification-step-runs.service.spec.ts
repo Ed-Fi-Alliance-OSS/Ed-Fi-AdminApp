@@ -25,8 +25,7 @@ describe('CertificationStepRunsService.findStepRuns', () => {
 
   const find = (
     overrides: Partial<Parameters<CertificationStepRunsService['findStepRuns']>[0]> = {},
-  ) =>
-    service.findStepRuns({ certificationRunId: 7, scenarioId: 20, ...overrides });
+  ) => service.findStepRuns({ certificationRunId: 7, scenarioId: 20, ...overrides });
 
   beforeEach(() => {
     runScenarioRepository = { findOne: jest.fn().mockResolvedValue({ status: 'failed' }) };
@@ -138,7 +137,6 @@ describe('CertificationStepRunsService.findStepRuns', () => {
     await expect(find()).resolves.toEqual({ scenarioStatus: null, steps: [] });
     expect(stepErrorRepository.find).not.toHaveBeenCalled();
   });
-
 });
 
 describe('CertificationStepRunsService.findScenarioStatuses', () => {
@@ -197,15 +195,13 @@ describe('CertificationStepRunsService.findScenarioStatuses', () => {
       scenarios: [{ scenarioId: 2, status: 'inprogress' }],
     });
   });
-
 });
 
 describe('CertificationStepRunsService.findStepSnapshot', () => {
   let stepRunRepository: { findOne: jest.Mock };
   let service: CertificationStepRunsService;
 
-  const findSnapshot = () =>
-    service.findStepSnapshot({ certificationRunId: 7, stepId: 101 });
+  const findSnapshot = () => service.findStepSnapshot({ certificationRunId: 7, stepId: 101 });
 
   beforeEach(() => {
     stepRunRepository = { findOne: jest.fn() };

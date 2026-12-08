@@ -23,7 +23,7 @@ const NameCell = (info: SbaaCellContext<GetRoleDto>) => {
   const entities = useQuery(
     roleQueries.getAll({
       teamId: params.asId,
-    })
+    }),
   );
   const actions = useRoleGlobalActions(info.row.original);
   return (
@@ -39,7 +39,7 @@ export const RolesGlobalPage = () => {
   const roles = useQuery(
     roleQueries.getAll({
       teamId: params.asId,
-    })
+    }),
   );
   const users = useQuery({
     ...userQueries.getAll({ teamId: params.asId }),

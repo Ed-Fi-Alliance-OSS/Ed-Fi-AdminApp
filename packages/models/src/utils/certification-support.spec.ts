@@ -41,12 +41,9 @@ describe('supportsCertification', () => {
     ['5.0.0+build.'],
     ['5.1.0-alpha..1'],
     ['5.1.0-'],
-  ])(
-    'treats an undeterminable data model %p as unsupported',
-    (odsDsVersion) => {
-      expect(supportsCertification(odsDsVersion)).toBe(false);
-    },
-  );
+  ])('treats an undeterminable data model %p as unsupported', (odsDsVersion) => {
+    expect(supportsCertification(odsDsVersion)).toBe(false);
+  });
 
   // odsApiMeta is saved verbatim from the ODS/API, so the type isn't guaranteed at runtime.
   it.each([[5], [null], [{ version: '5.0.0' }]])(
@@ -77,6 +74,8 @@ describe('certificationUnsupportedMessage', () => {
   );
 
   it.each([['4.0.0'], [undefined]])('never tells the admin to connect %p again', (odsDsVersion) => {
-    expect(certificationUnsupportedMessage(odsDsVersion)).not.toMatch(/connect the environment again|delete/i);
+    expect(certificationUnsupportedMessage(odsDsVersion)).not.toMatch(
+      /connect the environment again|delete/i,
+    );
   });
 });

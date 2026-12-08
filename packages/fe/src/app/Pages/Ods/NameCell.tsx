@@ -14,7 +14,7 @@ export const NameCell = (info: SbaaCellContext<GetOdsDto>) => {
     odsQueries.getAll({
       edfiTenant,
       teamId,
-    })
+    }),
   );
   const View = useReadTeamEntity({
     entity: info.row.original,

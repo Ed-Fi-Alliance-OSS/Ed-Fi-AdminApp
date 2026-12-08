@@ -4,9 +4,7 @@ import { GetIntegrationProviderDto } from '@edanalytics/models';
 import { IntegrationProviderLink } from './IntegrationProviderLink';
 import { useOneIntegrationProviderGlobalActions } from './useOneIntegrationProviderGlobalActions';
 
-export const IntegrationProviderNameCell = (
-  info: SbaaCellContext<GetIntegrationProviderDto>
-) => {
+export const IntegrationProviderNameCell = (info: SbaaCellContext<GetIntegrationProviderDto>) => {
   const actions = useOneIntegrationProviderGlobalActions(info.row.original);
   return (
     <HStack justify="space-between">

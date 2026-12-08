@@ -114,7 +114,11 @@ services:
     # It does NOT make the password secret: `environment:` above still places it in the spec,
     # visible via `docker inspect`, which the image requires.
     healthcheck:
-      test: ['CMD-SHELL', '/opt/mssql-tools18/bin/sqlcmd -C -S localhost -U sa -P "$$MSSQL_SA_PASSWORD" -Q "SELECT 1" -b -l 10']
+      test:
+        [
+          'CMD-SHELL',
+          '/opt/mssql-tools18/bin/sqlcmd -C -S localhost -U sa -P "$$MSSQL_SA_PASSWORD" -Q "SELECT 1" -b -l 10',
+        ]
       interval: 15s
       timeout: 5s
       retries: 10
@@ -210,15 +214,15 @@ services:
       context: ../
       dockerfile: packages/fe/Dockerfile
     environment:
-        # Change this to use the nginx proxy URL
-        VITE_API_URL: ${VITE_API_URL:-https://localhost/adminapp-api}
-        VITE_OIDC_ID: ${VITE_OIDC_ID:-1}
-        VITE_BASE_PATH: '${VITE_BASE_PATH:-/adminapp/}'
-        VITE_HELP_GUIDE: '${VITE_HELP_GUIDE:-https://docs.ed-fi.org/reference/admin-app-v4}'
-        VITE_IDP_ACCOUNT_URL: '${VITE_IDP_ACCOUNT_URL:-https://localhost/auth/realms/edfi/account/}'
-        VITE_STARTING_GUIDE: '${VITE_STARTING_GUIDE:-${VITE_HELP_GUIDE}/system-administrators/global-administration-tasks}'
-        VITE_CONTACT: '${VITE_CONTACT:-https://community.ed-fi.org/}'
-        VITE_APPLICATION_NAME: '${VITE_APPLICATION_NAME:-Ed-Fi Admin App}'
+      # Change this to use the nginx proxy URL
+      VITE_API_URL: ${VITE_API_URL:-https://localhost/adminapp-api}
+      VITE_OIDC_ID: ${VITE_OIDC_ID:-1}
+      VITE_BASE_PATH: '${VITE_BASE_PATH:-/adminapp/}'
+      VITE_HELP_GUIDE: '${VITE_HELP_GUIDE:-https://docs.ed-fi.org/reference/admin-app-v4}'
+      VITE_IDP_ACCOUNT_URL: '${VITE_IDP_ACCOUNT_URL:-https://localhost/auth/realms/edfi/account/}'
+      VITE_STARTING_GUIDE: '${VITE_STARTING_GUIDE:-${VITE_HELP_GUIDE}/system-administrators/global-administration-tasks}'
+      VITE_CONTACT: '${VITE_CONTACT:-https://community.ed-fi.org/}'
+      VITE_APPLICATION_NAME: '${VITE_APPLICATION_NAME:-Ed-Fi Admin App}'
     profiles:
       - adminapp
     container_name: edfiadminapp-fe

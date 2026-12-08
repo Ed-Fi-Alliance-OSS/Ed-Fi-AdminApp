@@ -51,11 +51,7 @@ export const CertificationAuthenticateForm = ({
   }, [edfiTenantId, odsId, reset]);
 
   const canAuthenticate =
-    !isDisabled &&
-    edfiTenantId !== undefined &&
-    odsId !== undefined &&
-    !!key.trim() &&
-    !!secret;
+    !isDisabled && edfiTenantId !== undefined && odsId !== undefined && !!key.trim() && !!secret;
 
   const authenticate = async () => {
     if (edfiTenantId === undefined || odsId === undefined) return;

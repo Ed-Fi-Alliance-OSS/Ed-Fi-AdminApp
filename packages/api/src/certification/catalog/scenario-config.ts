@@ -84,7 +84,7 @@ const parseConfig = (raw: unknown): ScenarioConfig | null => {
       Object.entries(steps).map(([name, step]) => [
         name,
         { optional: step.optional ?? false, path: step.path ?? null },
-      ])
+      ]),
     ),
   };
 };

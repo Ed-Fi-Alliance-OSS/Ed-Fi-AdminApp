@@ -67,7 +67,7 @@ describe('POST /teams/:teamId/user-team-memberships (AC-642 mass assignment)', (
     await app.close();
   });
 
-  it('ignores an injected id and body teamId, so another team\'s membership cannot be overwritten', async () => {
+  it("ignores an injected id and body teamId, so another team's membership cannot be overwritten", async () => {
     const attackerTeamId = 5;
     const maliciousBody = {
       id: 7, // another team's membership row

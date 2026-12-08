@@ -42,7 +42,7 @@ export const OdsManageJobPage = () => {
       operation,
       jobId,
       refetchInterval: syncQueueRefetchInterval,
-    })
+    }),
   );
   const title = `${terminology.singular} ${operation === 'delete' ? 'deletion' : 'creation'}`;
 
@@ -68,7 +68,7 @@ export const OdsManageJobPage = () => {
   const data = job.data;
   const jobData = data.data;
   const errorMessage = failureStates.includes(data.state)
-    ? data.output?.message ?? `The ${terminology.singular} ${operation} did not complete.`
+    ? (data.output?.message ?? `The ${terminology.singular} ${operation} did not complete.`)
     : undefined;
 
   return (

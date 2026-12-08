@@ -71,7 +71,10 @@ export function assertProductionSecrets(input: ProductionSecretsInput): void {
   }
 
   if (input.sampleOidcClientSecret !== undefined) {
-    const problem = describeProblem('SAMPLE_OIDC_CONFIG.clientSecret', input.sampleOidcClientSecret);
+    const problem = describeProblem(
+      'SAMPLE_OIDC_CONFIG.clientSecret',
+      input.sampleOidcClientSecret,
+    );
     if (problem) {
       problems.push({ text: problem, remediation: OIDC_REMEDIATION });
     }
@@ -81,7 +84,7 @@ export function assertProductionSecrets(input: ProductionSecretsInput): void {
     throw new Error(
       `Refusing to start: insecure production configuration.\n${problems
         .map((p) => `  - ${p.text}. ${p.remediation}`)
-        .join('\n')}`
+        .join('\n')}`,
     );
   }
 }

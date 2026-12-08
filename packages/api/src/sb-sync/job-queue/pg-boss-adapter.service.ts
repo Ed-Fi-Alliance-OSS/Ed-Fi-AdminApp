@@ -1,6 +1,12 @@
 import { Injectable, NotFoundException, OnApplicationShutdown } from '@nestjs/common';
 import { PgBoss } from 'pg-boss';
-import { IJobQueueService, Job, JobOptions, ScheduleOptions, WorkOptions } from './job-queue.interface';
+import {
+  IJobQueueService,
+  Job,
+  JobOptions,
+  ScheduleOptions,
+  WorkOptions,
+} from './job-queue.interface';
 
 type PgBossMetadataJob<T = object> = {
   id: string;
@@ -33,11 +39,7 @@ export class PgBossAdapter implements IJobQueueService, OnApplicationShutdown {
     await this.boss.createQueue(name);
   }
 
-  async send<T = object>(
-    queueName: string,
-    data: T | null,
-    options?: JobOptions
-  ): Promise<string> {
+  async send<T = object>(queueName: string, data: T | null, options?: JobOptions): Promise<string> {
     // Normalize null/undefined to an empty object — pg-boss expects an object payload.
     const payload = (data ?? {}) as object;
     const id = await this.boss.send(queueName, payload, {
@@ -87,7 +89,7 @@ export class PgBossAdapter implements IJobQueueService, OnApplicationShutdown {
     queueName: string,
     cron: string,
     data: unknown,
-    options?: ScheduleOptions
+    options?: ScheduleOptions,
   ): Promise<void> {
     // Normalize null/undefined to an empty object — pg-boss expects an object payload.
     const payload = (data ?? {}) as object;
@@ -97,7 +99,7 @@ export class PgBossAdapter implements IJobQueueService, OnApplicationShutdown {
   async work<T = object>(
     queueName: string,
     handler: (job: Job<T>) => Promise<unknown>,
-    options?: WorkOptions
+    options?: WorkOptions,
   ): Promise<void> {
     await this.boss.work<T>(
       queueName,
@@ -122,7 +124,7 @@ export class PgBossAdapter implements IJobQueueService, OnApplicationShutdown {
             retrycount: metadataJob.retryCount,
           });
         }
-      }
+      },
     );
   }
 

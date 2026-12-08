@@ -13,9 +13,11 @@ export class EdfiTenantsGlobalService {
     @InjectRepository(EdfiTenant)
     private edfiTenantsRepository: Repository<EdfiTenant>,
     private readonly adminApiServiceV1: AdminApiServiceV1,
-    private readonly adminApiServiceV2: AdminApiServiceV2
+    private readonly adminApiServiceV2: AdminApiServiceV2,
   ) {}
   create(createEdfiTenantDto: PostEdfiTenantDto) {
-    return this.edfiTenantsRepository.save(this.edfiTenantsRepository.create(withoutId(createEdfiTenantDto)));
+    return this.edfiTenantsRepository.save(
+      this.edfiTenantsRepository.create(withoutId(createEdfiTenantDto)),
+    );
   }
 }

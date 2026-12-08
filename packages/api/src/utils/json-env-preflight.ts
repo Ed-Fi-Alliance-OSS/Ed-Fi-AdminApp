@@ -27,7 +27,7 @@ export function assertJsonEnvVarsParse(env: NodeJS.ProcessEnv = process.env): vo
     } catch {
       // Deliberately do not include or chain the original error: it can contain the value.
       throw new Error(
-        `${name} is not valid JSON. The value is not shown here to avoid logging secrets; check quoting and escaping.`
+        `${name} is not valid JSON. The value is not shown here to avoid logging secrets; check quoting and escaping.`,
       );
     }
   }

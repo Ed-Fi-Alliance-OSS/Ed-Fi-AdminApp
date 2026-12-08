@@ -201,20 +201,20 @@ Use password grant instead of client_credentials:
 
 #### App Collection (`tests/api/collections/app/`)
 
-| Request | Description | Tag | Auth |
-|---------|-------------|-----|------|
+| Request           | Description                           | Tag | Auth |
+| ----------------- | ------------------------------------- | --- | ---- |
 | `app-healthcheck` | GET `/healthcheck` — API health check | App | None |
-| `app-secret` | GET `/secret/{id}` — Secret retrieval | App | None |
+| `app-secret`      | GET `/secret/{id}` — Secret retrieval | App | None |
 
 #### Auth Collection (`tests/api/collections/auth/`)
 
-| Request | Description | Tag | Auth |
-|---------|-------------|-----|------|
-| `auth-me` | GET `/auth/me` with Bearer token | Auth | Required |
-| `auth-me-no-token` | GET `/auth/me` without token (negative test) | Auth | None |
-| `auth-my-teams` | GET `/auth/my-teams` — User's team list | Auth | Required |
-| `auth-cache` | GET `/auth/cache` — Cache status | Auth | Required |
-| `auth-cache-team` | GET `/auth/cache/{teamId}` — Team cache status | Auth | Required |
+| Request            | Description                                    | Tag  | Auth     |
+| ------------------ | ---------------------------------------------- | ---- | -------- |
+| `auth-me`          | GET `/auth/me` with Bearer token               | Auth | Required |
+| `auth-me-no-token` | GET `/auth/me` without token (negative test)   | Auth | None     |
+| `auth-my-teams`    | GET `/auth/my-teams` — User's team list        | Auth | Required |
+| `auth-cache`       | GET `/auth/cache` — Cache status               | Auth | Required |
+| `auth-cache-team`  | GET `/auth/cache/{teamId}` — Team cache status | Auth | Required |
 
 ### Bootstrap & Seed Process
 
@@ -230,6 +230,7 @@ Automatically called by the runner with `-BootstrapAuth`:
 #### Idempotency
 
 All bootstrap operations are idempotent:
+
 - Existing clients and users are detected and skipped
 - Team creation checks for duplicates by name
 - Membership creation handles "already exists" errors gracefully
@@ -237,6 +238,7 @@ All bootstrap operations are idempotent:
 #### Fallback Behavior
 
 If Keycloak is unavailable:
+
 - Machine-user seeding and team/membership setup happen directly in the database
 - Keycloak client provisioning errors are logged as warnings
 
@@ -267,11 +269,13 @@ If Keycloak is unavailable:
 **Error:** `Failed to acquire access token: ...`
 
 **Causes:**
+
 - Keycloak not running
 - Wrong `OIDC_CLIENT_SECRET`
 - Client `edfiadminapp-machine` not configured in Keycloak
 
 **Solutions:**
+
 1. Verify Keycloak is running: `docker ps | grep keycloak`
 2. Run bootstrap: `.\eng\testing\run-bruno.ps1 -BootstrapAuth`
 3. Check Keycloak admin console at `https://localhost/auth/`
@@ -281,6 +285,7 @@ If Keycloak is unavailable:
 **Cause:** API is not running or misconfigured
 
 **Solution:**
+
 ```powershell
 # Rebuild and restart services
 .\eng\helpers\start-all-services-test-docker.ps1
@@ -342,6 +347,7 @@ $env:ACCESS_TOKEN = ''
 #### Adding New Tests
 
 1. Create a new `.bru` file in `tests/api/`:
+
    ```
    meta {
      name: unique-name
@@ -367,6 +373,7 @@ $env:ACCESS_TOKEN = ''
 #### Modifying Bootstrap Logic
 
 Edit `eng\helpers\bootstrap-keycloak-for-tests.ps1`:
+
 - Keycloak client configuration (step 2)
 - Test user creation (step 3)
 - API team/membership seeding (step 4)
@@ -374,6 +381,7 @@ Edit `eng\helpers\bootstrap-keycloak-for-tests.ps1`:
 #### Environment Variables
 
 Add new variables to:
+
 - `tests/api/environments/local.bru` (local defaults)
 - `tests/api/environments/ci.bru` (CI defaults)
 - Runner script initialization (for computed values like `ACCESS_TOKEN`)
@@ -381,6 +389,7 @@ Add new variables to:
 ### Integration with CI/CD
 
 See `.github/workflows/api-bruno-e2e.yml` for GitHub Actions workflow that:
+
 1. Checks out code
 2. Starts services with Docker Compose
 3. Runs bootstrap and seed

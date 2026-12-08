@@ -11,17 +11,17 @@
 
 /** Admin API v2 of the single-tenant topology. Override with `E2E_ADMIN_API_URL`. */
 export const ADMIN_API_URL =
-  process.env.E2E_ADMIN_API_URL ?? 'https://localhost/odsv7-adminv2-single-adminapi'
+  process.env.E2E_ADMIN_API_URL ?? 'https://localhost/odsv7-adminv2-single-adminapi';
 
 /** ODS/API of the single-tenant topology. Override with `E2E_ODS_URL`. */
-export const ODS_URL = process.env.E2E_ODS_URL ?? 'https://localhost/odsv7-adminv2-single-api'
+export const ODS_URL = process.env.E2E_ODS_URL ?? 'https://localhost/odsv7-adminv2-single-api';
 
 /** The district of the populated template: the education organization the test applications may access. */
-export const DISTRICT_EDUCATION_ORGANIZATION_ID = 255901
+export const DISTRICT_EDUCATION_ORGANIZATION_ID = 255901;
 
 /** The ODS instance of the single-tenant topology, as registered in the Admin API. */
-export const ODS_INSTANCE_ID = 1
+export const ODS_INSTANCE_ID = 1;
 
 /** Schools of the populated template that the Schools scenario asks for. */
-export const FIRST_SCHOOL_ID = '255901001'
-export const SECOND_SCHOOL_ID = '255901044'
+export const FIRST_SCHOOL_ID = '255901001';
+export const SECOND_SCHOOL_ID = '255901044';

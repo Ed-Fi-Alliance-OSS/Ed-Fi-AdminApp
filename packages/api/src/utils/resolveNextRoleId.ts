@@ -5,6 +5,6 @@
  */
 export const resolveNextRoleId = (
   dto: object & { roleId?: number | null },
-  currentRoleId: number | null | undefined
+  currentRoleId: number | null | undefined,
 ): number | null | undefined =>
   Object.prototype.hasOwnProperty.call(dto, 'roleId') ? dto.roleId : currentRoleId;

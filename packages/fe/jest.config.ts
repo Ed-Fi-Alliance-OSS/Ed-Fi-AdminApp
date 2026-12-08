@@ -12,13 +12,13 @@ export default {
   moduleFileExtensions: ['ts', 'tsx', 'js', 'jsx'],
   coverageDirectory: '../../coverage/packages/fe',
   reporters: [
-     'default',
-     [
-       'jest-junit',
-       {
-         outputDirectory: '<rootDir>/../../test-results',
-         outputName: 'junit-fe.xml',
-       },
-     ],
-   ],
+    'default',
+    [
+      'jest-junit',
+      {
+        outputDirectory: '<rootDir>/../../test-results',
+        outputName: 'junit-fe.xml',
+      },
+    ],
+  ],
 };

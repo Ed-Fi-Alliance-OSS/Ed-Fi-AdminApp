@@ -557,9 +557,7 @@ describe('SbEnvironmentsEdFiService tenant and ODS removal (MSSQL certification 
       edfiTenantId: 10,
       odsId: Not(IsNull()),
     });
-    expect(calledBefore(repos[CertificationRun.name].delete, repos[Ods.name].delete)).toBe(
-      true,
-    );
+    expect(calledBefore(repos[CertificationRun.name].delete, repos[Ods.name].delete)).toBe(true);
     expect(repos[Ods.name].delete).toHaveBeenCalledWith({ edfiTenantId: 10 });
   });
 
@@ -572,9 +570,7 @@ describe('SbEnvironmentsEdFiService tenant and ODS removal (MSSQL certification 
       edfiTenantId: 10,
       odsId: Not(IsNull()),
     });
-    expect(calledBefore(repos[CertificationRun.name].delete, repos[Ods.name].delete)).toBe(
-      true,
-    );
+    expect(calledBefore(repos[CertificationRun.name].delete, repos[Ods.name].delete)).toBe(true);
     expect(repos[EdfiTenant.name].delete).not.toHaveBeenCalled();
   });
 });

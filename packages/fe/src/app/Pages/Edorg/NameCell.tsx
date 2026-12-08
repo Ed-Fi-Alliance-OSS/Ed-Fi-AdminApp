@@ -16,7 +16,7 @@ export const NameCell = (info: SbaaCellContext<GetEdorgDto>) => {
     edorgQueries.getAll({
       teamId,
       edfiTenant,
-    })
+    }),
   );
 
   const View = useReadTeamEntity({

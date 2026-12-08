@@ -1,5 +1,15 @@
 import { Expose, Type } from 'class-transformer';
-import { IsOptional, IsString, Matches, MaxLength, MinLength, IsIn, ValidateNested, IsArray, IsNumber } from 'class-validator';
+import {
+  IsOptional,
+  IsString,
+  Matches,
+  MaxLength,
+  MinLength,
+  IsIn,
+  ValidateNested,
+  IsArray,
+  IsNumber,
+} from 'class-validator';
 import { TrimTrailingSlashes, TrimWhitespace } from '../utils';
 import { IsNumberOrCommaSeparatedNumbers } from '../decorators/conditional-validation.decorator';
 import type {
@@ -91,7 +101,9 @@ export class GetSbEnvironmentDto
 
   /** SB routing rules require an extra subdomain to identify applications. Sbaa uses `sbaa.`. */
   get usableDomain() {
-    return this.configPublic.sbEnvironmentMetaArn ? this.domain?.replace(/(https?:\/\/)/, '$1sbaa.') : this.domain;
+    return this.configPublic.sbEnvironmentMetaArn
+      ? this.domain?.replace(/(https?:\/\/)/, '$1sbaa.')
+      : this.domain;
   }
 
   get odsApiVersion() {
@@ -121,7 +133,7 @@ export class GetSbEnvironmentDto
   }
 }
 export const toGetSbEnvironmentDto = makeSerializer<GetSbEnvironmentDto, ISbEnvironment>(
-  GetSbEnvironmentDto
+  GetSbEnvironmentDto,
 );
 
 export class PutSbEnvironmentMeta {

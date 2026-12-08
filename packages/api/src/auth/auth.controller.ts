@@ -141,13 +141,7 @@ export class AuthController {
               Logger.error(
                 `Failed to persist session after login for provider ${oidcId}: ${saveError}`,
               );
-              return this.redirectLoginFailure(
-                saveError,
-                request,
-                response,
-                oidcId,
-                user.username,
-              );
+              return this.redirectLoginFailure(saveError, request, response, oidcId, user.username);
             }
             this.recordLoginEvent(AuditEventType.LoginSuccess, request, this.issuerOf(oidcId), {
               actorUsername: user.username,

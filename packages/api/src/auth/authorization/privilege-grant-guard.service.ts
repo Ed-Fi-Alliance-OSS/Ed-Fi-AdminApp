@@ -132,7 +132,7 @@ export class PrivilegeGrantGuardService {
         ? null
         : await this.rolesRepository.findOneBy({ id: previousRoleId });
     const retained = new Set(
-      this.isValidForContext(previousRole, context) ? previousRole.privilegeIds ?? [] : []
+      this.isValidForContext(previousRole, context) ? (previousRole.privilegeIds ?? []) : [],
     );
     const added = (role.privilegeIds ?? []).filter((code) => !retained.has(code));
 

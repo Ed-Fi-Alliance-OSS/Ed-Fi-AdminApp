@@ -7,9 +7,9 @@ name: On Pull Request
 
 on:
   push:
-    branches: [main, "patch-v*"]
+    branches: [main, 'patch-v*']
   pull_request:
-    branches: [main, "patch-v*", "dependabot/**"]
+    branches: [main, 'patch-v*', 'dependabot/**']
   workflow_dispatch:
 
 # Adopt standard concurrency pattern
@@ -121,7 +121,7 @@ jobs:
       - name: Determine actual Nx project name
         id: proj
         run: |
-            if [ "${{ matrix.package }}" = "be" ]; then echo "actual=api" >> "$GITHUB_OUTPUT"; else echo "actual=${{ matrix.package }}" >> "$GITHUB_OUTPUT"; fi
+          if [ "${{ matrix.package }}" = "be" ]; then echo "actual=api" >> "$GITHUB_OUTPUT"; else echo "actual=${{ matrix.package }}" >> "$GITHUB_OUTPUT"; fi
 
       - name: Build (if build target exists)
         run: |
@@ -145,7 +145,7 @@ jobs:
         uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
         with:
           name: junit-tests-${{ matrix.package }}
-          path: "test-results"
+          path: 'test-results'
           retention-days: 5
 
   docker_analysis:
@@ -228,7 +228,7 @@ jobs:
         run: pwsh ./eng/release/tests/run-tests.ps1
 
   event_file:
-    name: "Event File"
+    name: 'Event File'
     runs-on: ubuntu-latest
     steps:
       - name: Upload

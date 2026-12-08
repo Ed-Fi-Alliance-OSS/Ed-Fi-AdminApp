@@ -110,7 +110,9 @@ describe('CatalogQueryService', () => {
     });
 
     it('does not filter by catalog version when catalogVersionId is omitted', async () => {
-      const { service, domainRepo, scenarioRepo } = build({ domains: [domain(1, 1), domain(2, 2)] });
+      const { service, domainRepo, scenarioRepo } = build({
+        domains: [domain(1, 1), domain(2, 2)],
+      });
 
       await service.findDomainsWithScenarios();
 

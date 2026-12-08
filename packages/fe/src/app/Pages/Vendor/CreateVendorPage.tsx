@@ -30,7 +30,7 @@ export const CreateVendor = () => {
   const navigate = useNavigate();
   const goToView = (id: string | number) =>
     navigate(
-      `/as/${teamId}/sb-environments/${edfiTenant.sbEnvironmentId}/edfi-tenants/${edfiTenant.id}/vendors/${id}`
+      `/as/${teamId}/sb-environments/${edfiTenant.sbEnvironmentId}/edfi-tenants/${edfiTenant.id}/vendors/${id}`,
     );
   const parentPath = useNavToParent();
   const postVendor = vendorQueriesV1.post({
@@ -56,9 +56,9 @@ export const CreateVendor = () => {
                 {
                   ...mutationErrCallback({ popGlobalBanner: popBanner, setFormError: setError }),
                   onSuccess: (result) => goToView(result.id),
-                }
+                },
               )
-              .catch(noop)
+              .catch(noop),
           )}
         >
           <FormControl isInvalid={!!errors.company}>

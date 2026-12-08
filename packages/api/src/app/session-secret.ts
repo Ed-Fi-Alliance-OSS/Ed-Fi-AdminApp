@@ -9,7 +9,9 @@ const KNOWN_PLACEHOLDER_SECRETS = ['my-secret', 'change-me-generate-with-openssl
  * fails to start instead of silently signing session cookies with a known or
  * otherwise unusable secret.
  */
-export function assertValidSessionSecret(sessionSecret: unknown): asserts sessionSecret is string[] {
+export function assertValidSessionSecret(
+  sessionSecret: unknown,
+): asserts sessionSecret is string[] {
   if (!Array.isArray(sessionSecret) || sessionSecret.length === 0) {
     throw new Error('SESSION_SECRET must be configured');
   }
@@ -19,7 +21,9 @@ export function assertValidSessionSecret(sessionSecret: unknown): asserts sessio
       throw new Error('SESSION_SECRET entries must all be non-blank strings');
     }
     if (KNOWN_PLACEHOLDER_SECRETS.includes(secret)) {
-      throw new Error('SESSION_SECRET must be configured to a value other than the committed placeholder');
+      throw new Error(
+        'SESSION_SECRET must be configured to a value other than the committed placeholder',
+      );
     }
   }
 }

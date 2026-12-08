@@ -94,7 +94,7 @@ describe('UserTeamMembershipsService (team)', () => {
         4,
         { kind: 'team-membership', teamId: 7 },
         3,
-        'membership 1'
+        'membership 1',
       );
     });
 
@@ -105,7 +105,7 @@ describe('UserTeamMembershipsService (team)', () => {
         3,
         { kind: 'team-membership', teamId: 7 },
         3,
-        'membership 1'
+        'membership 1',
       );
     });
 
@@ -116,7 +116,7 @@ describe('UserTeamMembershipsService (team)', () => {
         null,
         { kind: 'team-membership', teamId: 7 },
         3,
-        'membership 1'
+        'membership 1',
       );
     });
 
@@ -140,7 +140,7 @@ describe('UserTeamMembershipsService (team)', () => {
     it('does not save when the guard rejects', async () => {
       mockGuard.assertCanAssignRole.mockRejectedValueOnce(new Error('403'));
       await expect(
-        service.update(7, 1, { roleId: 4 } as PutUserTeamMembershipDto, 42)
+        service.update(7, 1, { roleId: 4 } as PutUserTeamMembershipDto, 42),
       ).rejects.toThrow('403');
       expect(mockRepo.save).not.toHaveBeenCalled();
     });

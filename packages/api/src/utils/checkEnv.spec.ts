@@ -20,13 +20,16 @@ describe('checkEnv', () => {
 
   it('throws when SESSION_SECRET is not defined locally or as an AWS secret', () => {
     expect(
-      loadCheckEnvWith({ SESSION_SECRET_VALUE: undefined, AWS_SESSION_SECRET: undefined })
+      loadCheckEnvWith({ SESSION_SECRET_VALUE: undefined, AWS_SESSION_SECRET: undefined }),
     ).toThrow('SESSION_SECRET not defined either locally or as AWS secret.');
   });
 
   it('does not throw when SESSION_SECRET is defined only as an AWS secret', () => {
     expect(
-      loadCheckEnvWith({ SESSION_SECRET_VALUE: undefined, AWS_SESSION_SECRET: 'my-session-secret-id' })
+      loadCheckEnvWith({
+        SESSION_SECRET_VALUE: undefined,
+        AWS_SESSION_SECRET: 'my-session-secret-id',
+      }),
     ).not.toThrow();
   });
 
@@ -38,9 +41,7 @@ describe('checkEnv', () => {
     ['RATE_LIMIT_TTL', 1.5],
     ['RATE_LIMIT_TTL', -1],
   ])('throws when %s is %p, not a positive whole number', (name, value) => {
-    expect(loadCheckEnvWith({ [name]: value })).toThrow(
-      `${name} must be a positive whole number.`
-    );
+    expect(loadCheckEnvWith({ [name]: value })).toThrow(`${name} must be a positive whole number.`);
   });
 
   it('does not throw for a large numeric RATE_LIMIT_LIMIT', () => {
@@ -49,7 +50,7 @@ describe('checkEnv', () => {
 
   it('throws when AWS_SESSION_SECRET is configured but AWS_REGION is not', () => {
     expect(
-      loadCheckEnvWith({ AWS_SESSION_SECRET: 'my-session-secret-id', AWS_REGION: undefined })
+      loadCheckEnvWith({ AWS_SESSION_SECRET: 'my-session-secret-id', AWS_REGION: undefined }),
     ).toThrow('Configured to use AWS secrets, but AWS_REGION not defined.');
   });
 });

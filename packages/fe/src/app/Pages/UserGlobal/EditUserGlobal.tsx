@@ -74,8 +74,8 @@ export const EditUserGlobal = (props: { user: GetUserDto }) => {
       ? 'team impersonation ability and global privileges'
       : 'team impersonation ability'
     : adminPrivileges
-    ? 'global privileges'
-    : null;
+      ? 'global privileges'
+      : null;
   const confirmBody =
     confirmMessage === null ? null : (
       <Text>
@@ -116,7 +116,7 @@ export const EditUserGlobal = (props: { user: GetUserDto }) => {
             {
               ...mutationErrCallback({ popGlobalBanner: popBanner, setFormError: setError }),
               onSuccess: goToView,
-            }
+            },
           )
           .catch(noop);
       })}
@@ -166,7 +166,7 @@ export const EditUserGlobal = (props: { user: GetUserDto }) => {
         <ConfirmAction
           action={() => {
             formRef.current?.dispatchEvent(
-              new Event('submit', { bubbles: true, cancelable: true })
+              new Event('submit', { bubbles: true, cancelable: true }),
             );
           }}
           skipConfirmation={confirmBody === null}

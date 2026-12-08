@@ -23,7 +23,7 @@ export class CreateAuditLog1792000000001 implements MigrationInterface {
     `);
     await queryRunner.query(`CREATE INDEX "IDX_audit_log_timestamp" ON "audit_log" ("timestamp")`);
     await queryRunner.query(
-      `CREATE INDEX "IDX_audit_log_actorUsername" ON "audit_log" ("actorUsername")`
+      `CREATE INDEX "IDX_audit_log_actorUsername" ON "audit_log" ("actorUsername")`,
     );
   }
 

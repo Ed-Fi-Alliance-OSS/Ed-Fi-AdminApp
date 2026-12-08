@@ -8,11 +8,7 @@ import '@testing-library/jest-dom';
 import React from 'react';
 import { render, screen } from '@testing-library/react';
 import { useQuery } from '@tanstack/react-query';
-import {
-  SbSyncQueuesPage,
-  SbSyncQueuesTable,
-  hasPendingSyncQueueRows,
-} from './SbSyncQueuesPage';
+import { SbSyncQueuesPage, SbSyncQueuesTable, hasPendingSyncQueueRows } from './SbSyncQueuesPage';
 import { useIsStartingBlocksDeployment } from '../../helpers';
 
 jest.mock('@chakra-ui/react', () => ({
@@ -143,7 +139,12 @@ describe('SbSyncQueuesTable', () => {
     pendingCheckData = undefined;
     mockUseQuery.mockImplementation((options: { queryKey: unknown[] }) => {
       if (options.queryKey.includes('faceted-values')) {
-        return { data: undefined, isFetching: false, isError: false, refetch: refetchFacetedValues };
+        return {
+          data: undefined,
+          isFetching: false,
+          isError: false,
+          refetch: refetchFacetedValues,
+        };
       }
       if (options.queryKey.includes('pending-check')) {
         return {
@@ -166,12 +167,12 @@ describe('SbSyncQueuesTable', () => {
     render(<SbSyncQueuesTable defaultFilters={[]} />);
 
     const queueCall = mockUseQuery.mock.calls.find(
-      (call) => !call[0].queryKey.includes('faceted-values')
+      (call) => !call[0].queryKey.includes('faceted-values'),
     );
     expect(queueCall[0].refetchInterval({ state: { data: queueData } })).toBeTruthy();
-    expect(
-      queueCall[0].refetchInterval({ state: { data: { data: [], rowCount: 0 } } })
-    ).toBe(false);
+    expect(queueCall[0].refetchInterval({ state: { data: { data: [], rowCount: 0 } } })).toBe(
+      false,
+    );
   });
 
   it('does not call onSyncSettled on initial mount when there is no pending row', () => {
@@ -188,7 +189,7 @@ describe('SbSyncQueuesTable', () => {
     const onSyncSettled = jest.fn();
 
     const { rerender } = render(
-      <SbSyncQueuesTable defaultFilters={[]} onSyncSettled={onSyncSettled} />
+      <SbSyncQueuesTable defaultFilters={[]} onSyncSettled={onSyncSettled} />,
     );
     expect(onSyncSettled).not.toHaveBeenCalled();
 
@@ -237,7 +238,7 @@ describe('SbSyncQueuesTable', () => {
     const onSyncSettled = jest.fn();
 
     const { rerender } = render(
-      <SbSyncQueuesTable defaultFilters={[]} onSyncSettled={onSyncSettled} />
+      <SbSyncQueuesTable defaultFilters={[]} onSyncSettled={onSyncSettled} />,
     );
 
     queueData = { data: [{ state: 'retry', sbEnvironmentId: 1 }], rowCount: 1 };
@@ -267,7 +268,7 @@ describe('SbSyncQueuesTable', () => {
     mockUseQuery.mockImplementation((options: { queryKey: unknown[] }) =>
       options.queryKey.includes('faceted-values')
         ? { data: undefined, isFetching: false, isError: false }
-        : { data: queueData, isFetching: false, isError: true }
+        : { data: queueData, isFetching: false, isError: true },
     );
 
     render(<SbSyncQueuesTable defaultFilters={[]} />);

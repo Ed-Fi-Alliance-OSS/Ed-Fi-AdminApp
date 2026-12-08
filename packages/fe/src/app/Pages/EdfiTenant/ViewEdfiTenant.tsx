@@ -5,7 +5,11 @@ import {
   ContentSection,
 } from '@edanalytics/common-ui';
 import { GetEdfiTenantDto } from '@edanalytics/models';
-import { AuthorizeComponent, getOdsTerminology, useTeamSbEnvironmentNavContext } from '../../helpers';
+import {
+  AuthorizeComponent,
+  getOdsTerminology,
+  useTeamSbEnvironmentNavContext,
+} from '../../helpers';
 import { Link } from '@chakra-ui/react';
 import { Link as RouterLink } from 'react-router';
 import { SbEnvironmentLink } from '../../routes';
