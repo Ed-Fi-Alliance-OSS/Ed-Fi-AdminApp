@@ -113,12 +113,16 @@ class OwnershipsPage {
   async clickSaveButton() {
     await this.saveButton.click();
     // Create and edit both leave their form route once the write round-trips to the API.
-    await expect(this.page).not.toHaveURL(/\/create|[?]edit=true/, { timeout: API_WRITE_TIMEOUT_MS });
+    await expect(this.page).not.toHaveURL(/\/create|[?]edit=true/, {
+      timeout: API_WRITE_TIMEOUT_MS,
+    });
   }
 
   async clickCancelButton() {
     await this.cancelButton.click();
-    await expect(this.page).not.toHaveURL(/\/create|[?]edit=true/, { timeout: UI_RENDER_TIMEOUT_MS });
+    await expect(this.page).not.toHaveURL(/\/create|[?]edit=true/, {
+      timeout: UI_RENDER_TIMEOUT_MS,
+    });
   }
 
   async clickRowAction(action: OwnershipAction) {

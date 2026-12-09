@@ -40,7 +40,7 @@ describe('OdssService', () => {
       odssRepository as unknown as Repository<Ods>,
       edorgsRepository as unknown as Repository<Edorg>,
       startingBlocksServiceV2 as StartingBlocksServiceV2,
-      syncQueueRepository as unknown as Repository<SbSyncQueue>
+      syncQueueRepository as unknown as Repository<SbSyncQueue>,
     );
 
     jest.clearAllMocks();
@@ -59,9 +59,7 @@ describe('OdssService', () => {
       } as SbEnvironment;
       const createdOds = { id: 1, odsInstanceName: 'ODS One' };
 
-      startingBlocksServiceV2.createOds = jest
-        .fn()
-        .mockResolvedValue({ status: 'SUCCESS' });
+      startingBlocksServiceV2.createOds = jest.fn().mockResolvedValue({ status: 'SUCCESS' });
       odssRepository.findOneBy.mockResolvedValue(createdOds);
 
       await service.create(sbEnvironment, mockEdfiTenant as EdfiTenant, dto);
@@ -70,7 +68,7 @@ describe('OdssService', () => {
         sbEnvironment,
         mockEdfiTenant,
         'ODS One',
-        'TemplateNameValue'
+        'TemplateNameValue',
       );
     });
   });
@@ -100,17 +98,23 @@ describe('OdssService', () => {
 
     it('404 for a job in another tenant', async () => {
       syncQueueRepository.findOneBy.mockResolvedValue(job({ edfiTenantId: 99 }));
-      await expect(service.findOdsManageJob(10, JOB_ID, 'create')).rejects.toThrow(NotFoundException);
+      await expect(service.findOdsManageJob(10, JOB_ID, 'create')).rejects.toThrow(
+        NotFoundException,
+      );
     });
 
     it('404 for an sbe-sync (SbEnvironment) job id', async () => {
       syncQueueRepository.findOneBy.mockResolvedValue(job({ type: 'SbEnvironment' }));
-      await expect(service.findOdsManageJob(10, JOB_ID, 'create')).rejects.toThrow(NotFoundException);
+      await expect(service.findOdsManageJob(10, JOB_ID, 'create')).rejects.toThrow(
+        NotFoundException,
+      );
     });
 
     it('404 when operation does not match (delete job via create endpoint)', async () => {
       syncQueueRepository.findOneBy.mockResolvedValue(job({ data: { operation: 'delete' } }));
-      await expect(service.findOdsManageJob(10, JOB_ID, 'create')).rejects.toThrow(NotFoundException);
+      await expect(service.findOdsManageJob(10, JOB_ID, 'create')).rejects.toThrow(
+        NotFoundException,
+      );
     });
 
     it('404 for a non-UUID id without querying', async () => {
@@ -120,19 +124,29 @@ describe('OdssService', () => {
 
     it('propagates operational query failures instead of reporting 404', async () => {
       syncQueueRepository.findOneBy.mockRejectedValue(
-        new QueryFailedError('select', [JOB_ID], new Error('canceling statement due to statement timeout'))
+        new QueryFailedError(
+          'select',
+          [JOB_ID],
+          new Error('canceling statement due to statement timeout'),
+        ),
       );
-      await expect(service.findOdsManageJob(10, JOB_ID, 'create')).rejects.toThrow(QueryFailedError);
+      await expect(service.findOdsManageJob(10, JOB_ID, 'create')).rejects.toThrow(
+        QueryFailedError,
+      );
     });
 
     it('rethrows unexpected non-query errors', async () => {
       syncQueueRepository.findOneBy.mockRejectedValue(new Error('connection lost'));
-      await expect(service.findOdsManageJob(10, JOB_ID, 'create')).rejects.toThrow('connection lost');
+      await expect(service.findOdsManageJob(10, JOB_ID, 'create')).rejects.toThrow(
+        'connection lost',
+      );
     });
 
     it('404 for an unknown id', async () => {
       syncQueueRepository.findOneBy.mockResolvedValue(null);
-      await expect(service.findOdsManageJob(10, '00000000-0000-4000-8000-000000000000', 'create')).rejects.toThrow(NotFoundException);
+      await expect(
+        service.findOdsManageJob(10, '00000000-0000-4000-8000-000000000000', 'create'),
+      ).rejects.toThrow(NotFoundException);
     });
   });
 });

@@ -75,7 +75,7 @@ export const sendToReviewStatus = (from: CertRunStatus): CertRunStatus | null =>
 
 /** Why a run can't be sent to review yet; the API's refusal and the Scenarios page's note. */
 export const CERT_NOT_ALL_SCENARIOS_COMPLETED =
-  'Every scenario must succeed before the run can be sent to review.';
+  'Every required scenario must succeed before the run can be sent to review.';
 
 /** A data store's open run, as the Certification pages need it. */
 export class CertificationRunSummaryDto {
@@ -93,8 +93,19 @@ export class CertificationRunSummaryDto {
 export const certRunAlreadyOpenMessage = (certificationModel: CertModel): string =>
   `A ${certificationModel} run is already open for this data store.`;
 
+export const certRunModelNotRunnableMessage = (certificationModel: CertModel): string =>
+  `Running ${certificationModel} scenarios isn't available yet.`;
+
+export const RUNNABLE_CERT_MODELS: readonly CertModel[] = [CERT_MODEL.sis, CERT_MODEL.mtss];
+
+export const isRunnableCertModel = (certificationModel: CertModel): boolean =>
+  RUNNABLE_CERT_MODELS.includes(certificationModel);
+
+export const CERT_RUN_CATALOG_OUTDATED =
+  "This run was started on an earlier certification release, so its steps can't be executed anymore.";
+
 /** The Certification Models a vendor can start a run for. Others appear when their stories are done. */
-export const SUPPORTED_CERT_MODELS: readonly CertModel[] = [CERT_MODEL.sis];
+export const SUPPORTED_CERT_MODELS: readonly CertModel[] = [CERT_MODEL.sis, CERT_MODEL.mtss];
 
 /**
  * Body of POST .../certification/runs. The team and tenant come from the route, and the user
@@ -142,6 +153,9 @@ export class CertificationRunDto {
 
   @Expose()
   canExecuteSteps: boolean;
+
+  @Expose()
+  catalogVersionId: number | null;
 
   /** The data standard of the run's catalog (e.g. `v5`); null for a model without a catalog. */
   @Expose()

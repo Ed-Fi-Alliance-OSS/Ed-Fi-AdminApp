@@ -36,17 +36,19 @@ describe('toCertificationTeamDashboardCounts', () => {
         'READY_FOR_REVIEW_WITH_CHANGES',
         'APPROVED',
         'REJECTED',
-      ] as CertRunStatus[])
-    ).toEqual({ waitingOnUs: 2, readyForReview: 3, executingNow: 5, certified: 1 });
+      ] as CertRunStatus[]),
+    ).toEqual({ waitingOnUs: 2, readyForReview: 3, executingNow: 5, approved: 1 });
   });
 
   it('executingNow is every open status and never counts Approved or Rejected', () => {
-    expect(toCertificationTeamDashboardCounts(['APPROVED', 'REJECTED'] as CertRunStatus[])).toEqual({
-      waitingOnUs: 0,
-      readyForReview: 0,
-      executingNow: 0,
-      certified: 1,
-    });
+    expect(toCertificationTeamDashboardCounts(['APPROVED', 'REJECTED'] as CertRunStatus[])).toEqual(
+      {
+        waitingOnUs: 0,
+        readyForReview: 0,
+        executingNow: 0,
+        approved: 1,
+      },
+    );
   });
 
   it('empty input gives zeros', () => {
@@ -54,7 +56,7 @@ describe('toCertificationTeamDashboardCounts', () => {
       waitingOnUs: 0,
       readyForReview: 0,
       executingNow: 0,
-      certified: 0,
+      approved: 0,
     });
   });
 });
@@ -62,7 +64,7 @@ describe('toCertificationTeamDashboardCounts', () => {
 describe('toCertificationTeamDashboardDto', () => {
   it('serializer keeps nested runs', () => {
     const dto = toCertificationTeamDashboardDto({
-      counts: { waitingOnUs: 1, readyForReview: 0, executingNow: 1, certified: 0 },
+      counts: { waitingOnUs: 1, readyForReview: 0, executingNow: 1, approved: 0 },
       dataStores: [
         {
           edfiTenantId: 1,

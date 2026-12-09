@@ -1,8 +1,5 @@
 import { MigrationInterface, QueryRunner } from 'typeorm';
-import {
-  GLOBAL_ADMIN_ROLE_ID,
-  GLOBAL_ADMIN_ROLE_TYPE,
-} from '../shared/ac644-privilege-snapshot';
+import { GLOBAL_ADMIN_ROLE_ID, GLOBAL_ADMIN_ROLE_TYPE } from '../shared/ac644-privilege-snapshot';
 import { GLOBAL_ADMIN_WITHHELD_PRIVILEGE_CODES } from '../shared/global-admin-withheld-privileges';
 
 /**
@@ -14,9 +11,7 @@ import { GLOBAL_ADMIN_WITHHELD_PRIVILEGE_CODES } from '../shared/global-admin-wi
  * privilegeIds is a comma-separated string on MSSQL. The filtering happens in TypeScript to
  * avoid the substring false-positives of `REPLACE`/`LIKE` on the raw string.
  */
-export class RemoveIntegrationProviderPrivilegesFromGlobalAdmin1791417600000
-  implements MigrationInterface
-{
+export class RemoveIntegrationProviderPrivilegesFromGlobalAdmin1791417600000 implements MigrationInterface {
   name = 'RemoveIntegrationProviderPrivilegesFromGlobalAdmin1791417600000';
 
   public async up(queryRunner: QueryRunner): Promise<void> {
@@ -43,7 +38,7 @@ export class RemoveIntegrationProviderPrivilegesFromGlobalAdmin1791417600000
   private async selectPrivileges(queryRunner: QueryRunner): Promise<string[] | undefined> {
     const rows: { privilegeIds: string | null }[] = await queryRunner.query(
       `SELECT [privilegeIds] FROM [role] WHERE [id] = @0 AND [type] = @1`,
-      [GLOBAL_ADMIN_ROLE_ID, GLOBAL_ADMIN_ROLE_TYPE]
+      [GLOBAL_ADMIN_ROLE_ID, GLOBAL_ADMIN_ROLE_TYPE],
     );
     return rows.length ? (rows[0].privilegeIds ?? '').split(',').filter(Boolean) : undefined;
   }

@@ -45,7 +45,7 @@ describe('OdssController job endpoints response shape', () => {
   const controller = new OdssController(
     { findOdsManageJob } as unknown as OdssService,
     undefined as never,
-    undefined as never
+    undefined as never,
   );
 
   beforeEach(() => findOdsManageJob.mockReset().mockResolvedValue(row));
@@ -69,7 +69,12 @@ describe('OdssController job endpoints response shape', () => {
   });
 
   it('returns output null when the job has no message yet', async () => {
-    findOdsManageJob.mockResolvedValue({ ...row, state: 'active', completedon: null, output: null });
+    findOdsManageJob.mockResolvedValue({
+      ...row,
+      state: 'active',
+      completedon: null,
+      output: null,
+    });
     const result = await controller.getCreateJob('job-1', 1, 3);
     expect(result.output).toBeNull();
     expect(result.completedon).toBeNull();

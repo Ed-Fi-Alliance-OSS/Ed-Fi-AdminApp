@@ -101,6 +101,31 @@ describe('useCertificationScenarioStatuses', () => {
     expect(result.isUnknown).toBe(false);
   });
 
+  it('indexes the progress of each scenario by scenarioId', () => {
+    const { result } = render(
+      {},
+      {
+        data: {
+          run: null,
+          scenarios: [
+            { scenarioId: 52, status: 'completed', capturedVarNames: ['a', 'b'] },
+            { scenarioId: 51, status: 'failed', capturedVarNames: [] },
+          ],
+        },
+        isPending: false,
+      },
+    );
+    expect(result.progressByScenarioId).toEqual({
+      52: { status: 'completed', capturedVarNames: ['a', 'b'] },
+      51: { status: 'failed', capturedVarNames: [] },
+    });
+    expect(result.statusByScenarioId).toEqual({ 52: 'completed', 51: 'failed' });
+  });
+
+  it('has no progress before the statuses load', () => {
+    expect(render().result.progressByScenarioId).toEqual({});
+  });
+
   it('treats a loaded empty list as known, not unknown', () => {
     const { result } = render({}, { data: { run: null, scenarios: [] }, isPending: false });
     expect(result.isUnknown).toBe(false);

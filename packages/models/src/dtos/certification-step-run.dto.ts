@@ -154,6 +154,9 @@ export class CertificationScenarioStatusDto {
 
   @Expose()
   status: CertScenarioStatus;
+
+  @Expose()
+  capturedVarNames: string[];
 }
 
 export const toCertificationScenarioStatusDto = makeSerializer<
@@ -161,7 +164,7 @@ export const toCertificationScenarioStatusDto = makeSerializer<
   CertificationScenarioStatusDto
 >(CertificationScenarioStatusDto);
 
-/** GET .../scenario-statuses: the data store's open SIS run (null when none) and its scenario statuses. */
+/** GET .../scenario-statuses: the data store's open run (null when none) and its scenario statuses. */
 export class CertificationScenarioStatusesDto {
   @Expose()
   @Type(() => CertificationRunSummaryDto)

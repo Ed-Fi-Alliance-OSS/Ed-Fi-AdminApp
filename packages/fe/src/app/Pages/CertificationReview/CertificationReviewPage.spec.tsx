@@ -114,11 +114,16 @@ const review = (
       scenarioId: 1,
       domainName: 'Enrollment',
       name: 'Enroll a student',
+      pathGroup: null,
+      pathChoice: null,
       status: 'completed',
       steps: [
         {
           stepId: 5,
           name: 'Create the student',
+          isOptional: false,
+          pathGroup: null,
+          pathChoice: null,
           result: {
             stepId: 5,
             status: 'failed',
@@ -130,10 +135,25 @@ const review = (
             ],
           },
         },
-        { stepId: 6, name: 'Never ran', result: null },
+        {
+          stepId: 6,
+          name: 'Never ran',
+          isOptional: false,
+          pathGroup: null,
+          pathChoice: null,
+          result: null,
+        },
       ],
     },
-    { scenarioId: 2, domainName: 'Staff', name: 'Hire a teacher', status: null, steps: [] },
+    {
+      scenarioId: 2,
+      domainName: 'Staff',
+      name: 'Hire a teacher',
+      pathGroup: null,
+      pathChoice: null,
+      status: null,
+      steps: [],
+    },
   ],
 });
 
@@ -257,6 +277,65 @@ describe('CertificationReviewPage', () => {
     expect(within(hire).getByText('0 of 0')).toBeTruthy();
     expect(within(hire).getByText('Not executed')).toBeTruthy();
     expect(screen.queryByText('Successful')).toBeNull();
+  });
+
+  it('labels the untaken path "Not required" and counts only required steps', () => {
+    const step = (stepId: number, passed: boolean, flags = {}) => ({
+      stepId,
+      name: `Step ${stepId}`,
+      isOptional: false,
+      pathGroup: null,
+      pathChoice: null,
+      ...flags,
+      result: passed
+        ? {
+            stepId,
+            status: 'success' as const,
+            ranAt: '2026-11-11T09:00:00.000Z',
+            inputs: {},
+            responseStatus: 200,
+            errors: [],
+          }
+        : null,
+    });
+    const onPath = (pathChoice: number) => ({ pathGroup: 'staff-delivery', pathChoice });
+    const scenario = (scenarioId: number, name: string, fields = {}) => ({
+      scenarioId,
+      domainName: 'Intervention',
+      name,
+      pathGroup: null,
+      pathChoice: null,
+      status: null,
+      steps: [],
+      ...fields,
+    });
+    setup(
+      review({}, [
+        scenario(5, 'Staff PATH 1', {
+          ...onPath(1),
+          status: 'completed',
+          steps: [step(1, true)],
+        }),
+        scenario(6, 'Staff PATH 2', { ...onPath(2), status: 'failed', steps: [step(2, false)] }),
+        scenario(7, 'Recovery', {
+          status: 'completed',
+          steps: [
+            step(3, true),
+            step(4, false, { isOptional: true }),
+            step(5, true, onPath(1)),
+            step(6, false, onPath(2)),
+          ],
+        }),
+      ] as CertificationReviewDto['scenarios']),
+    );
+    render(<CertificationReviewPage />);
+
+    const table = screen.getByRole('table', { name: 'Scenarios' });
+    const row = (name: string) => within(table).getByText(name).closest('tr') as HTMLElement;
+    expect(within(row('Staff PATH 2')).getByText('Not required')).toBeTruthy();
+    expect(within(row('Staff PATH 2')).getByText('—')).toBeTruthy();
+    expect(within(row('Staff PATH 1')).getByText('1 of 1')).toBeTruthy();
+    expect(within(row('Recovery')).getByText('2 of 2')).toBeTruthy();
   });
 
   it('filters the scenarios by domain, and All domains shows them all again', () => {

@@ -1,4 +1,5 @@
 import 'reflect-metadata';
+import { CERT_RUN_CATALOG_OUTDATED } from '@edanalytics/models';
 import { fireEvent, render, screen, within } from '@testing-library/react';
 import { CertificationScenariosPage } from './CertificationScenariosPage';
 import { useCertificationSelection } from './useCertificationSelection';
@@ -90,8 +91,18 @@ const catalogDomains = [
         name: 'Calendars',
         displayName: 'Calendars',
         displayOrder: 6,
+        pathGroup: null,
+        pathChoice: null,
       },
-      { scenarioId: 51, domainId: 17, name: 'CalendarDates', displayName: null, displayOrder: 7 },
+      {
+        scenarioId: 51,
+        domainId: 17,
+        name: 'CalendarDates',
+        displayName: null,
+        displayOrder: 7,
+        pathGroup: null,
+        pathChoice: null,
+      },
     ],
   },
   {
@@ -101,7 +112,15 @@ const catalogDomains = [
     displayName: 'Staff',
     displayOrder: 3,
     scenarios: [
-      { scenarioId: 60, domainId: 18, name: 'Staffs', displayName: 'Staffs', displayOrder: 1 },
+      {
+        scenarioId: 60,
+        domainId: 18,
+        name: 'Staffs',
+        displayName: 'Staffs',
+        displayOrder: 1,
+        pathGroup: null,
+        pathChoice: null,
+      },
     ],
   },
 ];
@@ -129,6 +148,7 @@ const draftRun = {
   certificationModel: 'SIS',
   status: 'DRAFT',
   canExecuteSteps: true,
+  catalogVersionId: 2,
   dataStandardVersion: 'v5',
 };
 
@@ -193,6 +213,8 @@ describe('CertificationScenariosPage', () => {
         sbEnvironmentId: 1,
         edfiTenantId: 10,
         runDataStandardVersion: 'v5',
+        runCertificationModel: 'SIS',
+        runCatalogVersionId: 2,
       });
     });
 
@@ -204,6 +226,19 @@ describe('CertificationScenariosPage', () => {
       expect(summary.getByText('Tenant').nextSibling?.textContent).toBe('Tenant One');
       expect(summary.getByText('Data Store').nextSibling?.textContent).toBe('EdFi_Ods_255901');
       expect(summary.getByText('Certification Model').nextSibling?.textContent).toBe('SIS');
+    });
+
+    it('names the MTSS Certification Model in full', () => {
+      (useCertificationRun as jest.Mock).mockReturnValue({
+        run: { ...draftRun, certificationModel: 'MTSS' },
+        isPending: false,
+      });
+      render(<CertificationScenariosPage />);
+
+      const summary = within(screen.getByRole('group', { name: 'Certification run' }));
+      expect(summary.getByText('Certification Model').nextSibling?.textContent).toBe(
+        'MTSS / Interventions',
+      );
     });
 
     it('has no tenant or data store to choose: the run fixes them', () => {
@@ -459,7 +494,7 @@ describe('CertificationScenariosPage', () => {
         edfiTenantId: 10,
         runId: 7,
         status: 'DRAFT',
-        scenarioIds: [52, 51, 60],
+        scenarios: catalogDomains.flatMap((domain) => domain.scenarios),
         statusByScenarioId,
         isStatusUnknown: false,
       });
@@ -493,7 +528,9 @@ describe('CertificationScenariosPage', () => {
       render(<CertificationScenariosPage />);
       fireEvent.change(screen.getByRole('combobox'), { target: { value: '18' } });
 
-      expect(mockReviewBarProps?.scenarioIds).toEqual([52, 51, 60]);
+      expect(mockReviewBarProps?.scenarios).toEqual(
+        catalogDomains.flatMap((domain) => domain.scenarios),
+      );
     });
 
     it('shows the status the statuses read last returned, so a sent run shows as sent', () => {
@@ -566,6 +603,42 @@ describe('CertificationScenariosPage', () => {
       expect(openButtons().every((button) => !button.disabled)).toBe(true);
     });
 
+    it('needs no credentials when the run catalog is outdated, and says why', () => {
+      (useCertificationCatalog as jest.Mock).mockReturnValue({
+        ...loadedCatalog,
+        catalogVersion: { ...loadedCatalog.catalogVersion, isActive: false },
+        isCatalogOutdated: true,
+      });
+      render(<CertificationScenariosPage />);
+
+      expect(screen.queryByTestId('auth-form')).toBeNull();
+      expect(screen.getByText(CERT_RUN_CATALOG_OUTDATED)).toBeTruthy();
+      expect(openButtons().every((button) => !button.disabled)).toBe(true);
+    });
+
+    it('asks for credentials for an MTSS run, and Open Scenario waits for them', () => {
+      (useCertificationRun as jest.Mock).mockReturnValue({
+        run: { ...draftRun, certificationModel: 'MTSS' },
+        isPending: false,
+      });
+      render(<CertificationScenariosPage />);
+
+      expect(screen.getByTestId('auth-form')).toBeTruthy();
+      expect(openButtons().every((button) => button.disabled)).toBe(true);
+    });
+
+    it('needs no credentials for a run whose model cannot run: no form, and Open Scenario is enabled', () => {
+      (useCertificationRun as jest.Mock).mockReturnValue({
+        run: { ...draftRun, certificationModel: 'ASSESSMENTS' },
+        isPending: false,
+      });
+      render(<CertificationScenariosPage />);
+
+      expect(screen.queryByTestId('auth-form')).toBeNull();
+      expect(openButtons().length).toBeGreaterThan(0);
+      expect(openButtons().every((button) => !button.disabled)).toBe(true);
+    });
+
     // The button only opens the steps page, where the vendor can still read the results;
     // running a step is what a run in review blocks, and that page's Execute step handles it.
     it.each([
@@ -586,5 +659,108 @@ describe('CertificationScenariosPage', () => {
         expect(openButtons().every((button) => !button.disabled)).toBe(true);
       },
     );
+  });
+
+  describe('path groups', () => {
+    const intervention = (scenarios: object[]) => ({
+      ...loadedCatalog,
+      domains: [
+        {
+          domainId: 30,
+          catalogVersionId: 3,
+          name: 'intervention',
+          displayName: 'Intervention',
+          displayOrder: 1,
+          scenarios,
+        },
+      ],
+    });
+    const scenario = (scenarioId: number, name: string, displayOrder: number, extra = {}) => ({
+      scenarioId,
+      domainId: 30,
+      name,
+      displayName: null,
+      displayOrder,
+      pathGroup: null,
+      pathChoice: null,
+      ...extra,
+    });
+    const scenarioNames = () =>
+      screen
+        .getAllByRole('row')
+        .slice(1)
+        .map((row) => within(row).getAllByRole('cell')[1].textContent);
+
+    it('shows the PATH labels and keeps the members of a path group adjacent', () => {
+      (useCertificationCatalog as jest.Mock).mockReturnValue(
+        intervention([
+          scenario(1, 'Assign a Student to an Intervention', 1),
+          scenario(2, 'Associate Staff with Intervention Delivery - [PATH 2]', 2, {
+            displayName: '[PATH 2] Associate Staff with Intervention Delivery',
+            pathGroup: 'staff-delivery',
+            pathChoice: 2,
+          }),
+          scenario(3, 'Assigned Versus Delivered Dosage', 3),
+          scenario(4, 'Associate Staff with Intervention Delivery - [PATH 1]', 4, {
+            displayName: '[PATH 1] Associate Staff with Intervention Delivery',
+            pathGroup: 'staff-delivery',
+            pathChoice: 1,
+          }),
+        ]),
+      );
+      render(<CertificationScenariosPage />);
+
+      expect(scenarioNames()).toEqual([
+        'Assign a Student to an Intervention',
+        'Associate Staff with Intervention DeliveryPATH 1',
+        'Associate Staff with Intervention DeliveryPATH 2',
+        'Assigned Versus Delivered Dosage',
+      ]);
+      const rows = screen.getAllByRole('row').slice(1);
+      expect(within(rows[1]).getByText('PATH 1')).toBeTruthy();
+      expect(within(rows[2]).getByText('PATH 2')).toBeTruthy();
+      expect(screen.queryByText(/\[PATH/)).toBeNull();
+    });
+
+    describe('the untaken path', () => {
+      const pathScenarios = () =>
+        intervention([
+          scenario(1, 'Assign a Student to an Intervention', 1),
+          scenario(2, 'Delivery [PATH 1]', 2, { pathGroup: 'delivery', pathChoice: 1 }),
+          scenario(3, 'Delivery [PATH 2]', 3, { pathGroup: 'delivery', pathChoice: 2 }),
+        ]);
+      const statusCell = (rowIndex: number) =>
+        within(screen.getAllByRole('row').slice(1)[rowIndex]).getAllByRole('cell')[2];
+
+      it('shows Not required on PATH 1 once PATH 2 is completed', () => {
+        (useCertificationCatalog as jest.Mock).mockReturnValue(pathScenarios());
+        (useCertificationScenarioStatuses as jest.Mock).mockReturnValue(
+          loadedStatuses({ statusByScenarioId: { 3: 'completed' } }),
+        );
+        render(<CertificationScenariosPage />);
+
+        expect(statusCell(1).textContent).toBe('Not required');
+        expect(statusCell(2).textContent).toBe('Successful');
+        expect(statusCell(0).textContent).toBe('Not executed');
+      });
+
+      it('shows the normal status on both paths while neither is completed', () => {
+        (useCertificationCatalog as jest.Mock).mockReturnValue(pathScenarios());
+        (useCertificationScenarioStatuses as jest.Mock).mockReturnValue(
+          loadedStatuses({ statusByScenarioId: { 2: 'inprogress' } }),
+        );
+        render(<CertificationScenariosPage />);
+
+        expect(statusCell(1).textContent).toBe('In progress');
+        expect(statusCell(2).textContent).toBe('Not executed');
+        expect(screen.queryByText('Not required')).toBeNull();
+      });
+    });
+
+    it('shows no PATH label on a scenario outside a path group', () => {
+      render(<CertificationScenariosPage />);
+
+      expect(screen.queryByText(/^PATH \d$/)).toBeNull();
+    });
   });
 });

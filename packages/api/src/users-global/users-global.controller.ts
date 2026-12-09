@@ -16,7 +16,7 @@ export class UsersGlobalController {
   constructor(
     private readonly userService: UsersGlobalService,
     @InjectRepository(User)
-    private usersRepository: Repository<User>
+    private usersRepository: Repository<User>,
   ) {}
 
   @Post()
@@ -52,7 +52,7 @@ export class UsersGlobalController {
 
     try {
       return toGetUserDto(
-        await this.userService.create(addUserCreating(createUserDto, user), user.id)
+        await this.userService.create(addUserCreating(createUserDto, user), user.id),
       );
     } catch (error) {
       if (error?.code === '23505') {
@@ -105,11 +105,11 @@ export class UsersGlobalController {
   async update(
     @Param('userId', new ParseIntPipe()) userId: number,
     @Body() updateUserDto: PutUserDto,
-    @ReqUser() user: GetSessionDataDto
+    @ReqUser() user: GetSessionDataDto,
   ) {
     try {
       return toGetUserDto(
-        await this.userService.update(userId, addUserModifying(updateUserDto, user), user.id)
+        await this.userService.update(userId, addUserModifying(updateUserDto, user), user.id),
       );
     } catch (error) {
       if (error?.code === '23505') {

@@ -3,7 +3,7 @@ jest.mock('openid-client', () => {
   class MockConfiguration {
     constructor(
       private readonly server: Record<string, string>,
-      private readonly clientId: string
+      private readonly clientId: string,
     ) {}
 
     serverMetadata() {
@@ -46,7 +46,7 @@ const keycloakConfig = new client.Configuration(
     end_session_endpoint: 'http://keycloak/realms/edfi/protocol/openid-connect/logout',
   },
   'adminapp-client',
-  { client_secret: 'secret' }
+  { client_secret: 'secret' },
 );
 
 // Google does not expose an end_session_endpoint in its discovery document
@@ -58,7 +58,7 @@ const googleConfig = new client.Configuration(
     jwks_uri: 'https://www.googleapis.com/oauth2/v3/certs',
   },
   'google-client',
-  { client_secret: 'secret' }
+  { client_secret: 'secret' },
 );
 
 describe('OidcProviderRegistry', () => {
@@ -129,11 +129,11 @@ describe('OidcProviderRegistry', () => {
       expect(url).not.toBeNull();
       const parsed = new URL(url as string);
       expect(`${parsed.origin}${parsed.pathname}`).toBe(
-        'http://keycloak/realms/edfi/protocol/openid-connect/logout'
+        'http://keycloak/realms/edfi/protocol/openid-connect/logout',
       );
       expect(parsed.searchParams.get('id_token_hint')).toBe('the-id-token');
       expect(parsed.searchParams.get('post_logout_redirect_uri')).toBe(
-        'http://adminapp/api/auth/post-logout'
+        'http://adminapp/api/auth/post-logout',
       );
       expect(parsed.searchParams.get('client_id')).toBe('adminapp-client');
     });

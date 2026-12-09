@@ -37,7 +37,10 @@ describe('popSyncBanner', () => {
       subject: 'Data store creation',
     });
 
-    expect(bannerArg(popBanner)).toMatchObject({ type: 'Info', title: 'Data store creation queued' });
+    expect(bannerArg(popBanner)).toMatchObject({
+      type: 'Info',
+      title: 'Data store creation queued',
+    });
     expect(findLinkTo(bannerArg(popBanner).message)).toBe('/as/1/odss/jobs/create/xyz');
   });
 

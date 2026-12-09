@@ -181,7 +181,7 @@ describe('pollAdminApiJob retryOnError', () => {
     const client = { get } as unknown as AxiosInstance;
 
     await expect(
-      pollAdminApiJob(client, 'job-1', logger, 'Label', { maxAttempts: 3, intervalMs: 0 })
+      pollAdminApiJob(client, 'job-1', logger, 'Label', { maxAttempts: 3, intervalMs: 0 }),
     ).resolves.toEqual({ outcome: 'timeout' });
     expect(get).toHaveBeenCalledTimes(1);
   });

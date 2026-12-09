@@ -46,7 +46,7 @@ describe('resolveNpmCommand', () => {
 
   it('fails on Windows when npm-cli.js is missing, never falling back to a shell', () => {
     expect(() => resolveNpmCommand({ execPath, platform: 'win32', exists: () => false })).toThrow(
-      'npm-cli.js'
+      'npm-cli.js',
     );
   });
 });

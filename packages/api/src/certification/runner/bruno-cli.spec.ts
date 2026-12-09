@@ -40,7 +40,7 @@ describe('buildChildEnv', () => {
         SESSION_SECRET: 'secret',
         DB_ENCRYPTION_SECRET_VALUE: 'secret',
       },
-      'tok'
+      'tok',
     );
     expect(env).toEqual({
       PATH: '/bin',
@@ -72,7 +72,13 @@ describe('runBrunoCli', () => {
     const spawn = jest.spyOn(childProcess, 'spawn');
     const cliPath = script('exit3.js', 'process.exit(3);\n');
 
-    const result = await runBrunoCli({ cliPath, cwd: dir, args: ['run', 'x'], token: 't', timeoutMs: 10_000 });
+    const result = await runBrunoCli({
+      cliPath,
+      cwd: dir,
+      args: ['run', 'x'],
+      token: 't',
+      timeoutMs: 10_000,
+    });
 
     expect(result).toEqual({ exitCode: 3, timedOut: false, stderrTail: '' });
     const [command, args, options] = spawn.mock.calls[0];
@@ -96,7 +102,7 @@ describe('runBrunoCli', () => {
     it.each(payloads)('passes %j as one literal argument and executes nothing', async (payload) => {
       const cliPath = script(
         'argv.js',
-        "require('fs').writeFileSync('argv.json', JSON.stringify(process.argv.slice(2)));\n"
+        "require('fs').writeFileSync('argv.json', JSON.stringify(process.argv.slice(2)));\n",
       );
       const result = await runBrunoCli({
         cliPath,
@@ -117,7 +123,7 @@ describe('runBrunoCli', () => {
       const token = '$(touch canary); `touch canary`';
       const cliPath = script(
         'tok.js',
-        "require('fs').writeFileSync('tok.txt', process.env.EDFI_CERT_TOKEN);\n"
+        "require('fs').writeFileSync('tok.txt', process.env.EDFI_CERT_TOKEN);\n",
       );
       await runBrunoCli({ cliPath, cwd: dir, args: [], token, timeoutMs: 10_000 });
       expect(fs.readFileSync(path.join(dir, 'tok.txt'), 'utf8')).toBe(token);
@@ -128,7 +134,7 @@ describe('runBrunoCli', () => {
   it('gives the child only the allowlisted env', async () => {
     const cliPath = script(
       'env.js',
-      "require('fs').writeFileSync('env.json', JSON.stringify(Object.keys(process.env)));\n"
+      "require('fs').writeFileSync('env.json', JSON.stringify(Object.keys(process.env)));\n",
     );
     await runBrunoCli({
       cliPath,
@@ -136,7 +142,11 @@ describe('runBrunoCli', () => {
       args: [],
       token: 'tok',
       timeoutMs: 10_000,
-      parentEnv: { PATH: process.env.PATH, SESSION_SECRET: 'secret', SystemRoot: process.env.SystemRoot },
+      parentEnv: {
+        PATH: process.env.PATH,
+        SESSION_SECRET: 'secret',
+        SystemRoot: process.env.SystemRoot,
+      },
     });
     const keys: string[] = JSON.parse(fs.readFileSync(path.join(dir, 'env.json'), 'utf8'));
     expect(keys).toContain('EDFI_CERT_TOKEN');
@@ -149,9 +159,28 @@ describe('runBrunoCli', () => {
     expect(result.timedOut).toBe(true);
   });
 
+  it('reports why the CLI could not be started', async () => {
+    const result = await runBrunoCli({
+      cliPath: script('ok.js', ''),
+      cwd: path.join(dir, 'missing-dir'),
+      args: [],
+      token: 't',
+      timeoutMs: 10_000,
+    });
+
+    expect(result).toMatchObject({ exitCode: null, timedOut: false });
+    expect(result.stderrTail).toContain('ENOENT');
+  });
+
   it('keeps only the tail of stderr', async () => {
     const cliPath = script('noisy.js', "process.stderr.write('x'.repeat(5000) + 'END');\n");
-    const result = await runBrunoCli({ cliPath, cwd: dir, args: [], token: 't', timeoutMs: 10_000 });
+    const result = await runBrunoCli({
+      cliPath,
+      cwd: dir,
+      args: [],
+      token: 't',
+      timeoutMs: 10_000,
+    });
     expect(result.stderrTail).toHaveLength(2000);
     expect(result.stderrTail.endsWith('END')).toBe(true);
   });

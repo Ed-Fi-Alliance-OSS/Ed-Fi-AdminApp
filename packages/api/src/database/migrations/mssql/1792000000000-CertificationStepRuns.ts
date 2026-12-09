@@ -12,11 +12,15 @@ export class CertificationStepRuns1792000000000 implements MigrationInterface {
 
   public async up(queryRunner: QueryRunner): Promise<void> {
     await this.dropRunTables(queryRunner);
-    await queryRunner.query(`IF OBJECT_ID('[cert].[certification_ods_api]', 'U') IS NOT NULL DROP TABLE [cert].[certification_ods_api]`);
+    await queryRunner.query(
+      `IF OBJECT_ID('[cert].[certification_ods_api]', 'U') IS NOT NULL DROP TABLE [cert].[certification_ods_api]`,
+    );
 
     // Cascades to areas, scenarios, steps and parameters; the next startup re-syncs them.
     await queryRunner.query(`DELETE FROM [cert].[catalog_version]`);
-    await queryRunner.query(`ALTER TABLE [cert].[step_catalog] ADD [fileName] NVARCHAR(255) NOT NULL`);
+    await queryRunner.query(
+      `ALTER TABLE [cert].[step_catalog] ADD [fileName] NVARCHAR(255) NOT NULL`,
+    );
 
     await queryRunner.query(`
       CREATE TABLE [cert].[certification_process] (
@@ -230,9 +234,17 @@ export class CertificationStepRuns1792000000000 implements MigrationInterface {
   }
 
   private async dropRunTables(queryRunner: QueryRunner): Promise<void> {
-    await queryRunner.query(`IF OBJECT_ID('[cert].[scenario_step_error]', 'U') IS NOT NULL DROP TABLE [cert].[scenario_step_error]`);
-    await queryRunner.query(`IF OBJECT_ID('[cert].[scenario_step]', 'U') IS NOT NULL DROP TABLE [cert].[scenario_step]`);
-    await queryRunner.query(`IF OBJECT_ID('[cert].[certification_process_scenario]', 'U') IS NOT NULL DROP TABLE [cert].[certification_process_scenario]`);
-    await queryRunner.query(`IF OBJECT_ID('[cert].[certification_process]', 'U') IS NOT NULL DROP TABLE [cert].[certification_process]`);
+    await queryRunner.query(
+      `IF OBJECT_ID('[cert].[scenario_step_error]', 'U') IS NOT NULL DROP TABLE [cert].[scenario_step_error]`,
+    );
+    await queryRunner.query(
+      `IF OBJECT_ID('[cert].[scenario_step]', 'U') IS NOT NULL DROP TABLE [cert].[scenario_step]`,
+    );
+    await queryRunner.query(
+      `IF OBJECT_ID('[cert].[certification_process_scenario]', 'U') IS NOT NULL DROP TABLE [cert].[certification_process_scenario]`,
+    );
+    await queryRunner.query(
+      `IF OBJECT_ID('[cert].[certification_process]', 'U') IS NOT NULL DROP TABLE [cert].[certification_process]`,
+    );
   }
 }

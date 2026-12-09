@@ -68,7 +68,7 @@ export class AuthService {
     private utmRepo: Repository<UserTeamMembership>,
     @InjectEntityManager()
     private entityManager: EntityManager,
-    @Inject(CacheService) private cacheManager: CacheService
+    @Inject(CacheService) private cacheManager: CacheService,
   ) {
     this.edorgsTreeRepository = this.entityManager.getTreeRepository(Edorg);
   }
@@ -82,7 +82,7 @@ export class AuthService {
   async getUserPrivileges(
     userId: number,
     /** Optionally look up a team membership, if one exists, whose privileges will be added to the Set */
-    teamId?: number
+    teamId?: number,
   ) {
     const privileges = new Set<PrivilegeCode>();
 
@@ -283,7 +283,7 @@ export class AuthService {
           }
           edfiTenantPrivileges.set(
             o.edfiTenant.id,
-            new Set([...edfiTenantPrivileges.get(o.edfiTenant.id), ...o.role.privilegeIds])
+            new Set([...edfiTenantPrivileges.get(o.edfiTenant.id), ...o.role.privilegeIds]),
           );
           allEdfiTenants.set(o.edfiTenant.id, o.edfiTenant);
         } else if (o.ods) {
@@ -297,7 +297,7 @@ export class AuthService {
         } else if (o.integrationProvider) {
           integrationProviderPrivileges.set(
             o.integrationProvider.id,
-            new Set(o.role?.privilegeIds ?? [])
+            new Set(o.role?.privilegeIds ?? []),
           );
         }
       });
@@ -337,19 +337,19 @@ export class AuthService {
               'edorg_closure',
               'descendants',
               'descendants.id_ancestor IN (:...edorgs) AND descendants.id_descendant = edorg.id',
-              { edorgs }
+              { edorgs },
             )
             .leftJoin(
               'edorg_closure',
               'ancestors',
               'ancestors.id_descendant IN (:...edorgs) AND ancestors.id_ancestor = edorg.id',
-              { edorgs }
+              { edorgs },
             )
             .where(
               `descendants.id_ancestor IS NOT NULL OR
               ancestors.id_descendant IS NOT NULL OR
               edorg.odsId IN (:...odss)`,
-              { odss }
+              { odss },
             )
             .getMany();
 
@@ -381,7 +381,7 @@ export class AuthService {
             'descendants.id_ancestor = ANY (:edorgs) AND descendants.id_descendant = edorg.id',
             {
               edorgs: [...edorgPrivileges.keys()],
-            }
+            },
           )
           .leftJoin(
             'edorg_closure',
@@ -389,7 +389,7 @@ export class AuthService {
             'ancestors.id_descendant = ANY (:edorgs) AND ancestors.id_ancestor = edorg.id',
             {
               edorgs: [...edorgPrivileges.keys()],
-            }
+            },
           )
           .where(
             `descendants.id_ancestor IS NOT NULL OR
@@ -398,7 +398,7 @@ export class AuthService {
            edorg.odsId = ANY (:odss)`,
             {
               odss: ownedOdss.map((o) => o.ods.id),
-            }
+            },
           )
           .getMany();
       },
@@ -433,7 +433,7 @@ export class AuthService {
     });
 
     const odssPerEdfiTenant = Object.fromEntries(
-      allEdfiTenantIds.map((edfiTenantId) => [edfiTenantId, [] as Ods[]])
+      allEdfiTenantIds.map((edfiTenantId) => [edfiTenantId, [] as Ods[]]),
     );
     allOdssRaw.forEach((ods) => {
       if (!(ods.edfiTenantId in odssPerEdfiTenant)) {
@@ -481,7 +481,7 @@ export class AuthService {
       initializeEdfiTenantPrivilegeCache(cache, myPrivileges, edfiTenantId);
 
       const upwardPrivileges = new Set(
-        [...myPrivileges].filter((p) => upwardInheritancePrivileges.has(p))
+        [...myPrivileges].filter((p) => upwardInheritancePrivileges.has(p)),
       );
       cacheAccordingToPrivileges({
         cache,
@@ -534,7 +534,7 @@ export class AuthService {
             .where('"id_ancestor" <> "id_descendant"')
             .andWhere(
               '("id_ancestor" IN (:...ancestors) OR "id_descendant" IN (:...descendants))',
-              { ancestors: edOrgIdList, descendants: edOrgIdList }
+              { ancestors: edOrgIdList, descendants: edOrgIdList },
             )
             .getMany();
           rows.forEach((row) => rowsByEdge.set(`${row.id_ancestor}:${row.id_descendant}`, row));
@@ -544,7 +544,7 @@ export class AuthService {
       pgsql: () => {
         return this.entityManager.query(
           'SELECT "id_ancestor", "id_descendant" from "edorg_closure" WHERE "id_ancestor" <> "id_descendant" and ("id_ancestor" = ANY ($1) OR "id_descendant" = ANY ($1))',
-          [[...edorgIds.values()]]
+          [[...edorgIds.values()]],
         );
       },
     };
@@ -616,7 +616,7 @@ export class AuthService {
 
       const ownedPrivileges = new Set(ownership.role?.privileges.map((p) => p?.code) ?? []);
       const appliedPrivileges = new Set(
-        [...ownedPrivileges].filter((p) => upwardInheritancePrivileges.has(p))
+        [...ownedPrivileges].filter((p) => upwardInheritancePrivileges.has(p)),
       );
 
       cacheAccordingToPrivileges({
@@ -659,7 +659,7 @@ export class AuthService {
     Logger.verbose(
       `Team ${teamId} ownership object cached in ${(
         Number(end) - Number(start)
-      ).toLocaleString()}ms`
+      ).toLocaleString()}ms`,
     );
     return cache;
   }
@@ -671,7 +671,7 @@ export class AuthService {
   async reloadTeamOwnershipCache(
     teamId: number,
     /** Load the cache even if it's currently expired, meaning it hasn't been used in 1hr */
-    evenIfInactive = true
+    evenIfInactive = true,
   ) {
     const existingValue: ITeamCache | undefined = this.cacheManager.get(String(teamId));
 
@@ -697,7 +697,7 @@ export class AuthService {
       } catch (error) {
         Logger.error(
           `Database error during team ownership cache construction for team ${teamId}:`,
-          error
+          error,
         );
         // Return null during database failures to indicate the operation failed
         // This will cause authentication to fail gracefully
@@ -707,7 +707,7 @@ export class AuthService {
   }
 
   async verifyBearerJwt(
-    token: string | undefined
+    token: string | undefined,
   ): Promise<{ status: 'success' | 'failure'; data?: JWTPayload; message?: string }> {
     if (token === undefined || token === '') {
       return {
@@ -793,7 +793,7 @@ export class AuthService {
             AUTH0_CONFIG_SECRET.CLIENT_ID || 'adminapp',
             AUTH0_CONFIG_SECRET.CLIENT_SECRET
               ? { client_secret: AUTH0_CONFIG_SECRET.CLIENT_SECRET }
-              : undefined
+              : undefined,
           )
           .then((issuer) => {
             const jwksUri = issuer.serverMetadata().jwks_uri;
@@ -808,13 +808,13 @@ export class AuthService {
                   out[jwk.kid as string] = await jose.importJWK(jwk);
                 }
                 resolve(out);
-              })
+              }),
             );
           })
           .catch((error) => {
             Logger.error(
               `Error fetching JWKS from ${AUTH0_CONFIG_SECRET.ISSUER}. Check the ISSUER configuration.`,
-              error
+              error,
             );
             resolve({});
           });

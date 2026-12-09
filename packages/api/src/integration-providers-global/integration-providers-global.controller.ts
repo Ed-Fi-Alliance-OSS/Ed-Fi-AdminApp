@@ -4,7 +4,13 @@ import {
   toGetIntegrationProviderDto,
   GetSessionDataDto,
 } from '@edanalytics/models';
-import { addUserCreating, addUserModifying, IntegrationAppDetailed, IntegrationProvider, Ownership } from '@edanalytics/models-server';
+import {
+  addUserCreating,
+  addUserModifying,
+  IntegrationAppDetailed,
+  IntegrationProvider,
+  Ownership,
+} from '@edanalytics/models-server';
 
 import {
   Body,
@@ -35,7 +41,7 @@ export class IntegrationProvidersGlobalController {
     @InjectRepository(IntegrationAppDetailed)
     private integrationAppsDetailedRepository: Repository<IntegrationAppDetailed>,
     @InjectRepository(Ownership)
-    private ownershipsViewRepository: Repository<Ownership>
+    private ownershipsViewRepository: Repository<Ownership>,
   ) {}
 
   async getOneIntegrationAppCount(integrationProviderId: number) {
@@ -64,13 +70,15 @@ export class IntegrationProvidersGlobalController {
   })
   async create(
     @Body() createIntegrationProviderDto: PostIntegrationProviderDto,
-    @ReqUser() user: GetSessionDataDto
+    @ReqUser() user: GetSessionDataDto,
   ) {
     try {
       return toGetIntegrationProviderDto(
         await this.integrationProvidersRepository.save(
-          this.integrationProvidersRepository.create(addUserCreating(withoutId(createIntegrationProviderDto), user))
-        )
+          this.integrationProvidersRepository.create(
+            addUserCreating(withoutId(createIntegrationProviderDto), user),
+          ),
+        ),
       );
     } catch (error) {
       console.log('error', error);
@@ -109,7 +117,7 @@ export class IntegrationProvidersGlobalController {
       });
       const providerIds = ownerships.map((ownership) => ownership.integrationProviderId);
       return toGetIntegrationProviderDto(
-        await this.integrationProvidersRepository.find({ where: { id: In(providerIds) } })
+        await this.integrationProvidersRepository.find({ where: { id: In(providerIds) } }),
       );
     }
 
@@ -130,14 +138,14 @@ export class IntegrationProvidersGlobalController {
   async update(
     @Param('id', new ParseIntPipe()) id: number,
     @Body() updateIntegrationProviderDto: PutIntegrationProviderDto,
-    @ReqUser() user: GetSessionDataDto
+    @ReqUser() user: GetSessionDataDto,
   ) {
     const old = await this.findOne(id);
     return toGetIntegrationProviderDto(
       await this.integrationProvidersRepository.save({
         ...old,
         ...addUserModifying(updateIntegrationProviderDto, user),
-      })
+      }),
     );
   }
 
@@ -153,7 +161,7 @@ export class IntegrationProvidersGlobalController {
     if (integrationAppCount > 0) {
       throw new HttpException(
         'This Integration Provider has associated applications and cannot be deleted',
-        400
+        400,
       );
     }
     await this.integrationProvidersRepository.remove(old);

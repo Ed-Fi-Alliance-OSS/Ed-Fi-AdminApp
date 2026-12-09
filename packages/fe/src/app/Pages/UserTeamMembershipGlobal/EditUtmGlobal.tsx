@@ -31,7 +31,7 @@ export const EditUtmGlobal = () => {
   const utm = useQuery(
     userTeamMembershipQueries.getOne({
       id: params.userTeamMembershipId,
-    })
+    }),
   ).data;
   const teams = useQuery(teamQueries.getAll({}));
   const users = useQuery(userQueries.getAll({}));
@@ -52,9 +52,9 @@ export const EditUtmGlobal = () => {
             {
               ...mutationErrCallback({ popGlobalBanner: popBanner, setFormError: setError }),
               onSuccess: goToView,
-            }
+            },
           )
-          .catch(noop)
+          .catch(noop),
       )}
     >
       <FormLabel as="p">Team</FormLabel>

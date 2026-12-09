@@ -70,9 +70,9 @@ describe('AdminApiControllerV3 - exportClaimset', () => {
 
   it('throws BadRequestException when no id is provided (undefined)', async () => {
     const validIds: Ids = true;
-    await expect(
-      controller.exportClaimset(1, 1, mockEdfiTenant, '', validIds),
-    ).rejects.toThrow(new BadRequestException('At least one claimset ID must be provided'));
+    await expect(controller.exportClaimset(1, 1, mockEdfiTenant, '', validIds)).rejects.toThrow(
+      new BadRequestException('At least one claimset ID must be provided'),
+    );
     expect(mockSbService.exportClaimset).not.toHaveBeenCalled();
   });
 });
@@ -290,7 +290,10 @@ describe('AdminApiControllerV3 - postInstance', () => {
   let mockJobQueue: { send: jest.Mock };
   let mockQueueRepository: { findOneBy: jest.Mock };
 
-  const mockEdfiTenant = { id: 1, sbEnvironment: { envLabel: 'Test Env' } } as unknown as EdfiTenant;
+  const mockEdfiTenant = {
+    id: 1,
+    sbEnvironment: { envLabel: 'Test Env' },
+  } as unknown as EdfiTenant;
   const mockInstance = {
     name: 'My DB Instance',
     databaseTemplate: 'Minimal',
@@ -338,7 +341,7 @@ describe('AdminApiControllerV3 - postInstance', () => {
     expect(mockJobQueue.send).toHaveBeenCalledWith(
       ENV_SYNC_CHNL,
       { sbEnvironmentId: mockEdfiTenant.sbEnvironmentId },
-      { expireInHours: 2 }
+      { expireInHours: 2 },
     );
   });
 
@@ -347,9 +350,16 @@ describe('AdminApiControllerV3 - postInstance', () => {
     mockSbService.postInstance.mockResolvedValue({ id: 55, jobId: 'CreateInstanceJob-7_abc' });
     mockOdsRepository.save.mockResolvedValue({ id: 901 });
     mockJobQueue.send.mockResolvedValueOnce('sync-1').mockResolvedValueOnce('manage-1');
-    mockQueueRepository.findOneBy.mockResolvedValue({ id: 'manage-1', state: 'created', type: 'OdsManage' });
+    mockQueueRepository.findOneBy.mockResolvedValue({
+      id: 'manage-1',
+      state: 'created',
+      type: 'OdsManage',
+    });
 
-    const result = await controller.postInstance(1, 1, edfiTenant, { ...mockInstance, name: 'my-ods' });
+    const result = await controller.postInstance(1, 1, edfiTenant, {
+      ...mockInstance,
+      name: 'my-ods',
+    });
 
     expect(mockJobQueue.send).toHaveBeenCalledWith(
       ODS_MANAGE_CHNL,
@@ -361,7 +371,7 @@ describe('AdminApiControllerV3 - postInstance', () => {
         odsName: 'my-ods',
         odsId: 901,
       },
-      { expireInSeconds: 7200, retryLimit: 0 }
+      { expireInSeconds: 7200, retryLimit: 0 },
     );
     expect(result.id).toBe(901);
     expect(result.syncQueue).toMatchObject({ id: 'manage-1', state: 'created' });
@@ -371,7 +381,9 @@ describe('AdminApiControllerV3 - postInstance', () => {
     mockSbService.postInstance.mockResolvedValue({ id: 55, jobId: 'CreateInstanceJob-7_abc' });
     mockOdsRepository.save.mockResolvedValue({ id: 901 });
     mockJobQueue.send.mockImplementation((channel: string) =>
-      channel === ODS_MANAGE_CHNL ? Promise.reject(new Error('queue down')) : Promise.resolve('sync-1')
+      channel === ODS_MANAGE_CHNL
+        ? Promise.reject(new Error('queue down'))
+        : Promise.resolve('sync-1'),
     );
 
     await expect(controller.postInstance(1, 1, mockEdfiTenant, mockInstance)).resolves.toEqual({
@@ -393,44 +405,65 @@ describe('AdminApiControllerV3 - postInstance', () => {
 
   it('still maps Admin API name validation error to ValidationHttpException and queues nothing', async () => {
     mockSbService.postInstance.mockRejectedValue(
-      makeAxiosError({ title: 'Validation failed', status: 400, errors: { Name: ['name is required'] } })
+      makeAxiosError({
+        title: 'Validation failed',
+        status: 400,
+        errors: { Name: ['name is required'] },
+      }),
     );
     await expect(controller.postInstance(1, 1, mockEdfiTenant, mockInstance)).rejects.toThrow(
-      new ValidationHttpException({ field: 'name', message: 'name is required' })
+      new ValidationHttpException({ field: 'name', message: 'name is required' }),
     );
     expect(mockJobQueue.send).not.toHaveBeenCalled();
   });
 
   it('throws ValidationHttpException for name validation errors', async () => {
     mockSbService.postInstance.mockRejectedValue(
-      makeAxiosError({ title: 'Validation failed', status: 400, errors: { Name: ['name is required'] } })
+      makeAxiosError({
+        title: 'Validation failed',
+        status: 400,
+        errors: { Name: ['name is required'] },
+      }),
     );
     await expect(controller.postInstance(1, 1, mockEdfiTenant, mockInstance)).rejects.toThrow(
-      new ValidationHttpException({ field: 'name', message: 'name is required' })
+      new ValidationHttpException({ field: 'name', message: 'name is required' }),
     );
   });
 
   it('throws ValidationHttpException for databaseTemplate validation errors', async () => {
     mockSbService.postInstance.mockRejectedValue(
-      makeAxiosError({ title: 'Validation failed', status: 400, errors: { DatabaseTemplate: ['database template is required'] } })
+      makeAxiosError({
+        title: 'Validation failed',
+        status: 400,
+        errors: { DatabaseTemplate: ['database template is required'] },
+      }),
     );
     await expect(controller.postInstance(1, 1, mockEdfiTenant, mockInstance)).rejects.toThrow(
-      new ValidationHttpException({ field: 'databaseTemplate', message: 'database template is required' })
+      new ValidationHttpException({
+        field: 'databaseTemplate',
+        message: 'database template is required',
+      }),
     );
   });
 
   it('throws CustomHttpException for other validation errors', async () => {
-    const errorData = { title: 'Validation failed', status: 400, errors: { Other: ['something else went wrong'] } };
+    const errorData = {
+      title: 'Validation failed',
+      status: 400,
+      errors: { Other: ['something else went wrong'] },
+    };
     mockSbService.postInstance.mockRejectedValue(makeAxiosError(errorData));
     await expect(controller.postInstance(1, 1, mockEdfiTenant, mockInstance)).rejects.toThrow(
-      new CustomHttpException({ title: 'Validation error', type: 'Error', data: errorData }, 400)
+      new CustomHttpException({ title: 'Validation error', type: 'Error', data: errorData }, 400),
     );
   });
 
   it('rethrows non-validation errors', async () => {
     const otherError = new Error('boom');
     mockSbService.postInstance.mockRejectedValue(otherError);
-    await expect(controller.postInstance(1, 1, mockEdfiTenant, mockInstance)).rejects.toThrow(otherError);
+    await expect(controller.postInstance(1, 1, mockEdfiTenant, mockInstance)).rejects.toThrow(
+      otherError,
+    );
   });
 });
 
@@ -467,20 +500,29 @@ describe('AdminApiControllerV3 - deleteInstance', () => {
 
   it('finds local ODS, calls sbService delete, sets PendingDelete, and enqueues sync', async () => {
     const instanceManageId = 55;
-    await expect(controller.deleteInstance(1, 1, mockEdfiTenant, instanceManageId)).resolves.toEqual({});
-    expect(mockOdsRepository.findOneBy).toHaveBeenCalledWith({ edfiTenantId: mockEdfiTenant.id, instanceManageId });
+    await expect(
+      controller.deleteInstance(1, 1, mockEdfiTenant, instanceManageId),
+    ).resolves.toEqual({});
+    expect(mockOdsRepository.findOneBy).toHaveBeenCalledWith({
+      edfiTenantId: mockEdfiTenant.id,
+      instanceManageId,
+    });
     expect(mockSbService.deleteInstance).toHaveBeenCalledWith(mockEdfiTenant, instanceManageId);
-    expect(mockOdsRepository.save).toHaveBeenCalledWith({ id: 901, instanceManageId: 55, status: 'PendingDelete' });
+    expect(mockOdsRepository.save).toHaveBeenCalledWith({
+      id: 901,
+      instanceManageId: 55,
+      status: 'PendingDelete',
+    });
     expect(mockJobQueue.send).toHaveBeenCalledWith(
       ENV_SYNC_CHNL,
       { sbEnvironmentId: mockEdfiTenant.sbEnvironmentId },
-      { expireInHours: 2 }
+      { expireInHours: 2 },
     );
   });
 
   it('throws BadRequestException when instanceManageId <= 0', async () => {
     await expect(controller.deleteInstance(1, 1, mockEdfiTenant, 0)).rejects.toThrow(
-      new BadRequestException('instanceManageId must be greater than zero')
+      new BadRequestException('instanceManageId must be greater than zero'),
     );
     expect(mockOdsRepository.findOneBy).not.toHaveBeenCalled();
   });
@@ -488,7 +530,7 @@ describe('AdminApiControllerV3 - deleteInstance', () => {
   it('throws NotFoundException when local ODS is not found', async () => {
     mockOdsRepository.findOneBy.mockResolvedValue(null);
     await expect(controller.deleteInstance(1, 1, mockEdfiTenant, 55)).rejects.toThrow(
-      new NotFoundException('ODS not found for instanceManageId')
+      new NotFoundException('ODS not found for instanceManageId'),
     );
     expect(mockSbService.deleteInstance).not.toHaveBeenCalled();
   });
@@ -503,7 +545,11 @@ describe('AdminApiControllerV3 - deleteInstance', () => {
       dbName: 'db-name',
     });
     mockJobQueue.send.mockResolvedValueOnce('sync-1').mockResolvedValueOnce('manage-1');
-    mockQueueRepository.findOneBy.mockResolvedValue({ id: 'manage-1', state: 'created', type: 'OdsManage' });
+    mockQueueRepository.findOneBy.mockResolvedValue({
+      id: 'manage-1',
+      state: 'created',
+      type: 'OdsManage',
+    });
 
     const result = await controller.deleteInstance(1, 1, mockEdfiTenant, 55);
 
@@ -517,7 +563,7 @@ describe('AdminApiControllerV3 - deleteInstance', () => {
         odsName: 'named-ods',
         odsId: 901,
       },
-      { expireInSeconds: 7200, retryLimit: 0 }
+      { expireInSeconds: 7200, retryLimit: 0 },
     );
     expect(result.syncQueue).toMatchObject({ id: 'manage-1', state: 'created' });
   });
@@ -525,7 +571,9 @@ describe('AdminApiControllerV3 - deleteInstance', () => {
   it('returns {} when queueing the ods-manage job fails', async () => {
     mockSbService.deleteInstance.mockResolvedValue({ jobId: 'DeleteInstanceJob-8_xyz' });
     mockJobQueue.send.mockImplementation((channel: string) =>
-      channel === ODS_MANAGE_CHNL ? Promise.reject(new Error('queue down')) : Promise.resolve('sync-1')
+      channel === ODS_MANAGE_CHNL
+        ? Promise.reject(new Error('queue down'))
+        : Promise.resolve('sync-1'),
     );
 
     await expect(controller.deleteInstance(1, 1, mockEdfiTenant, 55)).resolves.toEqual({});
@@ -539,9 +587,13 @@ describe('AdminApiControllerV3 - deleteInstance', () => {
   });
 
   it("throws BadRequestException when the local ODS is not in 'Created' status", async () => {
-    mockOdsRepository.findOneBy.mockResolvedValue({ id: 901, instanceManageId: 55, status: 'PendingDelete' });
+    mockOdsRepository.findOneBy.mockResolvedValue({
+      id: 901,
+      instanceManageId: 55,
+      status: 'PendingDelete',
+    });
     await expect(controller.deleteInstance(1, 1, mockEdfiTenant, 55)).rejects.toThrow(
-      new BadRequestException("ODS must be in 'Created' status to delete by instanceManageId")
+      new BadRequestException("ODS must be in 'Created' status to delete by instanceManageId"),
     );
     expect(mockSbService.deleteInstance).not.toHaveBeenCalled();
   });
@@ -576,7 +628,7 @@ describe('AdminApiControllerV3 - deleteApiClient last-credential guard', () => {
       null as unknown as Repository<Edorg>,
       null as unknown as Repository<Ods>,
       null as unknown as IJobQueueService,
-      null as unknown as Repository<SbSyncQueue>
+      null as unknown as Repository<SbSyncQueue>,
     );
   });
 
@@ -589,11 +641,11 @@ describe('AdminApiControllerV3 - deleteApiClient last-credential guard', () => {
     expect(mockSbService.deleteApiClient).toHaveBeenCalledWith(mockEdfiTenant, 4);
   });
 
-  it('rejects with 409 when it is the Application\'s only credential', async () => {
+  it("rejects with 409 when it is the Application's only credential", async () => {
     mockSbService.getApiClients.mockResolvedValue([{ id: 4 }]);
 
     await expect(
-      controller.deleteApiClient(3, 1, mockEdfiTenant, 4, validIds)
+      controller.deleteApiClient(3, 1, mockEdfiTenant, 4, validIds),
     ).rejects.toMatchObject({ status: 409 });
   });
 
@@ -606,7 +658,7 @@ describe('AdminApiControllerV3 - deleteApiClient last-credential guard', () => {
     const unauthorized: Ids = new Set<number | string>();
 
     await expect(
-      controller.deleteApiClient(3, 1, mockEdfiTenant, 4, unauthorized)
+      controller.deleteApiClient(3, 1, mockEdfiTenant, 4, unauthorized),
     ).rejects.toMatchObject({ status: 403 });
 
     expect(mockSbService.getApiClients).not.toHaveBeenCalled();
@@ -621,7 +673,7 @@ describe('AdminApiControllerV3 - deleteApiClient last-credential guard', () => {
     mockSbService.getApiClients.mockResolvedValue([]);
 
     await expect(
-      controller.deleteApiClient(3, 1, mockEdfiTenant, 4, validIds)
+      controller.deleteApiClient(3, 1, mockEdfiTenant, 4, validIds),
     ).rejects.toMatchObject({ status: 409 });
 
     expect(mockSbService.deleteApiClient).not.toHaveBeenCalled();
@@ -631,7 +683,7 @@ describe('AdminApiControllerV3 - deleteApiClient last-credential guard', () => {
     mockSbService.getApiClients.mockResolvedValue([{ id: 4 }]);
 
     await expect(
-      controller.deleteApiClient(3, 1, mockEdfiTenant, 4, validIds)
+      controller.deleteApiClient(3, 1, mockEdfiTenant, 4, validIds),
     ).rejects.toBeInstanceOf(CustomHttpException);
     expect(mockSbService.deleteApiClient).not.toHaveBeenCalled();
   });
@@ -679,7 +731,9 @@ describe('AdminApiControllerV3 - putApplication ODS handling', () => {
       putApplication: jest.fn().mockResolvedValue(undefined),
     };
     mockEdorgRepository = {
-      findBy: jest.fn().mockResolvedValue([{ educationOrganizationId: 255901107, odsInstanceId: 42 }]),
+      findBy: jest
+        .fn()
+        .mockResolvedValue([{ educationOrganizationId: 255901107, odsInstanceId: 42 }]),
     };
     mockOdsRepository = { findOneBy: jest.fn().mockResolvedValue({ id: 7 }) };
     mockIntegrationAppsTeamService = { findOne: jest.fn().mockResolvedValue(null) };
@@ -709,7 +763,7 @@ describe('AdminApiControllerV3 - putApplication ODS handling', () => {
   // application's data stores fell through to availableEdorgs[0].odsInstanceId
   // with an empty array, throwing an unhandled TypeError (500) instead of a
   // clean 400.
-  it('throws a clean validation error (not an unhandled exception) when a submitted edorg does not exist under any of the application\'s data stores', async () => {
+  it("throws a clean validation error (not an unhandled exception) when a submitted edorg does not exist under any of the application's data stores", async () => {
     mockEdorgRepository.findBy.mockResolvedValue([]);
 
     await expect(
@@ -726,7 +780,7 @@ describe('AdminApiControllerV3 - putApplication ODS handling', () => {
   // credentials (GetDataStoreIdsByApplicationIdQuery on Admin API) — AC-569
   // made multi-credential, multi-store Applications real, so collapsing to
   // dataStoreIds[0] silently drops the other store(s) from edorg validation.
-  it('looks up edorgs scoped to every one of the application\'s existing data stores, not just the first', async () => {
+  it("looks up edorgs scoped to every one of the application's existing data stores, not just the first", async () => {
     const multiStoreExisting = {
       ...existingApplication,
       dataStoreIds: [42, 99],
@@ -757,7 +811,7 @@ describe('AdminApiControllerV3 - putApplication ODS handling', () => {
   // credentials, regardless of which data store each credential points at —
   // so authorization must cover every existing store, not just the one the
   // submitted edorgs happen to belong to.
-  it('rejects the edit when the editor is not authorized on every one of the application\'s existing data stores (not just dataStoreIds[0])', async () => {
+  it("rejects the edit when the editor is not authorized on every one of the application's existing data stores (not just dataStoreIds[0])", async () => {
     const multiStoreExisting = {
       ...existingApplication,
       // Empty so the pre-check above (line ~362, unmodified) trivially
@@ -786,7 +840,7 @@ describe('AdminApiControllerV3 - putApplication ODS handling', () => {
     );
   });
 
-  it('accepts the edit when the editor is authorized on every one of the application\'s existing data stores', async () => {
+  it("accepts the edit when the editor is authorized on every one of the application's existing data stores", async () => {
     const multiStoreExisting = {
       ...existingApplication,
       educationOrganizationIds: [],

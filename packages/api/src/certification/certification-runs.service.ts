@@ -15,6 +15,7 @@ import {
   Ids,
   SUPPORTED_CERT_MODELS,
   canExecuteSteps,
+  countReadyScenarios,
   isOpenRunStatus,
   toCertificationLatestRunDto,
   toCertificationRunCommentDto,
@@ -36,6 +37,7 @@ import {
 } from '@edanalytics/models-server';
 import {
   ConflictException,
+  HttpException,
   Injectable,
   NotFoundException,
   ServiceUnavailableException,
@@ -70,8 +72,7 @@ export interface FindTeamRunParams {
 type DbCount = number | string;
 const toCount = (value: DbCount) => Number(value);
 
-const scenarioTotalFor = (run: CertificationRun, totalByCatalog: Map<number, number>) =>
-  run.catalogVersionId === null ? 0 : (totalByCatalog.get(run.catalogVersionId) ?? 0);
+type GroupedScenario = Parameters<typeof countReadyScenarios>[0][number];
 
 /** Starts certification runs and finds them for a team (AC-651). */
 @Injectable()
@@ -146,31 +147,44 @@ export class CertificationRunsService {
     });
     if (runs.length === 0) return [];
 
-    const [totalByCatalog, completedByRun] = await Promise.all([
-      this.countEnabledScenariosByCatalog(runs),
-      this.countCompletedScenariosByRun(params.teamId),
+    const [scenariosByCatalog, completedByRun] = await Promise.all([
+      this.findEnabledScenariosByCatalog(runs),
+      this.findCompletedScenarioIdsByRun(params.teamId),
     ]);
+    const countsFor = (run: CertificationRun) =>
+      countReadyScenarios(
+        run.catalogVersionId === null ? [] : (scenariosByCatalog.get(run.catalogVersionId) ?? []),
+        Object.fromEntries(
+          (completedByRun.get(run.certificationRunId) ?? []).map((id) => [
+            id,
+            CERT_SCENARIO_STATUS.completed,
+          ]),
+        ),
+      );
 
     return toCertificationRunHistoryDto(
-      runs.map((run) => ({
-        runId: run.certificationRunId,
-        edfiTenantId: run.edfiTenantId,
-        odsId: run.odsId as number,
-        environmentName: run.edfiTenant?.sbEnvironment?.displayName ?? '',
-        tenantName: run.edfiTenant?.displayName ?? '',
-        dataStoreName: run.ods?.displayName ?? '',
-        certificationModel: run.certificationModel,
-        status: run.status,
-        createdAt: run.createdAt.toISOString(),
-        completedScenarios: completedByRun.get(run.certificationRunId) ?? 0,
-        totalScenarios: scenarioTotalFor(run, totalByCatalog),
-      })),
+      runs.map((run) => {
+        const { successful, total } = countsFor(run);
+        return {
+          runId: run.certificationRunId,
+          edfiTenantId: run.edfiTenantId,
+          odsId: run.odsId as number,
+          environmentName: run.edfiTenant?.sbEnvironment?.displayName ?? '',
+          tenantName: run.edfiTenant?.displayName ?? '',
+          dataStoreName: run.ods?.displayName ?? '',
+          certificationModel: run.certificationModel,
+          status: run.status,
+          createdAt: run.createdAt.toISOString(),
+          completedScenarios: successful,
+          totalScenarios: total,
+        };
+      }),
     );
   }
 
-  private async countEnabledScenariosByCatalog(
+  private async findEnabledScenariosByCatalog(
     runs: CertificationRun[],
-  ): Promise<Map<number, number>> {
+  ): Promise<Map<number, GroupedScenario[]>> {
     const catalogVersionIds = [
       ...new Set(runs.map((run) => run.catalogVersionId).filter((id): id is number => id !== null)),
     ];
@@ -179,32 +193,42 @@ export class CertificationRunsService {
       .createQueryBuilder('scenario')
       .innerJoin('scenario.domain', 'domain')
       .select('domain.catalogVersionId', 'catalogVersionId')
-      .addSelect('COUNT(*)', 'total')
+      .addSelect('scenario.scenarioId', 'scenarioId')
+      .addSelect('scenario.pathGroup', 'pathGroup')
       .where(
         'scenario.isEnabled = :enabled AND domain.isEnabled = :enabled AND domain.catalogVersionId IN (:...catalogVersionIds)',
         { enabled: true, catalogVersionIds },
       )
-      .groupBy('domain.catalogVersionId')
-      .getRawMany<{ catalogVersionId: DbCount; total: DbCount }>();
-    return new Map(rows.map((row) => [toCount(row.catalogVersionId), toCount(row.total)]));
+      .getRawMany<{ catalogVersionId: DbCount; scenarioId: DbCount; pathGroup: string | null }>();
+    const byCatalog = new Map<number, GroupedScenario[]>();
+    for (const row of rows) {
+      const catalogVersionId = toCount(row.catalogVersionId);
+      byCatalog.set(catalogVersionId, [
+        ...(byCatalog.get(catalogVersionId) ?? []),
+        { scenarioId: toCount(row.scenarioId), pathGroup: row.pathGroup },
+      ]);
+    }
+    return byCatalog;
   }
 
   /** Filters by team, not by run IDs, which would overflow mssql's parameter limit on a long history. */
-  private async countCompletedScenariosByRun(teamId: number): Promise<Map<number, number>> {
+  private async findCompletedScenarioIdsByRun(teamId: number): Promise<Map<number, number[]>> {
     const rows = await this.runScenarioRepository
       .createQueryBuilder('runScenario')
       .innerJoin('runScenario.certificationRun', 'run')
-      .innerJoin('runScenario.scenario', 'scenario')
-      .innerJoin('scenario.domain', 'domain')
       .select('runScenario.certificationRunId', 'runId')
-      .addSelect('COUNT(*)', 'completed')
-      .where(
-        'run.teamId = :teamId AND run.catalogVersionId = domain.catalogVersionId AND runScenario.status = :status AND scenario.isEnabled = :enabled AND domain.isEnabled = :enabled',
-        { teamId, status: CERT_SCENARIO_STATUS.completed, enabled: true },
-      )
-      .groupBy('runScenario.certificationRunId')
-      .getRawMany<{ runId: DbCount; completed: DbCount }>();
-    return new Map(rows.map((row) => [toCount(row.runId), toCount(row.completed)]));
+      .addSelect('runScenario.scenarioId', 'scenarioId')
+      .where('run.teamId = :teamId AND runScenario.status = :status', {
+        teamId,
+        status: CERT_SCENARIO_STATUS.completed,
+      })
+      .getRawMany<{ runId: DbCount; scenarioId: DbCount }>();
+    const byRun = new Map<number, number[]>();
+    for (const row of rows) {
+      const runId = toCount(row.runId);
+      byRun.set(runId, [...(byRun.get(runId) ?? []), toCount(row.scenarioId)]);
+    }
+    return byRun;
   }
 
   async findRunComments(runId: number): Promise<CertificationRunCommentDto[]> {
@@ -222,6 +246,31 @@ export class CertificationRunsService {
         text: comment.text,
       }),
     );
+  }
+
+  /** Only a catalog sync that hasn't finished is worth retrying (503); any other miss is a 400. */
+  private async catalogMissError(
+    certificationModel: CertModel,
+    currentRef: string,
+    odsDsVersion: string | undefined,
+  ): Promise<HttpException> {
+    const activeForArtifact = { isActive: true, artifactVersion: currentRef };
+    const modelHasCatalog = await this.catalogVersionRepository.findOne({
+      where: { ...activeForArtifact, certificationType: certificationModel },
+    });
+    if (modelHasCatalog) {
+      return new ValidationHttpException(CERT_RUN_MESSAGES.unsupportedDataStandard(odsDsVersion));
+    }
+    const artifactHasCatalog = await this.catalogVersionRepository.findOne({
+      where: activeForArtifact,
+    });
+    if (artifactHasCatalog) {
+      return new ValidationHttpException({
+        field: 'certificationModel',
+        message: CERT_RUN_MESSAGES.unsupportedModel,
+      });
+    }
+    return new ServiceUnavailableException(CERT_RUN_MESSAGES.runtimeNotReady);
   }
 
   /**
@@ -247,20 +296,17 @@ export class CertificationRunsService {
     const major = Number.parseInt(sbEnvironment.odsDsVersion ?? '', 10);
     const catalogVersion = Number.isInteger(major)
       ? await this.catalogVersionRepository.findOne({
-          where: { isActive: true, artifactVersion: currentRef, dataStandardVersion: `v${major}` },
+          where: {
+            isActive: true,
+            certificationType: certificationModel,
+            artifactVersion: currentRef,
+            dataStandardVersion: `v${major}`,
+          },
           order: { catalogVersionId: 'DESC' },
         })
       : null;
     if (!catalogVersion) {
-      // Scenarios still loading is worth retrying; a data standard with none is not.
-      const loaded = await this.catalogVersionRepository.findOne({
-        where: { isActive: true, artifactVersion: currentRef },
-      });
-      throw loaded
-        ? new ValidationHttpException(
-            CERT_RUN_MESSAGES.unsupportedDataStandard(sbEnvironment.odsDsVersion),
-          )
-        : new ServiceUnavailableException(CERT_RUN_MESSAGES.runtimeNotReady);
+      throw await this.catalogMissError(certificationModel, currentRef, sbEnvironment.odsDsVersion);
     }
 
     const where = openRunWhere(edfiTenant.id, odsId, certificationModel);
@@ -361,7 +407,12 @@ export class CertificationRunsService {
   toDto(
     certificationRun: Pick<
       CertificationRun,
-      'certificationRunId' | 'edfiTenantId' | 'odsId' | 'certificationModel' | 'status'
+      | 'certificationRunId'
+      | 'edfiTenantId'
+      | 'odsId'
+      | 'certificationModel'
+      | 'status'
+      | 'catalogVersionId'
     > & {
       catalogVersion: Pick<CatalogVersion, 'dataStandardVersion'> | null;
       ods: Pick<Ods, 'displayName'> | null;
@@ -382,6 +433,7 @@ export class CertificationRunsService {
       certificationModel: certificationRun.certificationModel,
       status: certificationRun.status,
       canExecuteSteps: canExecuteSteps(certificationRun.status),
+      catalogVersionId: certificationRun.catalogVersionId,
       dataStandardVersion: certificationRun.catalogVersion?.dataStandardVersion ?? null,
     });
   }

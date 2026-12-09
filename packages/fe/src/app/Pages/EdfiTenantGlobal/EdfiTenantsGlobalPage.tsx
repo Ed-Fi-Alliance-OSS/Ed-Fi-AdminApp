@@ -44,7 +44,7 @@ export const EdfiTenantsGlobalTable = () => {
   const edfiTenants = useQuery(
     edfiTenantQueriesGlobal.getAll({
       sbEnvironmentId,
-    })
+    }),
   );
   const users = useQuery({
     ...userQueries.getAll({}),

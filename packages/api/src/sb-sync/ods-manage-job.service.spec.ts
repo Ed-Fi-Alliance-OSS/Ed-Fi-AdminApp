@@ -97,7 +97,7 @@ describe('OdsManageJobService', () => {
   it('throws a could-not-check message when polling ends on an Admin API error', async () => {
     pollMock.mockResolvedValue({ outcome: 'error', message: 'connect ECONNREFUSED' });
     await expect(service.handle(job)).rejects.toThrow(
-      "Couldn't check Admin API job job-1: connect ECONNREFUSED"
+      "Couldn't check Admin API job job-1: connect ECONNREFUSED",
     );
   });
 
@@ -108,7 +108,7 @@ describe('OdsManageJobService', () => {
     expect(jobQueue.send).toHaveBeenCalledWith(
       ENV_SYNC_CHNL,
       { sbEnvironmentId: 7 },
-      { expireInHours: 2 }
+      { expireInHours: 2 },
     );
 
     jobQueue.send.mockClear();
@@ -118,7 +118,7 @@ describe('OdsManageJobService', () => {
     expect(jobQueue.send).toHaveBeenCalledWith(
       ENV_SYNC_CHNL,
       { sbEnvironmentId: 7 },
-      { expireInHours: 2 }
+      { expireInHours: 2 },
     );
   });
 
@@ -130,7 +130,7 @@ describe('OdsManageJobService', () => {
     expect(jobQueue.send).toHaveBeenCalledWith(
       ENV_SYNC_CHNL,
       { sbEnvironmentId: 7 },
-      { expireInHours: 2 }
+      { expireInHours: 2 },
     );
   });
 
@@ -143,7 +143,7 @@ describe('OdsManageJobService', () => {
     expect(jobQueue.send).toHaveBeenCalledWith(
       ENV_SYNC_CHNL,
       { sbEnvironmentId: 7 },
-      { expireInHours: 2 }
+      { expireInHours: 2 },
     );
   });
 

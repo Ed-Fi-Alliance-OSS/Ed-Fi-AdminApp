@@ -72,7 +72,7 @@ const renderPage = () => {
   return render(
     <QueryClientProvider client={queryClient}>
       <OdsManageJobPage />
-    </QueryClientProvider>
+    </QueryClientProvider>,
   );
 };
 
@@ -85,7 +85,9 @@ describe('OdsManageJobPage', () => {
   });
 
   it('requests the team-scoped job endpoint and shows the datastore name', async () => {
-    mockGetOne.mockResolvedValue(makeJob('completed', { message: 'Admin API job api-1 completed.' }));
+    mockGetOne.mockResolvedValue(
+      makeJob('completed', { message: 'Admin API job api-1 completed.' }),
+    );
     renderPage();
 
     expect(await screen.findByText(/My New Datastore/)).toBeInTheDocument();

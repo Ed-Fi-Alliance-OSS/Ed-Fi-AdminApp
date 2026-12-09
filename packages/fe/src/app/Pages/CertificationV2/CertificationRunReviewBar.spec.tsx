@@ -17,6 +17,10 @@ jest.mock('../MyProducts/useCanSeeCertification', () => ({ useCanSeeCertificatio
 jest.mock('./useSendCertificationRunToReview', () => ({
   useSendCertificationRunToReview: jest.fn(),
 }));
+// The notice reads the run's history through React Query; its own spec covers what it says.
+jest.mock('./CertificationRunApprovedNotice', () => ({
+  CertificationRunApprovedNotice: () => 'Approved notice',
+}));
 const mockPopBanner = jest.fn();
 jest.mock('../../Layout/FeedbackBanner', () => ({ usePopBanner: () => mockPopBanner }));
 
@@ -29,7 +33,7 @@ const baseProps: BarProps = {
   edfiTenantId: 10,
   runId: 7,
   status: 'DRAFT',
-  scenarioIds: [1, 2, 3],
+  scenarios: [1, 2, 3].map((scenarioId) => ({ scenarioId, pathGroup: null })),
   statusByScenarioId: allCompleted,
   isStatusUnknown: false,
 };
@@ -99,8 +103,44 @@ describe('CertificationRunReviewBar', () => {
   });
 
   it('disables it when the run has no scenarios', () => {
-    render(bar({ scenarioIds: [], statusByScenarioId: {} }));
+    render(bar({ scenarios: [], statusByScenarioId: {} }));
     expect(sendButton().disabled).toBe(true);
+  });
+
+  describe('with MTSS path groups', () => {
+    const mtssScenarios = [
+      ...[1, 2, 3, 4, 5].map((scenarioId) => ({ scenarioId, pathGroup: null })),
+      { scenarioId: 6, pathGroup: 'PATH' },
+      { scenarioId: 7, pathGroup: 'PATH' },
+    ];
+    const nonPathCompleted = {
+      1: 'completed',
+      2: 'completed',
+      3: 'completed',
+      4: 'completed',
+      5: 'completed',
+    } as const;
+
+    it('counts the path group once', () => {
+      render(bar({ scenarios: mtssScenarios, statusByScenarioId: {} }));
+      expect(screen.getByText('0 of 6 scenarios successful')).toBeTruthy();
+    });
+
+    it('enables Send to Review when the other scenarios and one path are completed', () => {
+      render(
+        bar({
+          scenarios: mtssScenarios,
+          statusByScenarioId: { ...nonPathCompleted, 7: 'completed' },
+        }),
+      );
+      expect(screen.getByText('6 of 6 scenarios successful')).toBeTruthy();
+      expect(sendButton().disabled).toBe(false);
+    });
+
+    it('keeps it disabled while neither path is completed', () => {
+      render(bar({ scenarios: mtssScenarios, statusByScenarioId: nonPathCompleted }));
+      expect(sendButton().disabled).toBe(true);
+    });
   });
 
   it.each(['READY_FOR_REVIEW', 'IN_REVIEW', 'READY_FOR_REVIEW_WITH_CHANGES', 'APPROVED'] as const)(
@@ -151,11 +191,28 @@ describe('CertificationRunReviewBar', () => {
       'IN_REVIEW',
       "Reviewers are checking this run. Steps can't be executed unless they request changes.",
     ],
-    ['APPROVED', "This run was approved. Steps can't be executed."],
     ['REJECTED', "This run was rejected. Steps can't be executed."],
   ] as const)('explains why a %s run is locked', (status, note) => {
     render(bar({ status }));
     expect(screen.getByText(note)).toBeTruthy();
+  });
+
+  it('shows the approved notice instead of a gray note for an APPROVED run', () => {
+    render(bar({ status: 'APPROVED' }));
+    expect(screen.getByText('Approved notice')).toBeTruthy();
+    expect(screen.queryByText("This run was approved. Steps can't be executed.")).toBeNull();
+  });
+
+  it.each([
+    'DRAFT',
+    'CHANGES_REQUESTED',
+    'READY_FOR_REVIEW',
+    'READY_FOR_REVIEW_WITH_CHANGES',
+    'IN_REVIEW',
+    'REJECTED',
+  ] as const)('has no approved notice for a %s run', (status) => {
+    render(bar({ status }));
+    expect(screen.queryByText('Approved notice')).toBeNull();
   });
 
   it.each(['DRAFT', 'CHANGES_REQUESTED'] as const)('has no lock note for a %s run', (status) => {
@@ -250,11 +307,11 @@ describe('CertificationRunReviewBar', () => {
 
   it('shows why the server refused to send the run', () => {
     mutation.error = {
-      message: 'Every scenario must succeed before the run can be sent to review.',
+      message: 'Every required scenario must succeed before the run can be sent to review.',
     };
     render(bar());
     expect(screen.getByRole('alert').textContent).toContain(
-      'Every scenario must succeed before the run can be sent to review.',
+      'Every required scenario must succeed before the run can be sent to review.',
     );
   });
 });

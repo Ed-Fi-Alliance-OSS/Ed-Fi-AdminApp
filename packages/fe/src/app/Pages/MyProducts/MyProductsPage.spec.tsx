@@ -79,13 +79,17 @@ jest.mock('./RequestCertificationModal', () => ({
 
 const mockUseCanSee = useCanSeeCertification as jest.Mock;
 const mockUseDashboard = useTeamCertificationDashboard as jest.Mock;
-const counts = { waitingOnUs: 1, readyForReview: 2, executingNow: 3, certified: 4 };
+const counts = { waitingOnUs: 1, readyForReview: 2, executingNow: 3, approved: 4 };
 const dataStores = [{ odsId: 5 }, { odsId: 6 }];
 
 describe('MyProductsPage', () => {
   beforeEach(() => {
     (useParams as jest.Mock).mockReturnValue({ asId: '7' });
-    mockUseDashboard.mockReturnValue({ data: { counts, dataStores }, isLoading: false, error: null });
+    mockUseDashboard.mockReturnValue({
+      data: { counts, dataStores },
+      isLoading: false,
+      error: null,
+    });
   });
 
   it('renders My products with the Request New Certification button when allowed', () => {
@@ -168,7 +172,10 @@ describe('MyProductsPage', () => {
       mockUseCanSee.mockReturnValue(allowed);
       render(<MyProductsPage />);
       expect(JSON.parse(screen.getByTestId('summary').dataset.counts as string)).toEqual(counts);
-      expect(screen.getAllByTestId('data-store-card').map((c) => c.textContent)).toEqual(['5', '6']);
+      expect(screen.getAllByTestId('data-store-card').map((c) => c.textContent)).toEqual([
+        '5',
+        '6',
+      ]);
     });
 
     it('shows grayed summary cards and a hint when there are no data stores', () => {

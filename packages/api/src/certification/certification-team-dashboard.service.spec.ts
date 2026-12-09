@@ -15,7 +15,7 @@ const run = (
   status: string,
   tenantId: number,
   odsId: number,
-  names: { env?: string; tenant?: string; ods?: string } = {}
+  names: { env?: string; tenant?: string; ods?: string } = {},
 ) => ({
   certificationRunId: id,
   certificationModel: model,
@@ -46,7 +46,7 @@ const g = (
   edfiTenantId: number,
   odsId: number,
   certificationModel: string,
-  maxId: string | number
+  maxId: string | number,
 ): GroupRow => ({ edfiTenantId, odsId, certificationModel, maxId });
 
 describe('CertificationTeamDashboardService.getDashboard', () => {
@@ -57,7 +57,7 @@ describe('CertificationTeamDashboardService.getDashboard', () => {
         run(3, 'MTSS', 'DRAFT', 1, 10, { env: 'B env', tenant: 'T1', ods: 'Z' }),
         run(2, 'SIS', 'APPROVED', 1, 10, { env: 'B env', tenant: 'T1', ods: 'Z' }),
         run(4, 'SIS', 'DRAFT', 2, 20, { env: 'A env', tenant: 'T2', ods: 'Y' }),
-      ]
+      ],
     );
     const result = await service.getDashboard({ teamId: 7, validOdsIds: all });
     expect(result.dataStores.map((d) => d.environmentName)).toEqual(['A env', 'B env']);
@@ -74,9 +74,9 @@ describe('CertificationTeamDashboardService.getDashboard', () => {
     const { service, find } = setup([g(1, 10, 'SIS', 9)], [run(9, 'SIS', 'DRAFT', 1, 10)]);
     const result = await service.getDashboard({ teamId: 7, validOdsIds: all });
     expect(find).toHaveBeenCalledWith(
-      expect.objectContaining({ where: { certificationRunId: In([9]) } })
+      expect.objectContaining({ where: { certificationRunId: In([9]) } }),
     );
-    expect(result.counts.certified).toBe(0);
+    expect(result.counts.approved).toBe(0);
   });
 
   it('counts come from the same rows as the cards', async () => {
@@ -86,23 +86,23 @@ describe('CertificationTeamDashboardService.getDashboard', () => {
         run(1, 'SIS', 'DRAFT', 1, 10),
         run(2, 'MTSS', 'APPROVED', 1, 10),
         run(3, 'ASSESSMENTS', 'IN_REVIEW', 1, 10),
-      ]
+      ],
     );
     const { counts } = await service.getDashboard({ teamId: 7, validOdsIds: all });
-    expect(counts).toEqual({ waitingOnUs: 1, readyForReview: 1, executingNow: 2, certified: 1 });
+    expect(counts).toEqual({ waitingOnUs: 1, readyForReview: 1, executingNow: 2, approved: 1 });
   });
 
   it('drops data stores the user cannot read', async () => {
     const { service, find } = setup(
       [g(1, 10, 'SIS', 1), g(2, 20, 'SIS', 2)],
-      [run(2, 'SIS', 'DRAFT', 2, 20)]
+      [run(2, 'SIS', 'DRAFT', 2, 20)],
     );
     const result = await service.getDashboard({
       teamId: 7,
       validOdsIds: (tenantId) => (tenantId === 2 ? new Set([20]) : undefined),
     });
     expect(find).toHaveBeenCalledWith(
-      expect.objectContaining({ where: { certificationRunId: In([2]) } })
+      expect.objectContaining({ where: { certificationRunId: In([2]) } }),
     );
     expect(result.dataStores.map((d) => d.odsId)).toEqual([20]);
     expect(result.counts.waitingOnUs).toBe(1);
@@ -119,14 +119,14 @@ describe('CertificationTeamDashboardService.getDashboard', () => {
     await service.getDashboard({ teamId: 7, validOdsIds: all });
     expect(builder.where).toHaveBeenCalledWith(
       expect.stringContaining('run.odsId IS NOT NULL'),
-      expect.anything()
+      expect.anything(),
     );
   });
 
   it('returns zero counts and no data stores when the team has no runs', async () => {
     const { service, find } = setup([], []);
     await expect(service.getDashboard({ teamId: 7, validOdsIds: all })).resolves.toEqual({
-      counts: { waitingOnUs: 0, readyForReview: 0, executingNow: 0, certified: 0 },
+      counts: { waitingOnUs: 0, readyForReview: 0, executingNow: 0, approved: 0 },
       dataStores: [],
     });
     expect(find).not.toHaveBeenCalled();
@@ -135,10 +135,9 @@ describe('CertificationTeamDashboardService.getDashboard', () => {
   it('"latest" is per team: only runs started by the given team are grouped', async () => {
     const { service, builder } = setup([], []);
     await service.getDashboard({ teamId: 42, validOdsIds: all });
-    expect(builder.where).toHaveBeenCalledWith(
-      expect.stringContaining('run.teamId = :teamId'),
-      { teamId: 42 }
-    );
+    expect(builder.where).toHaveBeenCalledWith(expect.stringContaining('run.teamId = :teamId'), {
+      teamId: 42,
+    });
   });
 
   it('sorts a model outside CERT_MODEL after the known ones', async () => {
@@ -148,7 +147,7 @@ describe('CertificationTeamDashboardService.getDashboard', () => {
         run(1, 'LEGACY', 'DRAFT', 1, 10),
         run(2, 'MTSS', 'DRAFT', 1, 10),
         run(3, 'SIS', 'DRAFT', 1, 10),
-      ]
+      ],
     );
     const result = await service.getDashboard({ teamId: 7, validOdsIds: all });
     expect(result.dataStores[0].runs.map((r) => r.certificationModel)).toEqual([
@@ -161,11 +160,11 @@ describe('CertificationTeamDashboardService.getDashboard', () => {
   it('numeric ids from either database engine', async () => {
     const { service, find } = setup(
       [g(1, 10, 'SIS', '5'), g(1, 10, 'MTSS', 6)],
-      [run(5, 'SIS', 'DRAFT', 1, 10), run(6, 'MTSS', 'DRAFT', 1, 10)]
+      [run(5, 'SIS', 'DRAFT', 1, 10), run(6, 'MTSS', 'DRAFT', 1, 10)],
     );
     await service.getDashboard({ teamId: 7, validOdsIds: all });
     expect(find).toHaveBeenCalledWith(
-      expect.objectContaining({ where: { certificationRunId: In([5, 6]) } })
+      expect.objectContaining({ where: { certificationRunId: In([5, 6]) } }),
     );
   });
 });

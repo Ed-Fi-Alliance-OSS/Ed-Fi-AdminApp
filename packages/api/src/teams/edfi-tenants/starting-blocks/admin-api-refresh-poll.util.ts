@@ -14,7 +14,7 @@ export async function triggerEdOrgRefresh(
   client: AxiosInstance,
   refreshPath: string,
   logger: Logger,
-  environmentName: string
+  environmentName: string,
 ): Promise<string | null> {
   try {
     const response = await client.post(refreshPath);
@@ -27,7 +27,7 @@ export async function triggerEdOrgRefresh(
     return jobId;
   } catch (error) {
     logger.warn(
-      `Failed to trigger EdOrg refresh for environment ${environmentName}: ${(error as Error).message}`
+      `Failed to trigger EdOrg refresh for environment ${environmentName}: ${(error as Error).message}`,
     );
     return null;
   }
@@ -57,7 +57,7 @@ export async function pollAdminApiJob(
   jobId: string,
   logger: Logger,
   label: string,
-  options: { maxAttempts: number; intervalMs: number; retryOnError?: boolean }
+  options: { maxAttempts: number; intervalMs: number; retryOnError?: boolean },
 ): Promise<AdminApiJobPollResult> {
   const { maxAttempts, intervalMs, retryOnError = false } = options;
   let lastError: Error | null = null;
@@ -80,16 +80,16 @@ export async function pollAdminApiJob(
       if (isAxiosError(error) && error.response?.status === 404) {
         lastError = null;
         logger.debug(
-          `Job ${jobId} not found (404) on attempt ${attempt}/${maxAttempts} for ${label} — retrying`
+          `Job ${jobId} not found (404) on attempt ${attempt}/${maxAttempts} for ${label} — retrying`,
         );
       } else if (retryOnError) {
         lastError = error as Error;
         logger.warn(
-          `Poll attempt ${attempt}/${maxAttempts} failed for job ${jobId}: ${lastError.message} — retrying`
+          `Poll attempt ${attempt}/${maxAttempts} failed for job ${jobId}: ${lastError.message} — retrying`,
         );
       } else {
         logger.error(
-          `Poll attempt ${attempt}/${maxAttempts} failed for job ${jobId}: ${(error as Error).message}`
+          `Poll attempt ${attempt}/${maxAttempts} failed for job ${jobId}: ${(error as Error).message}`,
         );
         return { outcome: 'timeout' };
       }
@@ -102,7 +102,7 @@ export async function pollAdminApiJob(
 
   if (lastError) {
     logger.error(
-      `Job ${jobId} could not be checked after ${maxAttempts} poll attempts for ${label}: ${lastError.message}`
+      `Job ${jobId} could not be checked after ${maxAttempts} poll attempts for ${label}: ${lastError.message}`,
     );
     return { outcome: 'error', message: lastError.message };
   }
@@ -124,12 +124,14 @@ export async function pollJobStatus(
   client: AxiosInstance,
   jobId: string,
   logger: Logger,
-  environmentName: string
+  environmentName: string,
 ): Promise<'completed' | 'failed' | 'timeout'> {
   const rawMaxAttempts = Number(config.ADMINAPI_REFRESH_POLL_ATTEMPTS);
   const rawIntervalMs = Number(config.ADMINAPI_REFRESH_POLL_INTERVAL_MS);
-  const maxAttempts: number = Number.isFinite(rawMaxAttempts) && rawMaxAttempts >= 1 ? rawMaxAttempts : 10;
-  const intervalMs: number = Number.isFinite(rawIntervalMs) && rawIntervalMs >= 0 ? rawIntervalMs : 5000;
+  const maxAttempts: number =
+    Number.isFinite(rawMaxAttempts) && rawMaxAttempts >= 1 ? rawMaxAttempts : 10;
+  const intervalMs: number =
+    Number.isFinite(rawIntervalMs) && rawIntervalMs >= 0 ? rawIntervalMs : 5000;
 
   const result = await pollAdminApiJob(client, jobId, logger, `environment ${environmentName}`, {
     maxAttempts,

@@ -47,7 +47,7 @@ function CreateVendorForm<D extends PostVendorDtoV2 | PostVendorDtoV3>(props: {
   const navigate = useNavigate();
   const goToView = (id: string | number) =>
     navigate(
-      `/as/${teamId}/sb-environments/${edfiTenant.sbEnvironmentId}/edfi-tenants/${edfiTenantId}/vendors/${id}`
+      `/as/${teamId}/sb-environments/${edfiTenant.sbEnvironmentId}/edfi-tenants/${edfiTenantId}/vendors/${id}`,
     );
   const parentPath = useNavToParent();
   const postVendor = queries.post({
@@ -76,8 +76,7 @@ function CreateVendorForm<D extends PostVendorDtoV2 | PostVendorDtoV3>(props: {
   const field = (name: keyof PostVendorDtoV2 & keyof PostVendorDtoV3) => name as Path<D>;
   const errorMessage = (name: keyof PostVendorDtoV2 & keyof PostVendorDtoV3): string | undefined =>
     (errors as Record<string, { message?: unknown } | undefined>)[name]?.message as
-      | string
-      | undefined;
+      string | undefined;
 
   return (
     <PageTemplate constrainWidth title={'Create new vendor'} actions={undefined}>
@@ -91,12 +90,12 @@ function CreateVendorForm<D extends PostVendorDtoV2 | PostVendorDtoV3>(props: {
                   ...mutationErrCallback({ popGlobalBanner: popBanner, setFormError: setError }),
                   onSuccess: (data: typeof Id) => {
                     // If data is a class, instantiate it; otherwise, access id directly
-                    const id = (data instanceof Id) ? data.id : 0;
+                    const id = data instanceof Id ? data.id : 0;
                     goToView(id);
                   },
-                }
+                },
               )
-              .catch(noop)
+              .catch(noop),
           )}
         >
           <FormControl isInvalid={!!errors.company}>

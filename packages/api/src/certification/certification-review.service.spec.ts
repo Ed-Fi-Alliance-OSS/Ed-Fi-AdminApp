@@ -346,7 +346,15 @@ describe('CertificationReviewService.getReview', () => {
     scenarioRepository = {
       find: jest.fn().mockResolvedValue([
         { scenarioId: 10, domainId: 1, name: 'Students', displayName: null, isEnabled: true },
-        { scenarioId: 20, domainId: 2, name: 'Schools', displayName: 'Schools!', isEnabled: true },
+        {
+          scenarioId: 20,
+          domainId: 2,
+          name: 'Schools',
+          displayName: 'Schools!',
+          isEnabled: true,
+          pathGroup: 'staff-delivery',
+          pathChoice: 1,
+        },
         { scenarioId: 30, domainId: 2, name: 'Old', displayName: null, isEnabled: false },
       ]),
     };
@@ -355,7 +363,16 @@ describe('CertificationReviewService.getReview', () => {
         { stepId: 101, scenarioId: 10, stepName: 'S1', displayName: null, isEnabled: true },
         { stepId: 102, scenarioId: 10, stepName: 'S2', displayName: 'Two', isEnabled: false },
         { stepId: 103, scenarioId: 10, stepName: 'S3', displayName: null, isEnabled: false },
-        { stepId: 201, scenarioId: 20, stepName: 'C1', displayName: null, isEnabled: true },
+        {
+          stepId: 201,
+          scenarioId: 20,
+          stepName: 'C1',
+          displayName: null,
+          isEnabled: true,
+          isOptional: true,
+          pathGroup: 'staff-delivery',
+          pathChoice: 2,
+        },
         { stepId: 301, scenarioId: 30, stepName: 'O1', displayName: null, isEnabled: true },
       ]),
     };
@@ -520,7 +537,7 @@ describe('CertificationReviewService.getReview', () => {
     });
   });
 
-  it('orders by domain then scenario, keeps disabled steps with saved results only', async () => {
+  it('orders by domain then scenario, keeps disabled steps with saved results only, with their path and optional flags', async () => {
     const { scenarios } = await service.getReview(7);
 
     expect(scenarios.map((s) => s.scenarioId)).toEqual([20, 10]);
@@ -528,8 +545,19 @@ describe('CertificationReviewService.getReview', () => {
       scenarioId: 20,
       domainName: 'Enrollment',
       name: 'Schools!',
+      pathGroup: 'staff-delivery',
+      pathChoice: 1,
       status: null,
-      steps: [{ stepId: 201, name: 'C1', result: null }],
+      steps: [
+        {
+          stepId: 201,
+          name: 'C1',
+          isOptional: true,
+          pathGroup: 'staff-delivery',
+          pathChoice: 2,
+          result: null,
+        },
+      ],
     });
     expect(scenarios[1].domainName).toBe('Student');
     expect(scenarios[1].name).toBe('Students');

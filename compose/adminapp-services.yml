@@ -114,7 +114,11 @@ services:
     # It does NOT make the password secret: `environment:` above still places it in the spec,
     # visible via `docker inspect`, which the image requires.
     healthcheck:
-      test: ['CMD-SHELL', '/opt/mssql-tools18/bin/sqlcmd -C -S localhost -U sa -P "$$MSSQL_SA_PASSWORD" -Q "SELECT 1" -b -l 10']
+      test:
+        [
+          'CMD-SHELL',
+          '/opt/mssql-tools18/bin/sqlcmd -C -S localhost -U sa -P "$$MSSQL_SA_PASSWORD" -Q "SELECT 1" -b -l 10',
+        ]
       interval: 15s
       timeout: 5s
       retries: 10
@@ -178,8 +182,8 @@ services:
       - YOPASS_URL=${YOPASS_URL:-http://edfiadminapp-yopass:80}
       - AUDIT_LOGGING_ENABLED=${AUDIT_LOGGING_ENABLED:-true}
       - CERT_ENABLED=${CERT_ENABLED:-false}
-      - CERT_BRUNO_SRC_REF=${CERT_BRUNO_SRC_REF:-v2.1.0}
-      - CERT_BRUNO_SRC_CHECKSUM=${CERT_BRUNO_SRC_CHECKSUM:-72eaf14f4f95dc8088b04db79f46d693fb3a34356056c792100d014a374835d5}
+      - CERT_BRUNO_SRC_REF=${CERT_BRUNO_SRC_REF:-commit-f41d657ff1dcb6522264b4bcfe1628f04eb09cc3}
+      - CERT_BRUNO_SRC_CHECKSUM=${CERT_BRUNO_SRC_CHECKSUM:-3a1daf650227086600f2e2dba94e421bb3b8fc1d91131ca571f416ee58c25f4f}
       - CERT_BRUNO_ON_DOWNLOAD_ERROR=${CERT_BRUNO_ON_DOWNLOAD_ERROR:-warning}
       - CERT_BRUNO_RUN_TIMEOUT_MS=${CERT_BRUNO_RUN_TIMEOUT_MS:-45000}
       - CERT_BRUNO_MAX_CONCURRENT_RUNS=${CERT_BRUNO_MAX_CONCURRENT_RUNS:-2}
@@ -211,16 +215,16 @@ services:
       context: ../
       dockerfile: packages/fe/Dockerfile
     environment:
-        # Change this to use the nginx proxy URL
-        VITE_API_URL: ${VITE_API_URL:-https://localhost/adminapp-api}
-        VITE_OIDC_ID: ${VITE_OIDC_ID:-1}
-        VITE_BASE_PATH: '${VITE_BASE_PATH:-/adminapp/}'
-        VITE_HELP_GUIDE: '${VITE_HELP_GUIDE:-https://docs.ed-fi.org/reference/admin-app-v4}'
-        VITE_IDP_ACCOUNT_URL: '${VITE_IDP_ACCOUNT_URL:-https://localhost/auth/realms/edfi/account/}'
-        VITE_STARTING_GUIDE: '${VITE_STARTING_GUIDE:-${VITE_HELP_GUIDE}/system-administrators/global-administration-tasks}'
-        VITE_CONTACT: '${VITE_CONTACT:-https://community.ed-fi.org/}'
-        VITE_APPLICATION_NAME: '${VITE_APPLICATION_NAME:-Ed-Fi Admin App}'
-        VITE_SHOW_REQUEST_CERTIFICATION: '${VITE_SHOW_REQUEST_CERTIFICATION:-false}'
+      # Change this to use the nginx proxy URL
+      VITE_API_URL: ${VITE_API_URL:-https://localhost/adminapp-api}
+      VITE_OIDC_ID: ${VITE_OIDC_ID:-1}
+      VITE_BASE_PATH: '${VITE_BASE_PATH:-/adminapp/}'
+      VITE_HELP_GUIDE: '${VITE_HELP_GUIDE:-https://docs.ed-fi.org/reference/admin-app-v4}'
+      VITE_IDP_ACCOUNT_URL: '${VITE_IDP_ACCOUNT_URL:-https://localhost/auth/realms/edfi/account/}'
+      VITE_STARTING_GUIDE: '${VITE_STARTING_GUIDE:-${VITE_HELP_GUIDE}/system-administrators/global-administration-tasks}'
+      VITE_CONTACT: '${VITE_CONTACT:-https://community.ed-fi.org/}'
+      VITE_APPLICATION_NAME: '${VITE_APPLICATION_NAME:-Ed-Fi Admin App}'
+      VITE_SHOW_REQUEST_CERTIFICATION: '${VITE_SHOW_REQUEST_CERTIFICATION:-false}'
     profiles:
       - adminapp
     container_name: edfiadminapp-fe

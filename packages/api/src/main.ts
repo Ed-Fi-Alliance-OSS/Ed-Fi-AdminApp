@@ -25,8 +25,7 @@ import {
   describeMissingDatabase,
   findMissingDatabase,
 } from './database/mssql-connection';
-import { ArtifactService } from './certification/artifact/artifact.service';
-import { CatalogService } from './certification/catalog/catalog.service';
+import { startCertificationRuntime } from './certification/start-certification-runtime';
 import { AggregateErrorHandler } from './app/aggregate-error-handler';
 import { AggregateErrorFilter } from './app/aggregate-error.filter';
 import { AuditActionMiddleware } from './audit/audit-action.middleware';
@@ -154,7 +153,7 @@ END`);
       const pgClient = new Client({ connectionString: connectionStr });
       await pgClient.connect();
       const existingSchema = await pgClient.query(
-        `select schema_name from information_schema.schemata where schema_name = 'appsession'`
+        `select schema_name from information_schema.schemata where schema_name = 'appsession'`,
       );
       if (existingSchema.rowCount === 0) await pgClient.query('create schema appsession');
       await pgClient.end();
@@ -262,7 +261,7 @@ async function bootstrap() {
       resave: false,
       saveUninitialized: false,
       cookie: getSessionCookieOptions(),
-    })
+    }),
   );
   app.use(passport.initialize());
   app.use(passport.session());
@@ -277,13 +276,13 @@ async function bootstrap() {
   app.useGlobalInterceptors(
     new ClassSerializerInterceptor(app.get(Reflector), {
       excludeExtraneousValues: true,
-    })
+    }),
   );
   const port = config.API_PORT;
   if (config.OPEN_API) {
     if (process.env.NODE_ENV === 'production') {
       Logger.warn(
-        colors.yellow('Swagger UI is disabled in production environment for security reasons.')
+        colors.yellow('Swagger UI is disabled in production environment for security reasons.'),
       );
     } else {
       const swaggerConfig = new DocumentBuilder()
@@ -301,15 +300,15 @@ async function bootstrap() {
   if (config.FE_URL.includes('localhost')) {
     Logger.warn(
       `Setting up cors for requests from ${colors.cyan(config.FE_URL)}${colors.yellow(
-        '. Requests from'
-      )} ${colors.cyan('http://127.0.0.1')} ${colors.yellow('will fail.')}`
+        '. Requests from',
+      )} ${colors.cyan('http://127.0.0.1')} ${colors.yellow('will fail.')}`,
     );
   }
   if (config.FE_URL.includes('127.0.0.1')) {
     Logger.warn(
       `Setting up cors for requests from ${colors.cyan(config.FE_URL)}${colors.yellow(
-        '. Requests from'
-      )} ${colors.cyan('http://localhost')} ${colors.yellow('will fail.')}`
+        '. Requests from',
+      )} ${colors.cyan('http://localhost')} ${colors.yellow('will fail.')}`,
     );
   }
 
@@ -319,33 +318,13 @@ async function bootstrap() {
     });
     Logger.warn(
       colors.yellow(
-        'SSL verification is disabled for local development. Do not use this in production!'
-      )
+        'SSL verification is disabled for local development. Do not use this in production!',
+      ),
     );
   }
   Logger.log(`🚀 Application is running on: http://localhost:${port}/${globalPrefix}`);
 
-  // Initialize certification runtime workspace
-  if (config.CERT_ENABLED === false || config.CERT_ENABLED === 'false') {
-    Logger.log('Certification runtime disabled (CERT_ENABLED=false)');
-  } else {
-    try {
-      const artifactService = app.get(ArtifactService, { strict: false });
-      await artifactService.ensureRuntimeReady();
-      if (artifactService.isRunTimeReady) {
-        Logger.log('Certification runtime ensured');
-
-        const catalogService = app.get(CatalogService, { strict: false });
-        await catalogService.sync(artifactService.currentRef, artifactService.sisRoot);
-        Logger.log('Certification catalog sync complete');
-      } else {
-        Logger.warn('Certification runtime is not ready; skipping catalog sync');
-      }
-    } catch (err) {
-      const details = err instanceof Error ? err.stack ?? err.message : String(err);
-      Logger.error(`Certification runtime failed: ${details}`);
-    }
-  }
+  void startCertificationRuntime(app);
 
   // Set up global error handlers for AggregateError and other unhandled errors
   process.on('uncaughtException', (error) => {

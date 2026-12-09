@@ -24,7 +24,11 @@ jest.mock('./StandardSelector', () => ({
   }: {
     options: Record<string, { label: string }>;
     value?: number | string;
-  }) => <div data-testid="selected-label">{value !== undefined && value !== null ? options[value]?.label ?? '' : ''}</div>,
+  }) => (
+    <div data-testid="selected-label">
+      {value !== undefined && value !== null ? (options[value]?.label ?? '') : ''}
+    </div>
+  ),
 }));
 
 const mockUseQuery = useQuery as jest.Mock;

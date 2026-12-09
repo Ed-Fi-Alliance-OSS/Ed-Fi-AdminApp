@@ -89,6 +89,15 @@ export class CertificationReviewStepDto {
   @Expose()
   name: string;
 
+  @Expose()
+  isOptional: boolean;
+
+  @Expose()
+  pathGroup: string | null;
+
+  @Expose()
+  pathChoice: number | null;
+
   /** The last saved result; null when the step never ran. */
   @Expose()
   @Type(() => CertificationSavedStepRunDto)
@@ -104,6 +113,12 @@ export class CertificationReviewScenarioDto {
 
   @Expose()
   name: string;
+
+  @Expose()
+  pathGroup: string | null;
+
+  @Expose()
+  pathChoice: number | null;
 
   @Expose()
   status: CertScenarioStatus | null;

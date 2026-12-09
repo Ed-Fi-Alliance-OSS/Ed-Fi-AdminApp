@@ -36,7 +36,8 @@ export class AuditActionMiddleware {
         const statusCode = res.writableFinished ? res.statusCode : ABORTED_STATUS_CODE;
         // A handler can still reject after the snapshot was taken (e.g. a 403 for ed-orgs the user
         // does not control); nothing was deleted then, so the snapshot would be misleading.
-        const snapshot = res.writableFinished && statusCode >= 400 ? undefined : getAuditSnapshot(req);
+        const snapshot =
+          res.writableFinished && statusCode >= 400 ? undefined : getAuditSnapshot(req);
         this.recorder.record({
           eventType: AuditEventType.Action,
           timestamp,

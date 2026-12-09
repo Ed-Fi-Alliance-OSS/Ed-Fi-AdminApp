@@ -7,9 +7,9 @@ name: On Pull Request
 
 on:
   push:
-    branches: [main, "patch-v*"]
+    branches: [main, 'patch-v*']
   pull_request:
-    branches: [main, "patch-v*", "dependabot/**"]
+    branches: [main, 'patch-v*', 'dependabot/**']
   workflow_dispatch:
 
 # Adopt standard concurrency pattern
@@ -121,7 +121,7 @@ jobs:
       - name: Determine actual Nx project name
         id: proj
         run: |
-            if [ "${{ matrix.package }}" = "be" ]; then echo "actual=api" >> "$GITHUB_OUTPUT"; else echo "actual=${{ matrix.package }}" >> "$GITHUB_OUTPUT"; fi
+          if [ "${{ matrix.package }}" = "be" ]; then echo "actual=api" >> "$GITHUB_OUTPUT"; else echo "actual=${{ matrix.package }}" >> "$GITHUB_OUTPUT"; fi
 
       - name: Build (if build target exists)
         run: |
@@ -145,7 +145,7 @@ jobs:
         uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
         with:
           name: junit-tests-${{ matrix.package }}
-          path: "test-results"
+          path: 'test-results'
           retention-days: 5
 
   docker_analysis:
@@ -196,8 +196,39 @@ jobs:
       - name: Validate compose configuration
         run: pwsh ./eng/testing/check-compose-config.ps1
 
+  workflow_lint:
+    name: Workflow Lint
+    runs-on: ubuntu-latest
+    # Reads files and runs a linter; needs no API access and no git credential.
+    permissions: {}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      # Downloads a pinned, sha256-checked actionlint release rather than using a
+      # third-party action. Runnable locally - see eng/README.md.
+      - name: Lint workflows with actionlint
+        run: pwsh ./eng/lint-workflows.ps1
+
+  release_script_tests:
+    name: Release Script Tests
+    runs-on: ubuntu-latest
+    # The tests stub sbom-tool and gh; they need no API access and no git credential.
+    permissions: {}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      # Pester tests for eng/release. Runnable locally - see eng/README.md.
+      - name: Run Pester tests
+        run: pwsh ./eng/release/tests/run-tests.ps1
+
   event_file:
-    name: "Event File"
+    name: 'Event File'
     runs-on: ubuntu-latest
     steps:
       - name: Upload

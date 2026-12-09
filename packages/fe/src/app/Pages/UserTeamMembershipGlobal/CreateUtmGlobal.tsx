@@ -45,7 +45,7 @@ export const CreateUtmGlobal = () => {
     resolver,
     defaultValues: Object.assign(
       new PostUserTeamMembershipDto(),
-      useSearchParamsObject(getDefaults)
+      useSearchParamsObject(getDefaults),
     ),
   });
   return (
@@ -59,9 +59,9 @@ export const CreateUtmGlobal = () => {
                 {
                   onSuccess: (result) => goToView(result.id),
                   ...mutationErrCallback({ setFormError: setError, popGlobalBanner: popBanner }),
-                }
+                },
               )
-              .catch(noop)
+              .catch(noop),
           )}
         >
           <FormControl w="form-width" isInvalid={!!errors.teamId}>

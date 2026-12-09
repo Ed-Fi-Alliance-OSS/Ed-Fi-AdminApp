@@ -52,11 +52,16 @@ const data: CertificationReviewDto = {
       scenarioId: 1,
       domainName: 'Enrollment',
       name: 'Enroll a student',
+      pathGroup: null,
+      pathChoice: null,
       status: 'failed',
       steps: [
         {
           stepId: 5,
           name: 'Create the student',
+          isOptional: false,
+          pathGroup: null,
+          pathChoice: null,
           result: {
             stepId: 5,
             status: 'failed',
@@ -71,6 +76,9 @@ const data: CertificationReviewDto = {
         {
           stepId: 6,
           name: 'Read the student',
+          isOptional: false,
+          pathGroup: null,
+          pathChoice: null,
           result: {
             stepId: 6,
             status: 'success',
@@ -80,10 +88,25 @@ const data: CertificationReviewDto = {
             errors: [],
           },
         },
-        { stepId: 8, name: 'Never ran', result: null },
+        {
+          stepId: 8,
+          name: 'Never ran',
+          isOptional: false,
+          pathGroup: null,
+          pathChoice: null,
+          result: null,
+        },
       ],
     },
-    { scenarioId: 2, domainName: 'Staff', name: 'Hire a teacher', status: null, steps: [] },
+    {
+      scenarioId: 2,
+      domainName: 'Staff',
+      name: 'Hire a teacher',
+      pathGroup: null,
+      pathChoice: null,
+      status: null,
+      steps: [],
+    },
   ],
 };
 
@@ -242,5 +265,48 @@ describe('CertificationReviewStepsPage', () => {
     render(<CertificationReviewStepsPage />);
     expect(screen.getByText('This run is no longer available for review.')).toBeTruthy();
     expect(stepRow('Create the student')).toBeTruthy();
+  });
+
+  it("shows the Optional badge and labels the untaken path's steps Not required", () => {
+    const step = (stepId: number, name: string, flags = {}) => ({
+      stepId,
+      name,
+      isOptional: false,
+      pathGroup: null,
+      pathChoice: null,
+      ...flags,
+      result: null,
+    });
+    const recovery = {
+      scenarioId: 7,
+      domainName: 'Intervention',
+      name: 'Recovery',
+      pathGroup: null,
+      pathChoice: null,
+      status: 'inprogress' as const,
+      steps: [
+        step(1, 'Delete the event', { isOptional: true }),
+        step(2, 'Staff path one', { pathGroup: 'staff-delivery', pathChoice: 1 }),
+        step(3, 'Staff path two', { pathGroup: 'staff-delivery', pathChoice: 2 }),
+      ],
+    };
+    const pathOne = {
+      ...recovery,
+      scenarioId: 5,
+      name: 'Staff PATH 1',
+      pathGroup: 'staff-delivery',
+      pathChoice: 1,
+      status: 'completed' as const,
+      steps: [],
+    };
+    mockSearch = 'scenarioId=7';
+    mockReviewRun.mockReturnValue(ready({ data: { ...data, scenarios: [pathOne, recovery] } }));
+    render(<CertificationReviewStepsPage />);
+
+    expect(within(stepRow('Delete the event')).getByText('Optional')).toBeTruthy();
+    expect(within(stepRow('Staff path two')).getByText('PATH 2')).toBeTruthy();
+    expect(within(stepRow('Staff path two')).getByText('Not required')).toBeTruthy();
+    expect(within(stepRow('Staff path one')).queryByText('Not required')).toBeNull();
+    expect(within(stepRow('Staff path one')).queryByText('Optional')).toBeNull();
   });
 });

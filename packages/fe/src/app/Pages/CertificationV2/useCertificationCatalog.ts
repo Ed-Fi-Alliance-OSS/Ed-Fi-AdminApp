@@ -1,4 +1,6 @@
 import {
+  CERT_MODEL,
+  CertModel,
   CertificationDomainDto,
   CertificationCatalogVersionDto,
   CertificationStepDto,
@@ -63,6 +65,9 @@ type UseCertificationCatalogArgs = {
    * catalog, so it wins over the environment's current version, which can change while a run is open.
    */
   runDataStandardVersion?: string | null;
+  runCertificationModel?: CertModel;
+  /** The catalog the run was started on. It wins over the active one, which the server won't count for the run. */
+  runCatalogVersionId?: number | null;
 };
 
 /**
@@ -76,6 +81,8 @@ export const useCertificationCatalog = ({
   sbEnvironmentId,
   edfiTenantId,
   runDataStandardVersion,
+  runCertificationModel = CERT_MODEL.sis,
+  runCatalogVersionId,
 }: UseCertificationCatalogArgs) => {
   const hasTarget = sbEnvironmentId !== undefined && edfiTenantId !== undefined;
   const sbEnvironmentQuery = useQuery(
@@ -99,14 +106,21 @@ export const useCertificationCatalog = ({
   });
   // A disabled query keeps its cached data, so a list cached while the environment was
   // supported must not select a catalog now.
-  const catalogVersion = useMemo(
-    () =>
-      isSupported
-        ? selectCatalogVersion(catalogVersionsQuery.data ?? [], dataStandardVersion)
-        : undefined,
-    [isSupported, catalogVersionsQuery.data, dataStandardVersion],
-  );
+  const catalogVersion = useMemo(() => {
+    if (!isSupported) return undefined;
+    const versions = catalogVersionsQuery.data ?? [];
+    return runCatalogVersionId != null
+      ? versions.find((version) => version.catalogVersionId === runCatalogVersionId)
+      : selectCatalogVersion(versions, runCertificationModel, dataStandardVersion);
+  }, [
+    isSupported,
+    catalogVersionsQuery.data,
+    runCatalogVersionId,
+    runCertificationModel,
+    dataStandardVersion,
+  ]);
   const catalogVersionId = catalogVersion?.catalogVersionId;
+  const isCatalogOutdated = catalogVersion !== undefined && !catalogVersion.isActive;
 
   const domainsQuery = useQuery({
     queryKey: certificationQueryKeys.scenarios(teamId, edfiTenantId, catalogVersionId),
@@ -140,6 +154,7 @@ export const useCertificationCatalog = ({
     isSupported,
     unsupportedMessage,
     catalogVersion,
+    isCatalogOutdated,
     domains,
     isPending,
   };

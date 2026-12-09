@@ -2,31 +2,33 @@ import { Alert, AlertIcon, Badge, Box, Button, HStack, Text } from '@chakra-ui/r
 import { ConfirmAction } from '@edanalytics/common-ui';
 import {
   CERT_NOT_ALL_SCENARIOS_COMPLETED,
+  CERT_RUN_STATUS,
+  CertificationScenarioDto,
   CertRunStatus,
   CertScenarioStatus,
+  countReadyScenarios,
   sendToReviewStatus,
 } from '@edanalytics/models';
 import { useRef } from 'react';
 import { usePopBanner } from '../../Layout/FeedbackBanner';
 import { useCanSeeCertification } from '../MyProducts/useCanSeeCertification';
-import {
-  CERT_RUN_STATUS_COLOR,
-  CERT_RUN_STATUS_LABEL,
-  countSuccessfulScenarios,
-} from './certificationRunStatus';
+import { CertificationRunApprovedNotice } from './CertificationRunApprovedNotice';
+import { CERT_RUN_STATUS_COLOR, CERT_RUN_STATUS_LABEL } from './certificationRunStatus';
 import { certificationRunErrorMessage } from './useCertificationRun';
 import { useSendCertificationRunToReview } from './useSendCertificationRunToReview';
 
 const SENT_TO_REVIEW_NOTE =
   "This run was sent to review. Steps can't be executed unless reviewers request changes.";
 
-/** Why steps can't be executed, for each status that locks the run. */
+/**
+ * Why steps can't be executed, for each status that locks the run. An approved run gets
+ * CertificationRunApprovedNotice instead, which also says who to contact.
+ */
 const LOCKED_NOTE: Partial<Record<CertRunStatus, string>> = {
   READY_FOR_REVIEW: SENT_TO_REVIEW_NOTE,
   READY_FOR_REVIEW_WITH_CHANGES: SENT_TO_REVIEW_NOTE,
   IN_REVIEW:
     "Reviewers are checking this run. Steps can't be executed unless they request changes.",
-  APPROVED: "This run was approved. Steps can't be executed.",
   REJECTED: "This run was rejected. Steps can't be executed.",
 };
 
@@ -36,7 +38,7 @@ type CertificationRunReviewBarProps = {
   runId: number;
   status: CertRunStatus;
   /** Every scenario of the run's catalog, whatever the page's domain filter shows. */
-  scenarioIds: number[];
+  scenarios: Pick<CertificationScenarioDto, 'scenarioId' | 'pathGroup'>[];
   statusByScenarioId: Partial<Record<number, CertScenarioStatus>>;
   /** True until the scenario statuses have loaded; sending waits for them. */
   isStatusUnknown: boolean;
@@ -52,7 +54,7 @@ export const CertificationRunReviewBar = ({
   edfiTenantId,
   runId,
   status,
-  scenarioIds,
+  scenarios,
   statusByScenarioId,
   isStatusUnknown,
 }: CertificationRunReviewBarProps) => {
@@ -68,7 +70,7 @@ export const CertificationRunReviewBar = ({
   // The confirmation's Send button has no busy state, so a second click must not post again:
   // it would be refused (the run is already sent) and show a false error.
   const isSending = useRef(false);
-  const { successful, total } = countSuccessfulScenarios(scenarioIds, statusByScenarioId);
+  const { successful, total } = countReadyScenarios(scenarios, statusByScenarioId);
   const isSendable = sendToReviewStatus(status) !== null;
   const allSucceeded = !isStatusUnknown && total > 0 && successful === total;
   const isDisabled = !isSendable || !allSucceeded || sendToReview.isPending;
@@ -133,6 +135,9 @@ export const CertificationRunReviewBar = ({
         <Text mt={2} fontSize="sm" color="gray.600">
           {lockedNote}
         </Text>
+      )}
+      {status === CERT_RUN_STATUS.APPROVED && (
+        <CertificationRunApprovedNotice teamId={teamId} runId={runId} />
       )}
       {isNotAllowed && isSendable && (
         <Text mt={2} fontSize="sm" color="gray.600">

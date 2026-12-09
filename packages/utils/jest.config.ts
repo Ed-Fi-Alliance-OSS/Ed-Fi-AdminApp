@@ -8,13 +8,13 @@ module.exports = {
   moduleFileExtensions: ['ts', 'js', 'html'],
   coverageDirectory: '../../coverage/packages/utils',
   reporters: [
-     'default',
-     [
-       'jest-junit',
-       {
-         outputDirectory: '<rootDir>/../../test-results',
-         outputName: 'junit-utils.xml',
-       },
-     ],
-   ],
+    'default',
+    [
+      'jest-junit',
+      {
+        outputDirectory: '<rootDir>/../../test-results',
+        outputName: 'junit-utils.xml',
+      },
+    ],
+  ],
 };

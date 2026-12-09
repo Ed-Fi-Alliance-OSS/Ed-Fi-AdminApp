@@ -27,7 +27,7 @@ const modelRank = (model: string) => {
 export class CertificationTeamDashboardService {
   constructor(
     @InjectRepository(CertificationRun)
-    private readonly runRepository: Repository<CertificationRun>
+    private readonly runRepository: Repository<CertificationRun>,
   ) {}
 
   async getDashboard(params: {
@@ -94,11 +94,11 @@ export class CertificationTeamDashboardService {
       (a, b) =>
         a.environmentName.localeCompare(b.environmentName) ||
         a.tenantName.localeCompare(b.tenantName) ||
-        a.dataStoreName.localeCompare(b.dataStoreName)
+        a.dataStoreName.localeCompare(b.dataStoreName),
     );
     for (const dataStore of dataStores) {
       dataStore.runs.sort(
-        (a, b) => modelRank(a.certificationModel) - modelRank(b.certificationModel)
+        (a, b) => modelRank(a.certificationModel) - modelRank(b.certificationModel),
       );
     }
 

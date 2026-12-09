@@ -12,16 +12,24 @@ export class CertificationStepResultDetails1793000000000 implements MigrationInt
 
   public async up(queryRunner: QueryRunner): Promise<void> {
     await queryRunner.query(`ALTER TABLE [cert].[scenario_step] ADD [responseStatus] INT NULL`);
-    await queryRunner.query(`ALTER TABLE [cert].[scenario_step] ADD [responseSnapshot] NVARCHAR(max) NULL`);
+    await queryRunner.query(
+      `ALTER TABLE [cert].[scenario_step] ADD [responseSnapshot] NVARCHAR(max) NULL`,
+    );
 
     await queryRunner.query(`DELETE FROM [cert].[scenario_step_error]`);
     for (const column of ['property', 'validation', 'description']) {
       await queryRunner.query(`ALTER TABLE [cert].[scenario_step_error] DROP COLUMN [${column}]`);
     }
-    await queryRunner.query(`ALTER TABLE [cert].[scenario_step_error] ADD [kind] NVARCHAR(50) NOT NULL`);
-    await queryRunner.query(`ALTER TABLE [cert].[scenario_step_error] ADD [field] NVARCHAR(500) NULL`);
+    await queryRunner.query(
+      `ALTER TABLE [cert].[scenario_step_error] ADD [kind] NVARCHAR(50) NOT NULL`,
+    );
+    await queryRunner.query(
+      `ALTER TABLE [cert].[scenario_step_error] ADD [field] NVARCHAR(500) NULL`,
+    );
     for (const column of ['expected', 'observed', 'message']) {
-      await queryRunner.query(`ALTER TABLE [cert].[scenario_step_error] ADD [${column}] NVARCHAR(max) NULL`);
+      await queryRunner.query(
+        `ALTER TABLE [cert].[scenario_step_error] ADD [${column}] NVARCHAR(max) NULL`,
+      );
     }
   }
 
@@ -31,9 +39,15 @@ export class CertificationStepResultDetails1793000000000 implements MigrationInt
     for (const column of ['kind', 'field', 'expected', 'observed', 'message']) {
       await queryRunner.query(`ALTER TABLE [cert].[scenario_step_error] DROP COLUMN [${column}]`);
     }
-    await queryRunner.query(`ALTER TABLE [cert].[scenario_step_error] ADD [property] NVARCHAR(500) NULL`);
-    await queryRunner.query(`ALTER TABLE [cert].[scenario_step_error] ADD [description] NVARCHAR(max) NULL`);
-    await queryRunner.query(`ALTER TABLE [cert].[scenario_step_error] ADD [validation] NVARCHAR(max) NULL`);
+    await queryRunner.query(
+      `ALTER TABLE [cert].[scenario_step_error] ADD [property] NVARCHAR(500) NULL`,
+    );
+    await queryRunner.query(
+      `ALTER TABLE [cert].[scenario_step_error] ADD [description] NVARCHAR(max) NULL`,
+    );
+    await queryRunner.query(
+      `ALTER TABLE [cert].[scenario_step_error] ADD [validation] NVARCHAR(max) NULL`,
+    );
 
     await queryRunner.query(`ALTER TABLE [cert].[scenario_step] DROP COLUMN [responseSnapshot]`);
     await queryRunner.query(`ALTER TABLE [cert].[scenario_step] DROP COLUMN [responseStatus]`);

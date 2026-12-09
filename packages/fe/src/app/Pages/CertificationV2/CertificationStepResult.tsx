@@ -1,7 +1,11 @@
 import { Box, HStack, Table, Tbody, Td, Text, Th, Thead, Tr } from '@chakra-ui/react';
 import { CERT_STEP_ERROR_KIND, CertificationSavedStepRunDto } from '@edanalytics/models';
 import { CertificationStatusIndicator } from './CertificationStatusIndicator';
-import { STEP_STATUS_DISPLAY, toDisplayStatus } from './certificationStepResults';
+import {
+  OPTIONAL_STEP_FAILED_NOTE,
+  stepRowDisplay,
+  toDisplayStatus,
+} from './certificationStepResults';
 
 const formatRanAt = (ranAt: string) => {
   const date = new Date(ranAt);
@@ -15,14 +19,17 @@ const formatRanAt = (ranAt: string) => {
 export const CertificationStepResult = ({
   run,
   isRunning,
+  isOptional = false,
   notRunMessage = 'Execute this step to see its result.',
 }: {
   run: CertificationSavedStepRunDto | undefined;
   isRunning: boolean;
+  isOptional?: boolean;
   /** Shown when the step has no result; the default invites the vendor to run it. */
   notRunMessage?: string;
 }) => {
-  const display = STEP_STATUS_DISPLAY[toDisplayStatus(run?.status, isRunning)];
+  const status = toDisplayStatus(run?.status, isRunning);
+  const display = stepRowDisplay(status, { isOptional, isNotRequired: false });
   const shownRun = isRunning ? undefined : run;
 
   const exceptions =
@@ -47,6 +54,11 @@ export const CertificationStepResult = ({
       {shownRun && (
         <>
           <Text mb={3}>Last execution: {formatRanAt(shownRun.ranAt)}</Text>
+          {isOptional && status === 'failed' && (
+            <Text mb={3} color="gray.600">
+              {OPTIONAL_STEP_FAILED_NOTE}
+            </Text>
+          )}
 
           {exceptions.map((item, index) => (
             <Box

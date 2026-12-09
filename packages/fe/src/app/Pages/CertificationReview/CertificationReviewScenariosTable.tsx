@@ -17,11 +17,15 @@ import { useMemo } from 'react';
 import { useNavigate, useSearchParams } from 'react-router';
 import { certificationReviewStepsPath } from '../../routes/paths';
 import { CertificationStatusIndicator } from '../CertificationV2/CertificationStatusIndicator';
-import { toScenarioDisplayStatus } from '../CertificationV2/certificationStepResults';
+import {
+  NOT_REQUIRED_DISPLAY,
+  toScenarioDisplayStatus,
+} from '../CertificationV2/certificationStepResults';
 import {
   countPassedSteps,
   REVIEW_SCENARIO_STATUS_DISPLAY,
   reviewDomainNames,
+  reviewNotRequiredScenarioIds,
 } from './reviewDisplay';
 
 /**
@@ -39,6 +43,7 @@ export const CertificationReviewScenariosTable = ({
   // The filter lives in the address, so it survives refetches and the way back from a steps page.
   const [searchParams, setSearchParams] = useSearchParams();
   const domainNames = useMemo(() => reviewDomainNames(scenarios), [scenarios]);
+  const notRequiredIds = useMemo(() => reviewNotRequiredScenarioIds(scenarios), [scenarios]);
   // A domain the run doesn't have (an edited address, or one gone after a refetch) shows them all.
   const requested = searchParams.get('domain') ?? '';
   const domainName = domainNames.includes(requested) ? requested : '';
@@ -89,16 +94,18 @@ export const CertificationReviewScenariosTable = ({
           </Thead>
           <Tbody>
             {shown.map((scenario) => {
-              const { passed, total } = countPassedSteps(scenario.steps);
-              const display =
-                REVIEW_SCENARIO_STATUS_DISPLAY[
-                  toScenarioDisplayStatus(scenario.status ?? undefined)
-                ];
+              const isNotRequired = notRequiredIds.has(scenario.scenarioId);
+              const { passed, total } = countPassedSteps(scenario, scenarios);
+              const display = isNotRequired
+                ? NOT_REQUIRED_DISPLAY
+                : REVIEW_SCENARIO_STATUS_DISPLAY[
+                    toScenarioDisplayStatus(scenario.status ?? undefined)
+                  ];
               return (
                 <Tr key={scenario.scenarioId}>
                   <Td>{scenario.domainName}</Td>
                   <Td>{scenario.name}</Td>
-                  <Td>{`${passed} of ${total}`}</Td>
+                  <Td>{isNotRequired ? '—' : `${passed} of ${total}`}</Td>
                   <Td>
                     <CertificationStatusIndicator display={display} fontSize="sm" />
                   </Td>

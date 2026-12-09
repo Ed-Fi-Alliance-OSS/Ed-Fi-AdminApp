@@ -47,7 +47,9 @@ class RolesPage {
     this.saveButton = this.page.locator('button:has-text("Save")');
     this.cancelButton = this.page.locator('button:has-text("Cancel")');
     this.rolesHeading = this.page.getByRole('heading', { name: 'Roles' });
-    this.rolesTable = this.page.getByText('More optionsAdd sortNameTypeOwned byModified byCreatedCreated byAdd filterName');
+    this.rolesTable = this.page.getByText(
+      'More optionsAdd sortNameTypeOwned byModified byCreatedCreated byAdd filterName',
+    );
     this.tableRows = this.page.locator('tbody tr');
     this.firstRoleRow = this.tableRows.first().getByRole('link').first();
     this.searchInput = this.page.getByPlaceholder('Search');
@@ -164,7 +166,6 @@ class RolesPage {
   async roleDetailsShouldBeDisplayed() {
     await expect(this.roleDetails).toContainText('Description');
     await expect(this.roleDetails).toContainText('Type');
-
   }
 
   async selectedRoleShouldBeRemoved() {
@@ -191,9 +192,7 @@ class RolesPage {
   }
 
   private async selectPrivilege(privileges: string) {
-    const privilegesRegion = this.page.locator(
-      '.page-content-card'
-    );
+    const privilegesRegion = this.page.locator('.page-content-card');
     await privilegesRegion.getByText(privileges, { exact: true }).nth(0).click();
   }
 }

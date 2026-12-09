@@ -26,10 +26,7 @@ import {
 } from '../../helpers';
 import { popSyncBanner } from '../../helpers/popSyncBanner';
 import { mutationErrCallback } from '../../helpers/mutationErrCallback';
-import {
-  FIXED_NON_SB_TEMPLATE_OPTIONS,
-  getTemplateFieldName,
-} from './createOdsTemplateBehavior';
+import { FIXED_NON_SB_TEMPLATE_OPTIONS, getTemplateFieldName } from './createOdsTemplateBehavior';
 
 const resolver = classValidatorResolver(PostOdsDto);
 
@@ -43,7 +40,7 @@ export const CreateOds = () => {
   const queryClient = useQueryClient();
   const goToView = (id: string | number) =>
     navigate(
-      `/as/${params.asId}/sb-environments/${params.sbEnvironmentId}/edfi-tenants/${params.edfiTenantId}/odss/${id}`
+      `/as/${params.asId}/sb-environments/${params.sbEnvironmentId}/edfi-tenants/${params.edfiTenantId}/odss/${id}`,
     );
   const parentPath = useNavToParent();
   const postOds = odsQueries.post({
@@ -91,7 +88,7 @@ export const CreateOds = () => {
                   onSuccess: (result) => {
                     goToView(result.id);
                   },
-                }
+                },
               )
               .catch(noop);
           }
@@ -103,25 +100,28 @@ export const CreateOds = () => {
                   databaseTemplate: data.databaseTemplate!,
                 },
               },
-            {
-              ...callbacks,
-              onSuccess: (result) => {
-                if (result.syncQueue) {
-                  popSyncBanner({
-                    popBanner,
-                    syncQueue: result.syncQueue,
-                    linkTo: `/as/${params.asId}/sb-environments/${params.sbEnvironmentId}/edfi-tenants/${params.edfiTenantId}/odss/jobs/create/${result.syncQueue.id}`,
-                    subject: `${terminology.singular} creation`,
+              {
+                ...callbacks,
+                onSuccess: (result) => {
+                  if (result.syncQueue) {
+                    popSyncBanner({
+                      popBanner,
+                      syncQueue: result.syncQueue,
+                      linkTo: `/as/${params.asId}/sb-environments/${params.sbEnvironmentId}/edfi-tenants/${params.edfiTenantId}/odss/jobs/create/${result.syncQueue.id}`,
+                      subject: `${terminology.singular} creation`,
+                    });
+                  }
+                  void queryClient.invalidateQueries({
+                    queryKey: odsQueries.getAll({
+                      edfiTenant: params.edfiTenant,
+                      teamId: params.asId,
+                    }).queryKey,
                   });
-                }
-                void queryClient.invalidateQueries({
-                  queryKey: odsQueries.getAll({ edfiTenant: params.edfiTenant, teamId: params.asId }).queryKey,
-                });
-                navigate(parentPath);
+                  navigate(parentPath);
+                },
               },
-            }
-          )
-          .catch(noop);
+            )
+            .catch(noop);
         })}
       >
         <FormControl w="form-width" isInvalid={!!errors.name}>
@@ -132,7 +132,10 @@ export const CreateOds = () => {
           </FormHelperText>
           <FormErrorMessage>{errors.name?.message}</FormErrorMessage>
         </FormControl>
-        <FormControl w="form-width" isInvalid={!!(isStartingBlocks ? errors.templateName : errors.databaseTemplate)}>
+        <FormControl
+          w="form-width"
+          isInvalid={!!(isStartingBlocks ? errors.templateName : errors.databaseTemplate)}
+        >
           <FormLabel>Template</FormLabel>
           {isStartingBlocks ? (
             <SelectOdsTemplate name={templateFieldName} control={control} />
