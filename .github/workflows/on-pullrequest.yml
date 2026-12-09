@@ -199,7 +199,8 @@ jobs:
   workflow_lint:
     name: Workflow Lint
     runs-on: ubuntu-latest
-    # Reads files and runs a linter; needs no API access and no git credential.
+    # Reads files and runs linters; zizmor's online audits read only public data, so
+    # the token needs no permissions and no git credential is kept.
     permissions: {}
     steps:
       - name: Checkout
@@ -211,6 +212,15 @@ jobs:
       # third-party action. Runnable locally - see eng/README.md.
       - name: Lint workflows with actionlint
         run: pwsh ./eng/lint-workflows.ps1
+
+      # Same pinned-download approach for zizmor. Non-blocking until the existing
+      # findings are fixed; they show in the log and the job summary.
+      - name: Audit workflows with zizmor
+        if: success() || failure()
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: pwsh ./eng/audit-workflows.ps1
 
   release_script_tests:
     name: Release Script Tests

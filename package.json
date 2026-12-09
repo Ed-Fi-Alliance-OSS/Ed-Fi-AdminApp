@@ -269,6 +269,7 @@
     }
   },
   "lint-staged": {
-    "*.{ts,tsx,js,jsx}": "eslint --max-warnings 0 --no-warn-ignored"
+    "*.{ts,tsx,js,jsx}": "eslint --max-warnings 0 --no-warn-ignored",
+    ".github/workflows/*.{yml,yaml}": "pwsh ./eng/lint-workflows.ps1"
   }
 }
