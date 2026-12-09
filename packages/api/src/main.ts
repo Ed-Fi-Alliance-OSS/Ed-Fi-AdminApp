@@ -374,11 +374,15 @@ async function bootstrap() {
         Logger.warn(`Certification catalog sync complete, skipped: ${skipped.join(', ')}`);
       }
     } else {
-      Logger.warn('Certification runtime is not ready; skipping catalog sync');
+      Logger.warn(
+        'Certification runtime is not ready; skipping catalog sync. Certification runs return 503 until the API is restarted.',
+      );
     }
   } catch (err) {
     const details = err instanceof Error ? (err.stack ?? err.message) : String(err);
-    Logger.error(`Certification runtime failed: ${details}`);
+    Logger.error(
+      `Certification runtime failed; certification runs return 503 until the API is restarted: ${details}`,
+    );
   }
 }
 
