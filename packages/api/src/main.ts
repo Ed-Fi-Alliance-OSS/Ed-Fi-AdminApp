@@ -25,8 +25,7 @@ import {
   describeMissingDatabase,
   findMissingDatabase,
 } from './database/mssql-connection';
-import { ArtifactService } from './certification/artifact/artifact.service';
-import { CatalogService } from './certification/catalog/catalog.service';
+import { startCertificationRuntime } from './certification/start-certification-runtime';
 import { AggregateErrorHandler } from './app/aggregate-error-handler';
 import { AggregateErrorFilter } from './app/aggregate-error.filter';
 import { AuditActionMiddleware } from './audit/audit-action.middleware';
@@ -356,34 +355,7 @@ async function bootstrap() {
     }
   });
 
-  // Initialize certification runtime workspace
-  try {
-    const artifactService = app.get(ArtifactService, { strict: false });
-    await artifactService.ensureRuntimeReady();
-    if (artifactService.isRunTimeReady) {
-      Logger.log('Certification runtime ensured');
-
-      const catalogService = app.get(CatalogService, { strict: false });
-      const skipped = await catalogService.sync(
-        artifactService.currentRef,
-        artifactService.collections,
-      );
-      if (skipped.length === 0) {
-        Logger.log('Certification catalog sync complete');
-      } else {
-        Logger.warn(`Certification catalog sync complete, skipped: ${skipped.join(', ')}`);
-      }
-    } else {
-      Logger.warn(
-        'Certification runtime is not ready; skipping catalog sync. Certification runs return 503 until the API is restarted.',
-      );
-    }
-  } catch (err) {
-    const details = err instanceof Error ? (err.stack ?? err.message) : String(err);
-    Logger.error(
-      `Certification runtime failed; certification runs return 503 until the API is restarted: ${details}`,
-    );
-  }
+  void startCertificationRuntime(app);
 }
 
 bootstrap();

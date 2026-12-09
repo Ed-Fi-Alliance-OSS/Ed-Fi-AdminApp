@@ -19,11 +19,16 @@ import { useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router';
 import { certificationReviewPath } from '../../routes/paths';
 import { CertificationStatusIndicator } from '../CertificationV2/CertificationStatusIndicator';
+import { CertificationStepName } from '../CertificationV2/CertificationStepName';
 import { CertificationStepResponseDetails } from '../CertificationV2/CertificationStepResponseDetails';
 import { CertificationStepResult } from '../CertificationV2/CertificationStepResult';
-import { toDisplayStatus } from '../CertificationV2/certificationStepResults';
+import { stepRowDisplay, toDisplayStatus } from '../CertificationV2/certificationStepResults';
 import { CertificationReviewHeader } from './CertificationReviewHeader';
-import { REVIEW_PAGE_TITLE, REVIEW_STEP_STATUS_DISPLAY } from './reviewDisplay';
+import {
+  REVIEW_PAGE_TITLE,
+  REVIEW_STEP_STATUS_DISPLAY,
+  reviewNotRequiredStepIds,
+} from './reviewDisplay';
 import { ReviewRunAlert } from './ReviewRunAlert';
 import { useReviewRun } from './useReviewRun';
 
@@ -102,6 +107,7 @@ export const CertificationReviewStepsPage = () => {
     );
   }
 
+  const notRequiredIds = reviewNotRequiredStepIds(scenario, data.scenarios);
   const openStep = scenario.steps.find((step) => step.stepId === openStepId);
   const openResult = openStep?.result ?? undefined;
 
@@ -144,12 +150,19 @@ export const CertificationReviewStepsPage = () => {
         <Tbody>
           {scenario.steps.map((step) => {
             const status = toDisplayStatus(step.result?.status, false);
+            const display = stepRowDisplay(
+              status,
+              { isOptional: step.isOptional, isNotRequired: notRequiredIds.has(step.stepId) },
+              REVIEW_STEP_STATUS_DISPLAY,
+            );
             return (
               <Tr key={step.stepId}>
-                <Td>{step.name}</Td>
+                <Td>
+                  <CertificationStepName {...step} />
+                </Td>
                 <Td>
                   <CertificationStatusIndicator
-                    display={REVIEW_STEP_STATUS_DISPLAY[status]}
+                    display={display}
                     fontWeight={status === 'notExecuted' ? 'normal' : 'medium'}
                   />
                 </Td>
@@ -183,6 +196,7 @@ export const CertificationReviewStepsPage = () => {
             <CertificationStepResult
               run={openResult}
               isRunning={false}
+              isOptional={openStep.isOptional}
               notRunMessage="This step wasn't run."
             />
           </Box>

@@ -4,7 +4,7 @@ import * as config from 'config';
 import * as fs from 'fs';
 import * as os from 'os';
 import * as path from 'path';
-import { spawn } from 'child_process';
+import { ProcessResult, runProcess } from '../process/run-process';
 import AdmZip from 'adm-zip';
 import { CERT_MODEL, CertModel } from '@edanalytics/models';
 import { resolveNpmCommand } from './npm-command';
@@ -16,56 +16,10 @@ type ArtifactMetadata = { zipFileName: string; sha256: string; collections?: str
 const CERT_MODEL_VALUES: readonly string[] = Object.values(CERT_MODEL);
 const ZIP_FILE_NAME = /^[A-Za-z0-9._+-]+\.zip$/;
 const SHA256_HEX = /^[a-f0-9]{64}$/i;
-
 const NPM_CI_TIMEOUT_MS = 10 * 60 * 1000;
-const STDERR_HEAD_LENGTH = 2048;
-const STDERR_TAIL_LENGTH = 2048;
-
-interface NpmResult {
-  code: number | null;
-  signal?: NodeJS.Signals | null;
-  stderr: string;
-  error?: Error;
-}
-
 // npm prints its error code first and the debug-log path last; keep both ends.
-const createStderrCollector = () => {
-  let head = '';
-  let tail = '';
-  let dropped = false;
-  return {
-    add(chunk: string) {
-      const room = STDERR_HEAD_LENGTH - head.length;
-      head += chunk.slice(0, room);
-      const rest = tail + chunk.slice(room);
-      dropped ||= rest.length > STDERR_TAIL_LENGTH;
-      tail = rest.slice(-STDERR_TAIL_LENGTH);
-    },
-    text: () => (dropped ? `${head}\n…\n${tail}` : head + tail),
-  };
-};
-
-const runNpm = (
-  command: string,
-  args: string[],
-  cwd: string,
-  signal: AbortSignal,
-): Promise<NpmResult> =>
-  new Promise((resolve) => {
-    const stderr = createStderrCollector();
-    const child = spawn(command, args, {
-      cwd,
-      shell: false,
-      windowsHide: true,
-      stdio: ['ignore', 'ignore', 'pipe'],
-      timeout: NPM_CI_TIMEOUT_MS,
-      signal,
-    });
-    child.stderr?.setEncoding('utf8');
-    child.stderr?.on('data', (chunk: string) => stderr.add(chunk));
-    child.on('error', (error) => resolve({ code: null, stderr: stderr.text(), error }));
-    child.on('close', (code, signal) => resolve({ code, signal, stderr: stderr.text() }));
-  });
+const NPM_CI_STDERR_HEAD_CHARS = 2048;
+const NPM_CI_STDERR_TAIL_CHARS = 2048;
 
 @Injectable()
 export class ArtifactService implements BeforeApplicationShutdown {
@@ -88,11 +42,6 @@ export class ArtifactService implements BeforeApplicationShutdown {
 
   beforeApplicationShutdown(): void {
     this.shutdown.abort();
-  }
-
-  /** Absolute path to the SIS collection root inside the extracted artifact. */
-  get sisRoot(): string {
-    return this.collectionRoot(CERT_MODEL.sis);
   }
 
   get collections(): CertificationCollection[] {
@@ -198,7 +147,7 @@ export class ArtifactService implements BeforeApplicationShutdown {
       return;
     }
 
-    this.extractArtifact(zipBuffer);
+    await this.extractArtifact(zipBuffer);
     await this.installRuntimeDependencies();
     this.writePersistedCollections();
     this.ensureEnvironmentFiles();
@@ -256,21 +205,33 @@ export class ArtifactService implements BeforeApplicationShutdown {
     const npmArgs = [...npm.prefixArgs, 'ci', '--no-audit', '--no-fund', '--ignore-scripts'];
 
     this.logger.log('Installing Bruno runtime dependencies (npm ci)...');
-    const result = await runNpm(npm.command, npmArgs, this.runtimeRoot, this.shutdown.signal);
+    const result = await runProcess(npm.command, npmArgs, {
+      cwd: this.runtimeRoot,
+      timeoutMs: NPM_CI_TIMEOUT_MS,
+      stderrHeadChars: NPM_CI_STDERR_HEAD_CHARS,
+      stderrTailChars: NPM_CI_STDERR_TAIL_CHARS,
+      signal: this.shutdown.signal,
+    });
 
-    if (result.error) {
-      this.logger.warn(`Bruno runtime npm ci process error: ${result.error.message}`);
-      throw new Error('Bruno runtime dependencies could not be installed');
+    if (result.kind === 'exited' && result.code === 0) {
+      this.logger.log('Bruno runtime dependencies installed');
+      return;
     }
 
-    if (result.code !== 0) {
-      this.logger.warn(
-        `Bruno runtime npm ci failed (code ${result.code}, signal ${result.signal}): ${result.stderr}`,
-      );
-      throw new Error('Bruno runtime dependencies could not be installed');
-    }
+    this.logger.warn(this.npmCiFailureMessage(result));
+    await fs.promises.rm(nodeModulesDir, { recursive: true, force: true });
+    throw new Error('Bruno runtime dependencies could not be installed');
+  }
 
-    this.logger.log('Bruno runtime dependencies installed');
+  private npmCiFailureMessage(result: ProcessResult): string {
+    switch (result.kind) {
+      case 'error':
+        return `Bruno runtime npm ci process error: ${result.error.message}`;
+      case 'timeout':
+        return `Bruno runtime npm ci timed out after ${NPM_CI_TIMEOUT_MS / 60_000} minutes: ${result.stderrTail}`;
+      case 'exited':
+        return `Bruno runtime npm ci failed (exit ${result.code}): ${result.stderrTail}`;
+    }
   }
 
   private handleDownloadError(message: string): void {
@@ -376,7 +337,7 @@ export class ArtifactService implements BeforeApplicationShutdown {
     return zipBuffer;
   }
 
-  private extractArtifact(zipBuffer: Buffer): void {
+  private async extractArtifact(zipBuffer: Buffer): Promise<void> {
     const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'cert-artifact-'));
 
     try {
@@ -396,9 +357,7 @@ export class ArtifactService implements BeforeApplicationShutdown {
       const extractedBrunoDir = path.join(tmpDir, brunoEntry.name);
 
       // Remove stale runtime before moving in the fresh copy
-      if (fs.existsSync(this.runtimeRoot)) {
-        fs.rmSync(this.runtimeRoot, { recursive: true, force: true });
-      }
+      await fs.promises.rm(this.runtimeRoot, { recursive: true, force: true });
       fs.mkdirSync(path.dirname(this.runtimeRoot), { recursive: true });
       fs.renameSync(extractedBrunoDir, this.runtimeRoot);
 
@@ -406,7 +365,7 @@ export class ArtifactService implements BeforeApplicationShutdown {
     } finally {
       // Clean up the temp directory (best-effort)
       try {
-        fs.rmSync(tmpDir, { recursive: true, force: true });
+        await fs.promises.rm(tmpDir, { recursive: true, force: true });
       } catch (_) {
         // ignore cleanup errors
       }

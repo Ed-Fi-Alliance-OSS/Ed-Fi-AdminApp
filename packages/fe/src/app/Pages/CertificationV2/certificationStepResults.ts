@@ -31,6 +31,31 @@ export const toDisplayStatus = (
   return saved === 'success' ? 'success' : 'failed';
 };
 
+export const NOT_REQUIRED_LABEL = 'Not required';
+
+export const NOT_REQUIRED_DISPLAY: StatusDisplay = {
+  label: NOT_REQUIRED_LABEL,
+  textColor: 'gray.600',
+  dotColor: 'gray.400',
+};
+
+export const OPTIONAL_STEP_FAILED_DISPLAY: StatusDisplay = {
+  ...STEP_STATUS_DISPLAY.failed,
+  textColor: 'orange.700',
+  dotColor: 'orange.400',
+};
+
+export const OPTIONAL_STEP_FAILED_NOTE = "Optional: this step doesn't affect the scenario result.";
+
+export const stepRowDisplay = (
+  status: StepDisplayStatus,
+  { isOptional, isNotRequired }: { isOptional: boolean; isNotRequired: boolean },
+  displays: Record<StepDisplayStatus, StatusDisplay> = STEP_STATUS_DISPLAY,
+): StatusDisplay => {
+  if (isNotRequired) return NOT_REQUIRED_DISPLAY;
+  return isOptional && status === 'failed' ? OPTIONAL_STEP_FAILED_DISPLAY : displays[status];
+};
+
 export type ScenarioDisplayStatus = Exclude<StepDisplayStatus, 'running'> | 'inProgress';
 
 /**

@@ -136,9 +136,9 @@ describe('run serializers', () => {
     expect(toCertificationRunDto({ ...run, createdById: 4 } as never)).toEqual(run);
   });
 
-  it('lets only SIS runs execute steps', () => {
+  it('lets SIS and MTSS runs execute steps', () => {
     expect(isRunnableCertModel('SIS')).toBe(true);
-    expect(isRunnableCertModel('MTSS')).toBe(false);
+    expect(isRunnableCertModel('MTSS')).toBe(true);
     expect(isRunnableCertModel('ASSESSMENTS')).toBe(false);
   });
 

@@ -69,6 +69,30 @@ describe('CertificationStepResult', () => {
     expect(screen.queryByText(/No Student found/)).toBeNull();
   });
 
+  it("says a failed optional step doesn't affect the scenario result", () => {
+    render(<CertificationStepResult run={exceptionRun} isRunning={false} isOptional />);
+
+    expect(screen.getByText('Failed')).toBeTruthy();
+    expect(
+      screen.getByText("Optional: this step doesn't affect the scenario result."),
+    ).toBeTruthy();
+  });
+
+  it('adds no optional note to a failed required step or a passed optional one', () => {
+    const { unmount } = renderResult(exceptionRun);
+    expect(screen.queryByText(/doesn't affect the scenario result/)).toBeNull();
+    unmount();
+
+    render(
+      <CertificationStepResult
+        run={{ ...exceptionRun, status: 'success', errors: [] }}
+        isRunning={false}
+        isOptional
+      />,
+    );
+    expect(screen.queryByText(/doesn't affect the scenario result/)).toBeNull();
+  });
+
   it('shows only the exception and what the API returned when the step stopped', () => {
     renderResult(exceptionRun);
 

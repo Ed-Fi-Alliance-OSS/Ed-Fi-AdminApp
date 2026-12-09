@@ -1,4 +1,4 @@
-import { spawn } from 'child_process';
+import { ProcessResult, runProcess } from '../process/run-process';
 import { CAPTURE_VARS_FILE, RESTORE_VARS_FILE } from './bridge-requests';
 import { CERT_TOKEN_ENV, RUN_ENV_NAME, RUN_REPORT_FILE, RUN_VARS_FILE } from './run-workspace';
 
@@ -76,12 +76,22 @@ export interface BrunoCliRunOptions {
 export interface BrunoCliResult {
   exitCode: number | null;
   timedOut: boolean;
-  /** Last characters of stderr, for operator logs when a run doesn't complete. May contain the token: clean before logging. */
+  /** Last characters of stderr, or why the CLI could not start, for operator logs when a run doesn't complete. May contain the token: clean before logging. */
   stderrTail: string;
 }
 
-/** The only place certification spawns a process: node + bru.js, no shell, killed on timeout. */
-export const runBrunoCli = ({
+const toBrunoCliResult = (result: ProcessResult): BrunoCliResult => {
+  switch (result.kind) {
+    case 'exited':
+      return { exitCode: result.code, timedOut: false, stderrTail: result.stderrTail };
+    case 'timeout':
+      return { exitCode: null, timedOut: true, stderrTail: result.stderrTail };
+    case 'error':
+      return { exitCode: null, timedOut: false, stderrTail: result.error.message };
+  }
+};
+
+export const runBrunoCli = async ({
   cliPath,
   cwd,
   args,
@@ -89,27 +99,11 @@ export const runBrunoCli = ({
   timeoutMs,
   parentEnv = process.env,
 }: BrunoCliRunOptions): Promise<BrunoCliResult> =>
-  new Promise((resolve) => {
-    let timedOut = false;
-    let stderrTail = '';
-    const child = spawn(process.execPath, [cliPath, ...args], {
+  toBrunoCliResult(
+    await runProcess(process.execPath, [cliPath, ...args], {
       cwd,
+      timeoutMs,
       env: buildChildEnv(parentEnv, token),
-      shell: false,
-      windowsHide: true,
-      stdio: ['ignore', 'ignore', 'pipe'],
-    });
-    child.stderr?.on('data', (chunk: Buffer) => {
-      stderrTail = (stderrTail + chunk.toString('utf8')).slice(-STDERR_TAIL_LENGTH);
-    });
-    const timer = setTimeout(() => {
-      timedOut = true;
-      child.kill('SIGKILL');
-    }, timeoutMs);
-    const finish = (exitCode: number | null) => {
-      clearTimeout(timer);
-      resolve({ exitCode, timedOut, stderrTail });
-    };
-    child.on('error', () => finish(null));
-    child.on('close', (code) => finish(code));
-  });
+      stderrTailChars: STDERR_TAIL_LENGTH,
+    }),
+  );

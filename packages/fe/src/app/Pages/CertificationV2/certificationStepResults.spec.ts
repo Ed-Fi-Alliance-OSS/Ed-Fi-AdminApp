@@ -5,7 +5,10 @@ import {
   SCENARIO_STATUS_DISPLAY,
   httpStatusColorScheme,
   httpStatusLabel,
+  NOT_REQUIRED_DISPLAY,
+  OPTIONAL_STEP_FAILED_DISPLAY,
   STEP_NOT_FOUND_MESSAGE,
+  stepRowDisplay,
   STEP_STATUS_DISPLAY,
   toDisplayStatus,
   toParameterValues,
@@ -53,6 +56,33 @@ describe('STEP_STATUS_DISPLAY', () => {
       'Successful',
       'Failed',
     ]);
+  });
+});
+
+describe('stepRowDisplay', () => {
+  const required = { isOptional: false, isNotRequired: false };
+
+  it('uses the status display of a required step', () => {
+    expect(stepRowDisplay('failed', required)).toBe(STEP_STATUS_DISPLAY.failed);
+    expect(stepRowDisplay('success', required, { ...STEP_STATUS_DISPLAY })).toEqual(
+      STEP_STATUS_DISPLAY.success,
+    );
+  });
+
+  it('softens a failed optional step but keeps its Failed label', () => {
+    const display = stepRowDisplay('failed', { isOptional: true, isNotRequired: false });
+    expect(display).toBe(OPTIONAL_STEP_FAILED_DISPLAY);
+    expect(display.label).toBe('Failed');
+    expect(display.textColor).not.toBe(STEP_STATUS_DISPLAY.failed.textColor);
+    expect(stepRowDisplay('success', { isOptional: true, isNotRequired: false })).toBe(
+      STEP_STATUS_DISPLAY.success,
+    );
+  });
+
+  it('says Not required for the untaken path, whatever its status', () => {
+    expect(stepRowDisplay('failed', { isOptional: true, isNotRequired: true })).toBe(
+      NOT_REQUIRED_DISPLAY,
+    );
   });
 });
 

@@ -21,7 +21,12 @@ import {
   chakra,
 } from '@chakra-ui/react';
 import { PageTemplate } from '@edanalytics/common-ui';
-import { CERT_RUN_CATALOG_OUTDATED, isRunnableCertModel } from '@edanalytics/models';
+import {
+  CERT_RUN_CATALOG_OUTDATED,
+  isRunnableCertModel,
+  notRequiredScenarioIds,
+  scenarioNameWithoutPath,
+} from '@edanalytics/models';
 import { ReactNode, useMemo, useState } from 'react';
 import { useNavigate, useParams } from 'react-router';
 import { getOdsTerminology } from '../../helpers';
@@ -38,12 +43,15 @@ import {
   displayNameOf,
   formatArtifactVersion,
   pathLabelOf,
-  scenarioNameWithoutPath,
 } from './certificationCatalog';
 import { useCertificationCatalog } from './useCertificationCatalog';
 import { toRunId, useCertificationRun } from './useCertificationRun';
 import { useCertificationScenarioStatuses } from './useCertificationScenarioStatuses';
-import { SCENARIO_STATUS_DISPLAY, toScenarioDisplayStatus } from './certificationStepResults';
+import {
+  NOT_REQUIRED_DISPLAY,
+  SCENARIO_STATUS_DISPLAY,
+  toScenarioDisplayStatus,
+} from './certificationStepResults';
 
 const TITLE = 'Scenarios';
 
@@ -110,8 +118,8 @@ export const CertificationScenariosPage = () => {
   );
 
   // Every scenario of the catalog, whatever the domain filter shows: Send to Review needs all.
-  const allScenarioIds = useMemo(
-    () => catalog.domains.flatMap((domain) => domain.scenarios.map((s) => s.scenarioId)),
+  const allScenarios = useMemo(
+    () => catalog.domains.flatMap((domain) => domain.scenarios),
     [catalog.domains],
   );
 
@@ -128,6 +136,7 @@ export const CertificationScenariosPage = () => {
     run !== undefined &&
     isRunnableCertModel(run.certificationModel) &&
     !catalog.isCatalogOutdated;
+  const notRequiredIds = notRequiredScenarioIds(allScenarios, scenarioStatuses.statusByScenarioId);
 
   const backButtons = (
     <ButtonGroup mt={4} colorScheme="primary">
@@ -210,7 +219,7 @@ export const CertificationScenariosPage = () => {
           runId={run.runId}
           // The statuses read refetches after step runs and sends, so it has the newest status.
           status={scenarioStatuses.run?.status ?? run.status}
-          scenarioIds={allScenarioIds}
+          scenarios={allScenarios}
           statusByScenarioId={scenarioStatuses.statusByScenarioId}
           isStatusUnknown={scenarioStatuses.isUnknown}
         />
@@ -313,12 +322,13 @@ export const CertificationScenariosPage = () => {
             </Thead>
             <Tbody>
               {tableScenarios.map(({ domain, scenario }) => {
-                const display =
-                  SCENARIO_STATUS_DISPLAY[
-                    toScenarioDisplayStatus(
-                      scenarioStatuses.statusByScenarioId[scenario.scenarioId],
-                    )
-                  ];
+                const display = notRequiredIds.has(scenario.scenarioId)
+                  ? NOT_REQUIRED_DISPLAY
+                  : SCENARIO_STATUS_DISPLAY[
+                      toScenarioDisplayStatus(
+                        scenarioStatuses.statusByScenarioId[scenario.scenarioId],
+                      )
+                    ];
                 const pathLabel = pathLabelOf(scenario);
                 return (
                   <Tr key={scenario.scenarioId}>

@@ -4,12 +4,14 @@ Helpers for trying the Certification pages by hand. They write straight to the A
 database and skip the workflow rules, so run them **only on test databases**, never in
 production.
 
-| Script                                  | Engine     | What it does                                                          |
-| --------------------------------------- | ---------- | --------------------------------------------------------------------- |
-| `cert-demo-run-history.pgsql.sql`       | PostgreSQL | Adds five runs to a team (AC-701) so its Run history page has data    |
-| `cert-demo-run-history.mssql.sql`       | SQL Server | Same as above, in T-SQL                                               |
-| `cert-complete-run-scenarios.pgsql.sql` | PostgreSQL | Marks every scenario of one run as completed (AC-659, Send to Review) |
-| `cert-complete-run-scenarios.mssql.sql` | SQL Server | Same as above, in T-SQL                                               |
+| Script                                       | Engine     | What it does                                                                   |
+| -------------------------------------------- | ---------- | ------------------------------------------------------------------------------ |
+| `cert-demo-run-history.pgsql.sql`            | PostgreSQL | Adds five runs to a team (AC-701) so its Run history page has data             |
+| `cert-demo-run-history.mssql.sql`            | SQL Server | Same as above, in T-SQL                                                        |
+| `cert-complete-run-scenarios.pgsql.sql`      | PostgreSQL | Marks every scenario of one run as completed (AC-659, Send to Review)          |
+| `cert-complete-run-scenarios.mssql.sql`      | SQL Server | Same as above, in T-SQL                                                        |
+| `cert-complete-mtss-run-scenarios.pgsql.sql` | PostgreSQL | Completes one MTSS run along one path, leaving optional steps not run (AC-666) |
+| `cert-complete-mtss-run-scenarios.mssql.sql` | SQL Server | Same as above, in T-SQL                                                        |
 
 ## Run history demo data (AC-701)
 
@@ -139,3 +141,22 @@ sqlcmd -S <server> -U <user> -P <password> -d <database> -i eng/testing/sql/cert
 The last result shows `enabled_scenarios` and `completed_scenarios`; they must be equal for Send
 to Review to be enabled. Running it again is safe: steps that already passed are left as they
 are.
+
+## Complete an MTSS run along one path (AC-666)
+
+`cert-complete-run-scenarios` completes every scenario, so on an MTSS run it completes both
+"Associate Staff with Intervention Delivery" paths. To see the run the way a vendor would leave
+it, use `cert-complete-mtss-run-scenarios.pgsql.sql` (or the `.mssql.sql` twin) instead. Set at
+the top:
+
+- `run_id`: an MTSS run. Any other run is left unchanged.
+- `path_choice`: `1` or `2`, the path to complete.
+- `include_optional`: `true` (`1` in SQL Server) to pass the optional steps too.
+
+It completes the scenarios outside a path group and the chosen path's scenario, and passes their
+required steps, including the chosen path's steps in "Recovery and Resubmission". The last result
+shows `required_items` and `completed_items`, counted the way the readiness bar counts (a path
+group is one item, so MTSS shows 6). They must be equal for Send to Review to be enabled. The
+other path shows "Not required". No captured values are written, so a step executed afterwards
+gets no values from other scenarios. Undo the run's results (comments at the end of the script)
+before switching `path_choice`, or both paths stay completed.

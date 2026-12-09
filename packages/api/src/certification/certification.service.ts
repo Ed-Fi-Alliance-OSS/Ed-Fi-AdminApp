@@ -2,7 +2,6 @@ import {
   CERT_NOT_ALL_SCENARIOS_COMPLETED,
   CERT_RUN_CATALOG_OUTDATED,
   CERT_RUN_STATUS,
-  CERT_SCENARIO_STATUS,
   CERT_STEP_STATUS,
   CERT_RUN_CLOSED_STATUSES,
   CertificationStepRunDto,
@@ -11,11 +10,22 @@ import {
   CertScenarioStatus,
   canExecuteSteps,
   canTransitionRun,
+  countReadyScenarios,
   certRunAlreadyOpenMessage,
   certRunEventFor,
   certRunModelNotRunnableMessage,
+  certStepNeedsMessage,
+  certStepPathTakenMessage,
+  deriveScenarioStatus,
+  findMissingNeeds,
   isRunnableCertModel,
   isSupportedSisVersion,
+  pathTakenInstead,
+  takenScenarioPathChoices,
+  ReadinessScenario,
+  ProgressByScenarioId,
+  statusByScenarioIdOf,
+  TakenPathChoices,
   sendToReviewStatus,
 } from '@edanalytics/models';
 import {
@@ -52,14 +62,15 @@ import {
   parseBrunoReport,
   readBrunoReport,
 } from './runner/bruno-report';
-import { sanitizeCapturedVars } from './runner/captured-vars';
+import { CapturedVars, sanitizeCapturedVars } from './runner/captured-vars';
+import { pickNeededVars, restoredStepVars, withoutUnchangedInjected } from './runner/needed-vars';
 import { createRunWorkspace, readStepInputNames } from './runner/run-workspace';
 import { validateStepInputs } from './runner/step-inputs';
 
 export const CERT_RUN_MESSAGES = {
   runtimeNotReady:
     "Certification isn't available yet because its test scenarios are still loading. Try again in a minute.",
-  unsupportedVersion: "This SIS version isn't supported yet. Supported: v5.",
+  unsupportedVersion: "This Ed-Fi Data Standard version isn't supported yet. Supported: v5.",
   busyScenario: 'Another step of this scenario is running. Wait for it to finish, then try again.',
   atCapacity: 'Too many certification steps are running right now. Try again in a minute.',
   runLocked: "This certification run can't take new step results in its current status.",
@@ -71,12 +82,14 @@ export const CERT_RUN_MESSAGES = {
   modelNotRunnable: certRunModelNotRunnableMessage,
   catalogOutdated: CERT_RUN_CATALOG_OUTDATED,
   alreadyOpen: certRunAlreadyOpenMessage,
+  missingNeeds: certStepNeedsMessage,
+  pathTaken: certStepPathTakenMessage,
 };
 
 export interface RunStepParams {
   sbEnvironment: SbEnvironment;
   edfiTenant: EdfiTenant;
-  /** The team's run, loaded with its catalog version. It fixes the data store and SIS version. */
+  /** The team's run, loaded with its catalog version. It fixes the data store and data standard version. */
   certificationRun: CertificationRun;
   stepId: number;
   token: string;
@@ -95,22 +108,7 @@ export const openRunWhere = (
   status: Not(In([...CERT_RUN_CLOSED_STATUSES])),
 });
 
-/** A scenario passes when all its enabled steps pass; any failed step fails it. */
-export const deriveScenarioStatus = (
-  enabledStepIds: number[],
-  runs: { stepId: number; status: string }[],
-): CertScenarioStatus => {
-  if (runs.some((run) => run.status === CERT_STEP_STATUS.failed))
-    return CERT_SCENARIO_STATUS.failed;
-  const passed = new Set(
-    runs.filter((run) => run.status === CERT_STEP_STATUS.success).map((run) => run.stepId),
-  );
-  return enabledStepIds.every((stepId) => passed.has(stepId))
-    ? CERT_SCENARIO_STATUS.completed
-    : CERT_SCENARIO_STATUS.inprogress;
-};
-
-/** A catalog version is current when it's active, matches the requested SIS version, and matches the loaded artifact. */
+/** A catalog version is current when it's active, matches the requested data standard version, and matches the loaded artifact. */
 export const isCurrentCatalogVersion = (
   catalogVersion: { isActive: boolean; dataStandardVersion: string; artifactVersion: string },
   sisVersion: string,
@@ -135,13 +133,28 @@ const describeKeys = (value: unknown): string =>
     ? Object.keys(value).slice(0, 50).join(', ') || 'none'
     : 'none';
 
-/** [sisVersion, domain, scenario, fileName], straight from the catalog. */
+/** [dataStandardVersion, domain, scenario, fileName], straight from the catalog. */
 const stepSegments = (step: StepCatalog): string[] => [
   step.scenario.domain.catalogVersion.dataStandardVersion,
   step.scenario.domain.name,
   step.scenario.name,
   step.fileName,
 ];
+
+const toReadinessScenario = (
+  scenario: Pick<
+    ScenarioCatalog,
+    'scenarioId' | 'name' | 'displayName' | 'displayOrder' | 'pathGroup' | 'pathChoice' | 'needs'
+  >,
+): ReadinessScenario => ({
+  scenarioId: scenario.scenarioId,
+  name: scenario.name,
+  displayName: scenario.displayName,
+  displayOrder: scenario.displayOrder,
+  pathGroup: scenario.pathGroup,
+  pathChoice: scenario.pathChoice,
+  needs: scenario.needs ?? [],
+});
 
 /** Columns every run status change must write; statusChangedAt drives the dashboard's waiting time. */
 const statusChange = (status: CertRunStatus, now = new Date()) => {
@@ -196,6 +209,85 @@ export const transitionRun = async (
   });
 };
 
+type RunProgress = {
+  scenario: ReadinessScenario;
+  catalogScenarios: ReadinessScenario[];
+  capturedVarsByScenarioId: Partial<Record<number, CapturedVars | null>>;
+  progressByScenarioId: ProgressByScenarioId;
+};
+
+const takenPathChoices = async (
+  em: EntityManager,
+  certificationRunId: number,
+  catalogVersionId: number,
+): Promise<TakenPathChoices> => {
+  const pathScenarios = await em.getRepository(ScenarioCatalog).find({
+    where: {
+      isEnabled: true,
+      pathGroup: Not(IsNull()),
+      domain: { isEnabled: true, catalogVersionId },
+    },
+    select: { scenarioId: true, pathGroup: true, pathChoice: true },
+  });
+  if (pathScenarios.length === 0) return new Map();
+  const runScenarios = await em.getRepository(CertificationRunScenario).find({
+    where: {
+      certificationRunId,
+      scenarioId: In(pathScenarios.map((scenario) => scenario.scenarioId)),
+    },
+    select: { scenarioId: true, status: true },
+  });
+  const statusByScenarioId: Partial<Record<number, CertScenarioStatus>> = {};
+  for (const { scenarioId, status } of runScenarios)
+    statusByScenarioId[scenarioId] = status as CertScenarioStatus;
+  return takenScenarioPathChoices(pathScenarios, statusByScenarioId);
+};
+
+const deriveStoredStatus = async (
+  em: EntityManager,
+  certificationRunId: number,
+  scenarioId: number,
+  taken: TakenPathChoices,
+): Promise<CertScenarioStatus> => {
+  const enabledSteps = await em.getRepository(StepCatalog).find({
+    where: { scenarioId, isEnabled: true },
+    select: { stepId: true, isOptional: true, pathGroup: true, pathChoice: true },
+  });
+  const runs = await em
+    .getRepository(ScenarioStep)
+    .find({ where: { certificationRunId, scenarioId } });
+  return deriveScenarioStatus(enabledSteps, runs, taken);
+};
+
+// A path scenario's result decides which choice the shared scenarios' path steps must pass.
+const refreshPathDependents = async (
+  em: EntityManager,
+  certificationRunId: number,
+  catalogVersionId: number,
+  pathGroup: string,
+  pathScenarioId: number,
+): Promise<void> => {
+  const pathSteps = await em.getRepository(StepCatalog).find({
+    where: { isEnabled: true, pathGroup, scenario: { domain: { catalogVersionId } } },
+    select: { scenarioId: true },
+  });
+  const dependentIds = [...new Set(pathSteps.map((step) => step.scenarioId))].filter(
+    (id) => id !== pathScenarioId,
+  );
+  if (dependentIds.length === 0) return;
+  const taken = await takenPathChoices(em, certificationRunId, catalogVersionId);
+  const scenarios = em.getRepository(CertificationRunScenario);
+  const rows = await scenarios.find({
+    where: { certificationRunId, scenarioId: In(dependentIds) },
+  });
+  for (const row of rows) {
+    const status = await deriveStoredStatus(em, certificationRunId, row.scenarioId, taken);
+    if (status === row.status) continue;
+    row.status = status;
+    await scenarios.save(row);
+  }
+};
+
 @Injectable()
 export class CertificationService {
   private readonly logger = new Logger(CertificationService.name);
@@ -213,6 +305,10 @@ export class CertificationService {
     @InjectRepository(CertificationRunScenario)
     private readonly runScenarioRepository: Repository<CertificationRunScenario>,
     private readonly dataSource: DataSource,
+    @InjectRepository(ScenarioCatalog)
+    private readonly scenarioRepository: Repository<ScenarioCatalog>,
+    @InjectRepository(ScenarioStep)
+    private readonly stepRunRepository: Repository<ScenarioStep>,
   ) {}
 
   /**
@@ -250,8 +346,12 @@ export class CertificationService {
     }
 
     const step = await this.findRunnableStep(params.stepId, certificationRun, sisVersion);
+    const progress = await this.loadRunProgress(step, certificationRun);
+    if (progress) await this.refuseUntakenPath(step, certificationRun, progress);
+    const injectedVars = progress ? this.findNeededVars(step, progress) : {};
+    const collectionRoot = this.artifactService.collectionRoot(certificationRun.certificationModel);
     // The step file is what runs, so it decides which inputs are expected (not the synced catalog rows).
-    const inputNames = await readStepInputNames(this.artifactService.sisRoot, stepSegments(step));
+    const inputNames = await readStepInputNames(collectionRoot, stepSegments(step));
     const inputErrors = validateStepInputs(inputNames, params.inputs);
     if (inputErrors.length > 0) {
       throw new ValidationHttpException(...inputErrors);
@@ -269,8 +369,11 @@ export class CertificationService {
     if (slot === 'busy-key') throw new ConflictException(CERT_RUN_MESSAGES.busyScenario);
     if (slot === 'at-capacity') throw new ServiceUnavailableException(CERT_RUN_MESSAGES.atCapacity);
     try {
-      const parsed = await this.execute(step, certificationRun, target, params);
-      return await this.saveResult(step, certificationRun, params.inputs, parsed);
+      const parsed = await this.execute(step, certificationRun, target, params, {
+        collectionRoot,
+        injectedVars,
+      });
+      return await this.saveResult(step, certificationRun, params.inputs, parsed, injectedVars);
     } finally {
       slot.release();
     }
@@ -302,9 +405,104 @@ export class CertificationService {
     return step;
   }
 
+  /** Null for a step with no path and no needs (every SIS step): it depends on no other scenario. */
+  private async loadRunProgress(
+    step: StepCatalog,
+    certificationRun: CertificationRun,
+  ): Promise<RunProgress | null> {
+    const scenario = toReadinessScenario(step.scenario);
+    if (!scenario.needs.length && scenario.pathGroup == null && step.pathGroup == null) return null;
+    const catalogScenarios = (
+      await this.scenarioRepository.find({
+        where: {
+          isEnabled: true,
+          domain: { isEnabled: true, catalogVersionId: step.scenario.domain.catalogVersionId },
+        },
+        select: {
+          scenarioId: true,
+          name: true,
+          displayName: true,
+          displayOrder: true,
+          pathGroup: true,
+          pathChoice: true,
+          needs: true,
+        },
+      })
+    ).map(toReadinessScenario);
+    const runScenarios = await this.runScenarioRepository.find({
+      where: { certificationRunId: certificationRun.certificationRunId },
+      select: { scenarioId: true, status: true, capturedVars: true },
+    });
+
+    const progress: RunProgress = {
+      scenario,
+      catalogScenarios,
+      capturedVarsByScenarioId: {},
+      progressByScenarioId: {},
+    };
+    for (const { scenarioId, status, capturedVars } of runScenarios) {
+      const captured = capturedVars ? sanitizeCapturedVars(capturedVars) : null;
+      progress.capturedVarsByScenarioId[scenarioId] = captured;
+      progress.progressByScenarioId[scenarioId] = {
+        status: status as CertScenarioStatus,
+        capturedVarNames: Object.keys(captured ?? {}),
+      };
+    }
+    return progress;
+  }
+
+  private async refuseUntakenPath(
+    step: StepCatalog,
+    certificationRun: CertificationRun,
+    { scenario, catalogScenarios, progressByScenarioId }: RunProgress,
+  ): Promise<void> {
+    const [scenarioSteps, stepRuns] =
+      step.pathGroup == null
+        ? [[], []]
+        : await Promise.all([
+            this.stepRepository.find({
+              where: { scenarioId: step.scenarioId, isEnabled: true },
+              select: { stepId: true, isOptional: true, pathGroup: true, pathChoice: true },
+            }),
+            this.stepRunRepository.find({
+              where: {
+                certificationRunId: certificationRun.certificationRunId,
+                scenarioId: step.scenarioId,
+              },
+              select: { stepId: true, status: true },
+            }),
+          ]);
+    const takenChoice = pathTakenInstead(
+      scenario,
+      step,
+      scenarioSteps,
+      stepRuns,
+      catalogScenarios,
+      statusByScenarioIdOf(progressByScenarioId),
+    );
+    if (takenChoice !== undefined) {
+      throw new ConflictException(CERT_RUN_MESSAGES.pathTaken(takenChoice));
+    }
+  }
+
+  private findNeededVars(
+    step: StepCatalog,
+    { scenario, catalogScenarios, capturedVarsByScenarioId, progressByScenarioId }: RunProgress,
+  ): CapturedVars {
+    const missing = findMissingNeeds(scenario, step, catalogScenarios, progressByScenarioId);
+    if (missing.length > 0) throw new ConflictException(CERT_RUN_MESSAGES.missingNeeds(missing));
+    return pickNeededVars(
+      scenario,
+      step,
+      catalogScenarios,
+      capturedVarsByScenarioId,
+      statusByScenarioIdOf(progressByScenarioId),
+    );
+  }
+
   /**
-   * Sends a Draft or Changes requested run to review (AC-659) and returns its new status. Every
-   * enabled scenario of the run's catalog version must be completed, else 409.
+   * Sends a Draft or Changes requested run to review and returns its new status. Every required
+   * scenario of the run's catalog version must be completed, a path group counting once, else 409.
    *
    * The status changes first and the scenarios are counted after, in the same transaction.
    * The update locks the run row, which saveResult also updates before saving a step result,
@@ -331,16 +529,20 @@ export class CertificationService {
       });
 
       const enabledScenario = { isEnabled: true, domain: { isEnabled: true, catalogVersionId } };
-      const enabled = await em.getRepository(ScenarioCatalog).count({ where: enabledScenario });
-      const completed = await em.getRepository(CertificationRunScenario).count({
-        where: {
-          certificationRunId,
-          status: CERT_SCENARIO_STATUS.completed,
-          scenario: enabledScenario,
-        },
+      const scenarios = await em.getRepository(ScenarioCatalog).find({
+        where: enabledScenario,
+        select: { scenarioId: true, pathGroup: true },
       });
+      const runScenarios = await em.getRepository(CertificationRunScenario).find({
+        where: { certificationRunId, scenario: enabledScenario },
+        select: { scenarioId: true, status: true },
+      });
+      const statusByScenarioId: Partial<Record<number, CertScenarioStatus>> = {};
+      for (const { scenarioId, status } of runScenarios)
+        statusByScenarioId[scenarioId] = status as CertScenarioStatus;
+      const { successful, total } = countReadyScenarios(scenarios, statusByScenarioId);
       // Thrown inside the transaction, so the status change and its history entry roll back.
-      if (enabled === 0 || completed !== enabled) {
+      if (total === 0 || successful !== total) {
         throw new ConflictException(CERT_RUN_MESSAGES.notAllScenariosCompleted);
       }
       return to;
@@ -352,6 +554,7 @@ export class CertificationService {
     certificationRun: CertificationRun,
     target: CertificationTarget,
     { token, inputs }: RunStepParams,
+    { collectionRoot, injectedVars }: { collectionRoot: string; injectedVars: CapturedVars },
   ): Promise<ParsedBrunoReport> {
     const scenarioRow = await this.runScenarioRepository.findOne({
       where: {
@@ -360,7 +563,8 @@ export class CertificationService {
       },
     });
     const storedVars = scenarioRow?.capturedVars ?? null;
-    const restoredVars = sanitizeCapturedVars(storedVars ?? {}) ?? {};
+    const ownVars = sanitizeCapturedVars(storedVars ?? {}) ?? {};
+    const restoredVars = restoredStepVars(injectedVars, ownVars);
     if (storedVars && sanitizeCapturedVars(storedVars) === null) {
       this.logger.warn(
         `Certification step ${step.stepId}: stored captured values were invalid and were ignored (keys: ${describeKeys(
@@ -371,7 +575,7 @@ export class CertificationService {
     const timeoutMs = positiveNumber(config.CERT_BRUNO_RUN_TIMEOUT_MS, 45000);
     const startedAt = Date.now();
     const workspace = await createRunWorkspace({
-      sisRoot: this.artifactService.sisRoot,
+      collectionRoot,
       stepSegments: stepSegments(step),
       inputs,
       resourceBaseUrl: target.resourceBaseUrl,
@@ -428,6 +632,7 @@ export class CertificationService {
     certificationRun: CertificationRun,
     inputs: Record<string, string>,
     parsed: ParsedBrunoReport,
+    injectedVars: CapturedVars,
   ): Promise<CertificationStepRunDto> {
     const { certificationRunId } = certificationRun;
     const { stepId, scenarioId } = step;
@@ -466,11 +671,13 @@ export class CertificationService {
         );
       }
 
-      const enabledStepIds = (
-        await em.getRepository(StepCatalog).find({ where: { scenarioId, isEnabled: true } })
-      ).map((catalogStep) => catalogStep.stepId);
-      const runs = await stepRuns.find({ where: { certificationRunId, scenarioId } });
-      const scenarioStatus = deriveScenarioStatus(enabledStepIds, runs);
+      const { catalogVersionId } = step.scenario.domain;
+      const scenarioStatus = await deriveStoredStatus(
+        em,
+        certificationRunId,
+        scenarioId,
+        await takenPathChoices(em, certificationRunId, catalogVersionId),
+      );
 
       const scenarios = em.getRepository(CertificationRunScenario);
       const scenarioRow =
@@ -478,9 +685,22 @@ export class CertificationService {
         scenarios.create({ certificationRunId, scenarioId, capturedVars: null });
       scenarioRow.status = scenarioStatus;
       if (parsed.complete && parsed.capturedVars) {
-        scenarioRow.capturedVars = parsed.capturedVars;
+        scenarioRow.capturedVars = withoutUnchangedInjected(
+          parsed.capturedVars,
+          injectedVars,
+          step.scenario.provides ?? [],
+        );
       }
       await scenarios.save(scenarioRow);
+      if (step.scenario.pathGroup != null) {
+        await refreshPathDependents(
+          em,
+          certificationRunId,
+          catalogVersionId,
+          step.scenario.pathGroup,
+          scenarioId,
+        );
+      }
 
       return {
         stepId,

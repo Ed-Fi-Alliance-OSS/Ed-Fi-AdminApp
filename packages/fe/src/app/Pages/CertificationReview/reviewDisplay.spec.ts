@@ -9,12 +9,22 @@ import {
   REVIEW_SCENARIO_STATUS_DISPLAY,
   REVIEW_STEP_STATUS_DISPLAY,
   reviewDomainNames,
+  reviewNotRequiredScenarioIds,
+  reviewNotRequiredStepIds,
 } from './reviewDisplay';
 
-const step = (stepId: number, status: 'success' | 'failed' | null): CertificationReviewStepDto =>
+const step = (
+  stepId: number,
+  status: 'success' | 'failed' | null,
+  flags: Partial<Pick<CertificationReviewStepDto, 'isOptional' | 'pathGroup' | 'pathChoice'>> = {},
+): CertificationReviewStepDto =>
   ({
     stepId,
     name: `Step ${stepId}`,
+    isOptional: false,
+    pathGroup: null,
+    pathChoice: null,
+    ...flags,
     result: status
       ? {
           stepId,
@@ -27,14 +37,35 @@ const step = (stepId: number, status: 'success' | 'failed' | null): Certificatio
       : null,
   }) as CertificationReviewStepDto;
 
-const scenario = (scenarioId: number, domainName: string) =>
+const scenario = (
+  scenarioId: number,
+  domainName: string,
+  fields: Partial<CertificationReviewScenarioDto> = {},
+) =>
   ({
     scenarioId,
     domainName,
     name: `Scenario ${scenarioId}`,
+    pathGroup: null,
+    pathChoice: null,
     status: null,
     steps: [],
+    ...fields,
   }) as CertificationReviewScenarioDto;
+
+const onPath = (pathChoice: number) => ({ pathGroup: 'staff-delivery', pathChoice });
+const pathOne = (status: CertificationReviewScenarioDto['status']) =>
+  scenario(5, 'Intervention', { ...onPath(1), status });
+const pathTwo = (status: CertificationReviewScenarioDto['status']) =>
+  scenario(6, 'Intervention', { ...onPath(2), status });
+const recovery = scenario(7, 'Intervention', {
+  steps: [
+    step(1, 'success'),
+    step(2, null, { isOptional: true }),
+    step(3, 'success', onPath(1)),
+    step(4, null, onPath(2)),
+  ],
+});
 
 describe('review status labels', () => {
   it('says Passed for a passed scenario and step', () => {
@@ -59,16 +90,49 @@ describe('review status labels', () => {
 
 describe('countPassedSteps', () => {
   it('counts the passed steps out of the steps shown', () => {
-    expect(
-      countPassedSteps([step(1, 'success'), step(2, 'failed'), step(3, null), step(4, 'success')]),
-    ).toEqual({
+    const steps = [step(1, 'success'), step(2, 'failed'), step(3, null), step(4, 'success')];
+    expect(countPassedSteps(scenario(1, 'Staff', { steps }), [])).toEqual({
       passed: 2,
       total: 4,
     });
   });
 
   it('is 0 of 0 for a scenario without steps', () => {
-    expect(countPassedSteps([])).toEqual({ passed: 0, total: 0 });
+    expect(countPassedSteps(scenario(1, 'Staff'), [])).toEqual({ passed: 0, total: 0 });
+  });
+
+  it("leaves out optional steps and the untaken path's steps", () => {
+    expect(countPassedSteps(recovery, [recovery])).toEqual({ passed: 2, total: 2 });
+  });
+
+  it('follows the path scenario the vendor completed', () => {
+    expect(countPassedSteps(recovery, [pathTwo('completed'), recovery])).toEqual({
+      passed: 1,
+      total: 2,
+    });
+  });
+});
+
+describe('reviewNotRequiredScenarioIds', () => {
+  it('marks the other path scenario once one completed', () => {
+    expect(reviewNotRequiredScenarioIds([pathOne('completed'), pathTwo('failed')])).toEqual(
+      new Set([6]),
+    );
+  });
+
+  it('marks nothing before a path scenario completed', () => {
+    expect(reviewNotRequiredScenarioIds([pathOne('inprogress'), pathTwo(null)])).toEqual(new Set());
+  });
+});
+
+describe('reviewNotRequiredStepIds', () => {
+  it("marks the other path's steps once one path's steps passed", () => {
+    expect(reviewNotRequiredStepIds(recovery, [recovery])).toEqual(new Set([4]));
+  });
+
+  it('marks nothing in a scenario without paths', () => {
+    const plain = scenario(1, 'Staff', { steps: [step(1, null)] });
+    expect(reviewNotRequiredStepIds(plain, [plain])).toEqual(new Set());
   });
 });
 
