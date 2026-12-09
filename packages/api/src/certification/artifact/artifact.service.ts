@@ -1,4 +1,4 @@
-import { Injectable, Logger } from '@nestjs/common';
+import { BeforeApplicationShutdown, Injectable, Logger } from '@nestjs/common';
 import { createHash } from 'crypto';
 import * as config from 'config';
 import * as fs from 'fs';
@@ -18,7 +18,8 @@ const ZIP_FILE_NAME = /^[A-Za-z0-9._+-]+\.zip$/;
 const SHA256_HEX = /^[a-f0-9]{64}$/i;
 
 const NPM_CI_TIMEOUT_MS = 10 * 60 * 1000;
-const STDERR_TAIL_LENGTH = 4096;
+const STDERR_HEAD_LENGTH = 2048;
+const STDERR_TAIL_LENGTH = 2048;
 
 interface NpmResult {
   code: number | null;
@@ -27,32 +28,47 @@ interface NpmResult {
   error?: Error;
 }
 
-const runNpm = (command: string, args: string[], cwd: string): Promise<NpmResult> =>
+// npm prints its error code first and the debug-log path last; keep both ends.
+const createStderrCollector = () => {
+  let head = '';
+  let tail = '';
+  let dropped = false;
+  return {
+    add(chunk: string) {
+      const room = STDERR_HEAD_LENGTH - head.length;
+      head += chunk.slice(0, room);
+      const rest = tail + chunk.slice(room);
+      dropped ||= rest.length > STDERR_TAIL_LENGTH;
+      tail = rest.slice(-STDERR_TAIL_LENGTH);
+    },
+    text: () => (dropped ? `${head}\n…\n${tail}` : head + tail),
+  };
+};
+
+const runNpm = (
+  command: string,
+  args: string[],
+  cwd: string,
+  signal: AbortSignal,
+): Promise<NpmResult> =>
   new Promise((resolve) => {
-    let stderr = '';
-    let settled = false;
-    const settle = (result: NpmResult) => {
-      if (!settled) {
-        settled = true;
-        resolve(result);
-      }
-    };
+    const stderr = createStderrCollector();
     const child = spawn(command, args, {
       cwd,
       shell: false,
       windowsHide: true,
       stdio: ['ignore', 'ignore', 'pipe'],
       timeout: NPM_CI_TIMEOUT_MS,
+      signal,
     });
-    child.stderr?.on('data', (chunk: Buffer) => {
-      stderr = (stderr + chunk.toString('utf8')).slice(-STDERR_TAIL_LENGTH);
-    });
-    child.on('error', (error) => settle({ code: null, stderr, error }));
-    child.on('close', (code, signal) => settle({ code, signal, stderr }));
+    child.stderr?.setEncoding('utf8');
+    child.stderr?.on('data', (chunk: string) => stderr.add(chunk));
+    child.on('error', (error) => resolve({ code: null, stderr: stderr.text(), error }));
+    child.on('close', (code, signal) => resolve({ code, signal, stderr: stderr.text() }));
   });
 
 @Injectable()
-export class ArtifactService {
+export class ArtifactService implements BeforeApplicationShutdown {
   private readonly logger = new Logger(ArtifactService.name);
   private readonly runtimeRoot: string;
   private readonly BASE_URL =
@@ -67,7 +83,12 @@ export class ArtifactService {
   private readonly onDownloadError: string;
 
   private isRuntimeReady = false;
+  private readonly shutdown = new AbortController();
   private downloadedCollections: string[] = [CERT_MODEL.sis];
+
+  beforeApplicationShutdown(): void {
+    this.shutdown.abort();
+  }
 
   /** Absolute path to the SIS collection root inside the extracted artifact. */
   get sisRoot(): string {
@@ -235,7 +256,7 @@ export class ArtifactService {
     const npmArgs = [...npm.prefixArgs, 'ci', '--no-audit', '--no-fund', '--ignore-scripts'];
 
     this.logger.log('Installing Bruno runtime dependencies (npm ci)...');
-    const result = await runNpm(npm.command, npmArgs, this.runtimeRoot);
+    const result = await runNpm(npm.command, npmArgs, this.runtimeRoot, this.shutdown.signal);
 
     if (result.error) {
       this.logger.warn(`Bruno runtime npm ci process error: ${result.error.message}`);
