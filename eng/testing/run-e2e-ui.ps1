@@ -475,6 +475,39 @@ function Wait-ForAdminAppReadiness {
   throw "Timed out after approximately $timeoutSeconds seconds waiting for stable Admin App services (last state: API=$apiOk FE=$feOk KEYCLOAK_META=$keycloakOk KEYCLOAK_LOGIN=$keycloakLoginOk$mssqlDbSuffix)"
 }
 
+# The API answers its health check before the certification runtime is installed and the catalog
+# synced, so the certification scenarios need their own wait.
+function Wait-ForCertificationRuntime {
+  $container = 'edfiadminapp-api'
+  $readyPattern = 'Certification catalog sync complete'
+  $failedPattern = 'Certification runtime failed|Certification runtime is not ready'
+  $timeoutMinutes = 12
+  $pollSeconds = 5
+  $progressEverySeconds = 30
+
+  $deadline = (Get-Date).AddMinutes($timeoutMinutes)
+  $nextProgress = (Get-Date).AddSeconds($progressEverySeconds)
+  while ((Get-Date) -lt $deadline) {
+    # A restarted container keeps the previous process's log lines; read only the current process.
+    $startedAt = docker inspect -f '{{.State.StartedAt}}' $container 2>$null
+    $logs = docker logs --since $startedAt $container 2>&1 | Out-String
+    if ($logs -match $readyPattern) {
+      Write-Host 'Certification runtime is ready' -ForegroundColor Green
+      return
+    }
+    $failures = $logs -split "`n" | Where-Object { $_ -match $failedPattern }
+    if ($failures) {
+      throw "Certification runtime did not start:`n$($failures -join "`n")"
+    }
+    if ((Get-Date) -ge $nextProgress) {
+      Write-Host "Waiting for the certification runtime ('$readyPattern' in $container logs)..." -ForegroundColor Yellow
+      $nextProgress = (Get-Date).AddSeconds($progressEverySeconds)
+    }
+    Start-Sleep -Seconds $pollSeconds
+  }
+  throw "Timed out after $timeoutMinutes minutes waiting for '$readyPattern' in $container logs"
+}
+
 function Show-AdminAppServiceLogs {
   $containers = @('edfiadminapp-api', 'edfiadminapp-fe', 'edfiadminapp-mssql', 'edfiadminapp-postgres', 'edfiadminapp-keycloak')
   Write-Host '--- Container logs (diagnostics for the failure above) ---' -ForegroundColor Magenta
@@ -505,6 +538,9 @@ try {
   if ($LASTEXITCODE -ne 0) { throw 'Failed to start Docker Compose services.' }
 
   Wait-ForAdminAppReadiness -DbEngine $DbEngine
+  if ($env:E2E_SKIP_CERTIFICATION -ne '1') {
+    Wait-ForCertificationRuntime
+  }
 
   & (Join-Path $repoRoot 'eng/helpers/create-local-user-keycloak.ps1')
   if ($LASTEXITCODE -ne 0) { throw 'Failed to create local Keycloak user.' }

@@ -58,6 +58,9 @@ Schools scenario. It runs in the `chromium-certification` project, after `chromi
   (below it the request modal does not list the environment, so this feature would time out).
   `run-e2e-ui.ps1 -OdsDataStandard <non-5>` or `E2E_SKIP_CERTIFICATION=1` skip the feature; see
   `eng/testing/README.md`.
+- The API installs the certification runtime in the background after its health check passes.
+  `run-e2e-ui.ps1` waits for `Certification catalog sync complete` in the API logs before running the
+  suite. Against a stack you started yourself, check for that line first.
 - Run on its own against a stack that has already run the setup projects (the generated feature specs must exist, so
   run `bddgen` first):
   `npx bddgen --config playwright.config.ts && E2E_SKIP_V1=1 npx playwright test certification.feature --project=chromium-certification --no-deps`

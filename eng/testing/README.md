@@ -457,6 +457,7 @@ By default the stack is left running after the suite finishes (pass or fail), so
 3. Regenerates `compose/.env` from `compose/.env.example` and, for `-DbEngine mssql`, patches `DB_ENGINE`, the `MSSQL_*` settings, and the active `DB_SECRET_VALUE` line, and generates real values for the `change-me` placeholders (session secret, database password, encryption key, Keycloak client secrets) so `compose/.env` is never run with publicly known secrets.
 4. Starts Docker Compose services (the `v6` — unless `-SkipV1` — and `odsV7-adminV2` topologies plus the Admin App) via `eng/helpers/start-services-target.ps1`.
 5. Waits for the Admin App API, frontend, and Keycloak to be stable — and, for `-DbEngine mssql`, also waits for the Admin App's `sbaa` database to actually exist inside the SQL Server container.
+   Unless `E2E_SKIP_CERTIFICATION` is set, it then waits (up to 12 minutes) for `Certification catalog sync complete` in the API container logs, because the API installs the certification runtime in the background after its health check passes. It fails fast on `Certification runtime failed` or `Certification runtime is not ready`.
 6. Creates/updates the local Keycloak test user via `eng/helpers/create-local-user-keycloak.ps1`.
 7. Runs `npm run test:e2e:bdd` (the Playwright BDD suite).
 8. Optionally stops all Docker Compose services (`-StopServices`), then exits with the suite's own exit code.
