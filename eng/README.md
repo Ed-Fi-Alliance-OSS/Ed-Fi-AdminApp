@@ -95,7 +95,7 @@ Notes:
   pwsh ./eng/lint-workflows.ps1
   ```
 
-- `audit-workflows.ps1` — Audits `.github/workflows` for security problems with `zizmor`, downloading the pinned release (sha256-checked) on first use. Set `GH_TOKEN` to also run its online audits; without it, it runs offline. Runs in CI as a non-blocking step of the `Workflow Lint` job, with findings in the log and the job summary.
+- `audit-workflows.ps1` — Audits `.github/workflows` for security problems with `zizmor`, downloading the pinned release (sha256-checked) on first use. Set `GH_TOKEN` to also run its online audits; without it, it runs offline. Runs in CI in the `Workflow Lint` job, with findings in the log and the job summary, and in the pre-commit hook (offline) when a workflow file is staged. Silence a finding that is intended with a `# zizmor: ignore[<audit>]` comment on the flagged line and a comment saying why.
 
   ```powershell
   pwsh ./eng/audit-workflows.ps1

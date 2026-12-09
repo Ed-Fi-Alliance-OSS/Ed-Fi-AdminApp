@@ -4,14 +4,17 @@
 # See the LICENSE and NOTICES files in the project root for more information.
 
 name: After Pull Request
+
+# workflow_run runs this file from the default branch, so fork PRs can get a test report.
+# It never checks out or runs PR code; the downloaded JUnit files are only parsed.
 on:
-  workflow_run:
+  workflow_run: # zizmor: ignore[dangerous-triggers]
     workflows:
       - 'On Pull Request'
     types:
       - completed
 
-permissions: read-all
+permissions: {}
 
 jobs:
   report-test-results:

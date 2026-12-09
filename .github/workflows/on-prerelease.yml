@@ -44,11 +44,12 @@ jobs:
           # The build never pushes; keep the token out of .git/config for the build tooling.
           persist-credentials: false
 
+      # No dependency cache in a release build: a cache written by another run could poison it.
       - name: Set up Node.js (from .nvmrc)
         uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
         with:
           node-version-file: '.nvmrc'
-          cache: 'npm'
+          package-manager-cache: false
 
       - name: Build and pack API and FrontEnd
         id: build
@@ -197,17 +198,19 @@ jobs:
         uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
         with:
           node-version-file: '.nvmrc'
+          package-manager-cache: false
 
       - name: Install smoke test
         shell: bash
         env:
           API_TGZ: ${{ steps.files.outputs.api }}
           FE_TGZ: ${{ steps.files.outputs.fe }}
-        run: |
+        run: | # zizmor: ignore[adhoc-packages]
           set -euo pipefail
           mkdir -p /tmp/validate && cd /tmp/validate
           npm init -y >/dev/null 2>&1
           # Use file: URLs with absolute paths so npm treats these as local tarballs even after cd
+          # Installing the packed tarballs without a lockfile is the point of this test.
           npm install --ignore-scripts "file:$API_TGZ"
           npm install --ignore-scripts "file:$FE_TGZ"
           # Basic existence checks post-install

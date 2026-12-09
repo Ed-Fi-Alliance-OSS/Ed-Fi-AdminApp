@@ -13,7 +13,6 @@ on:
 
 env:
   API_URL: https://api.github.com/repos/${{ github.repository }}
-  TOKEN: ${{ secrets.EDFI_BUILD_AGENT_PAT }}
 
 permissions: read-all
 
@@ -35,6 +34,7 @@ jobs:
           # commits. Which might be excessive, but we don't know how many
           # there will be between different major.minor releases.
           fetch-depth: 0
+          persist-credentials: false
 
       - name: Set Version Numbers
         id: versions
@@ -46,14 +46,18 @@ jobs:
 
           "admin-app=$($apiPrefix)$(minver -t $apiPrefix)" >> $env:GITHUB_OUTPUT
 
+      # A release created with GITHUB_TOKEN would not trigger on-prerelease.yml, hence the PAT.
       - name: Create AdminApp Pre-Release
+        env:
+          TOKEN: ${{ secrets.EDFI_BUILD_AGENT_PAT }}
+          VERSION: ${{ steps.versions.outputs.admin-app }}
         run: |
-          $version = "${{ steps.versions.outputs.admin-app }}"
+          $version = $env:VERSION
           $tag = $version -replace "v","Pre-Release-v"
 
           $body = @{
             tag_name = "$tag"
-            target_commitish = "${{ github.sha }}"
+            target_commitish = $env:GITHUB_SHA
             name = $version
             body = ""
             draft = $false
@@ -63,7 +67,7 @@ jobs:
 
           $headers = @{
             Accept = "application/vnd.github+json"
-            Authorization = "Bearer ${{ env.TOKEN }}"
+            Authorization = "Bearer $env:TOKEN"
           }
 
-          Invoke-RestMethod -Method POST -Uri ${{ env.API_URL }}/releases -Body $body -Headers $headers
+          Invoke-RestMethod -Method POST -Uri "$env:API_URL/releases" -Body $body -Headers $headers

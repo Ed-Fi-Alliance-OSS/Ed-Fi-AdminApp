@@ -32,10 +32,12 @@ jobs:
     steps:
       - name: Checkout code
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
 
+      # Pinned global install; Bruno is not a project dependency.
       - name: Install Bruno CLI
-        run: |
-          npm install -g @usebruno/cli
+        run: npm install -g @usebruno/cli@4.4.0 # zizmor: ignore[adhoc-packages]
 
       - name: Create .crt file for localhost
         run: |
