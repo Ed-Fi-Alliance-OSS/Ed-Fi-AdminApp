@@ -63,27 +63,38 @@ if (-not (Test-Path $zizmor)) {
 $zizmorArgs = @('--no-progress', '.github/workflows')
 if (-not $env:GH_TOKEN) { $zizmorArgs = @('--offline') + $zizmorArgs }
 
+function Write-FindingsSummary {
+  $findings = & $zizmor --quiet --format json @zizmorArgs 2>$null | ConvertFrom-Json
+  $severityOrder = @{ High = 0; Medium = 1; Low = 2; Informational = 3; Unknown = 4 }
+  $codeUrl = "$env:GITHUB_SERVER_URL/$env:GITHUB_REPOSITORY/blob/$env:GITHUB_SHA"
+
+  $lines = @("### zizmor $version", '')
+  if (-not $findings) {
+    $lines += 'No findings.'
+  }
+  else {
+    $counts = $findings | Group-Object { $_.determinations.severity } |
+      Sort-Object { $severityOrder[$_.Name] } |
+      ForEach-Object { "$($_.Count) $($_.Name.ToLower())" }
+    $lines += "**$(@($findings).Count) findings:** $($counts -join ', ')", ''
+    $lines += '| Severity | Audit | Location | Detail |', '| --- | --- | --- | --- |'
+    foreach ($finding in ($findings | Sort-Object { $severityOrder[$_.determinations.severity] }, ident)) {
+      $location = $finding.locations[0]
+      $path = $location.symbolic.key.Local.verbatim_path
+      $line = $location.concrete.location.start_point.row + 1
+      $detail = "$($finding.desc): $($location.symbolic.annotation)" -replace '\|', '\|'
+      $lines += "| $($finding.determinations.severity) | [$($finding.ident)]($($finding.url)) | [$path`:$line]($codeUrl/$path#L$line) | $detail |"
+    }
+  }
+  $lines | Add-Content -Path $env:GITHUB_STEP_SUMMARY
+}
+
 Push-Location (Join-Path $PSScriptRoot '..')
 try {
-  $output = & $zizmor @zizmorArgs 2>&1 | ForEach-Object { "$_" }
+  & $zizmor @zizmorArgs
   $exitCode = $LASTEXITCODE
-  $output | Write-Output
 
-  if ($env:GITHUB_STEP_SUMMARY) {
-    $summary = $output | Select-Object -Last 1
-    @(
-      "### zizmor $version",
-      '',
-      "$summary",
-      '',
-      '<details><summary>Findings</summary>',
-      '',
-      '```text',
-      ($output -join "`n"),
-      '```',
-      '</details>'
-    ) | Add-Content -Path $env:GITHUB_STEP_SUMMARY
-  }
+  if ($env:GITHUB_STEP_SUMMARY) { Write-FindingsSummary }
 
   if ($exitCode -ne 0) { throw "zizmor found problems (exit code $exitCode)" }
   Write-Output "zizmor ${version}: no problems found"
