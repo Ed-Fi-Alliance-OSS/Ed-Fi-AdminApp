@@ -9,6 +9,7 @@ import { CERT_RUN_STATUS_LABELS, CertificationRunHistoryRowDto } from '@edanalyt
 import { useMemo } from 'react';
 import { Link as RouterLink, useParams } from 'react-router';
 import { certificationRunPath } from '../../routes/paths';
+import { CertificationRunStatusBadge } from '../CertificationV2/CertificationRunStatusBadge';
 import { useCanSeeCertification } from '../MyProducts/useCanSeeCertification';
 import { useTeamRunHistory } from './useTeamRunHistory';
 
@@ -51,6 +52,7 @@ export const RunHistoryPage = () => {
       {
         accessorKey: 'statusLabel',
         header: 'Status',
+        cell: ({ row }) => <CertificationRunStatusBadge status={row.original.status} />,
       },
       {
         id: 'progress',

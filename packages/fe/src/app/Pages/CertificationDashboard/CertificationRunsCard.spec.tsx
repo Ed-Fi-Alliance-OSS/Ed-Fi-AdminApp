@@ -112,6 +112,11 @@ describe('CertificationRunsCard', () => {
     expect(rows[0].textContent).toContain('3h 0m');
     expect(rows[1].textContent).toContain('Second Team');
     expect(rows[2].textContent).toContain('Ready for review with new changes');
+    expect(
+      within(rows[2])
+        .getByText('Ready for review with new changes')
+        .classList.contains('chakra-badge'),
+    ).toBe(true);
   });
 
   it('shows a dash when there is no team', () => {
