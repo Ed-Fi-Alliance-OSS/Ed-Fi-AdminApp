@@ -36,6 +36,10 @@ describe('certRunEventFor', () => {
     expect(certRunEventFor(S.IN_REVIEW, S.REJECTED)).toBe(CERT_RUN_EVENT.REJECTED);
   });
 
+  it.each(['DRAFT', 'CHANGES_REQUESTED'] as const)('records %s to WITHDRAWN as WITHDRAWN', (from) =>
+    expect(certRunEventFor(from, 'WITHDRAWN')).toBe('WITHDRAWN'),
+  );
+
   it("throws for a transition that isn't allowed", () => {
     expect(() => certRunEventFor(CERT_RUN_STATUS.DRAFT, CERT_RUN_STATUS.APPROVED)).toThrow();
   });

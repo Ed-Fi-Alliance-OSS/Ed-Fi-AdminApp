@@ -25,6 +25,7 @@ export const CERT_DASHBOARD_OTHER_STATUSES: readonly CertRunStatus[] = [
   CERT_RUN_STATUS.CHANGES_REQUESTED,
   CERT_RUN_STATUS.APPROVED,
   CERT_RUN_STATUS.REJECTED,
+  CERT_RUN_STATUS.WITHDRAWN,
 ];
 
 export class CertificationDashboardCountsDto {

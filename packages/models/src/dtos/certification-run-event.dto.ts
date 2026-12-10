@@ -12,6 +12,7 @@ export const CERT_RUN_EVENT = {
   CHANGES_REQUESTED: 'CHANGES_REQUESTED',
   APPROVED: 'APPROVED',
   REJECTED: 'REJECTED',
+  WITHDRAWN: 'WITHDRAWN',
 } as const;
 export type CertRunEvent = (typeof CERT_RUN_EVENT)[keyof typeof CERT_RUN_EVENT];
 
@@ -24,6 +25,7 @@ export const CERT_RUN_EVENT_LABELS: Record<CertRunEvent, string> = {
   [CERT_RUN_EVENT.CHANGES_REQUESTED]: 'Changes requested',
   [CERT_RUN_EVENT.APPROVED]: 'Approved',
   [CERT_RUN_EVENT.REJECTED]: 'Rejected',
+  [CERT_RUN_EVENT.WITHDRAWN]: 'Withdrawn',
 };
 
 /** The event a status change records; throws when the change is not an allowed transition. */
@@ -44,6 +46,8 @@ export const certRunEventFor = (from: CertRunStatus, to: CertRunStatus): CertRun
       return CERT_RUN_EVENT.APPROVED;
     case CERT_RUN_STATUS.REJECTED:
       return CERT_RUN_EVENT.REJECTED;
+    case CERT_RUN_STATUS.WITHDRAWN:
+      return CERT_RUN_EVENT.WITHDRAWN;
     default:
       throw new Error(`No event for a move to ${to}.`);
   }

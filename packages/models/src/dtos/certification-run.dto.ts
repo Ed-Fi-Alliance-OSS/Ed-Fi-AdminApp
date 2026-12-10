@@ -11,6 +11,7 @@ export const CERT_RUN_STATUS = {
   READY_FOR_REVIEW_WITH_CHANGES: 'READY_FOR_REVIEW_WITH_CHANGES',
   APPROVED: 'APPROVED',
   REJECTED: 'REJECTED',
+  WITHDRAWN: 'WITHDRAWN',
 } as const;
 export type CertRunStatus = (typeof CERT_RUN_STATUS)[keyof typeof CERT_RUN_STATUS];
 
@@ -23,19 +24,21 @@ export const CERT_RUN_STATUS_LABELS: Record<CertRunStatus, string> = {
   [CERT_RUN_STATUS.READY_FOR_REVIEW_WITH_CHANGES]: 'Ready for review with new changes',
   [CERT_RUN_STATUS.APPROVED]: 'Approved',
   [CERT_RUN_STATUS.REJECTED]: 'Rejected',
+  [CERT_RUN_STATUS.WITHDRAWN]: 'Withdrawn',
 };
 
 export const CERT_MODEL = { sis: 'SIS', mtss: 'MTSS', assessments: 'ASSESSMENTS' } as const;
 export type CertModel = (typeof CERT_MODEL)[keyof typeof CERT_MODEL];
 
 /**
- * Approved and Rejected. A run in any other status is open, and a data store has at most one
- * open run per Certification Model. The unique indexes on cert.certification_run repeat these
- * two values, so change both together.
+ * Approved, Rejected and Withdrawn. A run in any other status is open, and a data store has at
+ * most one open run per Certification Model. The unique indexes on cert.certification_run repeat
+ * these three values, so change both together.
  */
 export const CERT_RUN_CLOSED_STATUSES: readonly CertRunStatus[] = [
   CERT_RUN_STATUS.APPROVED,
   CERT_RUN_STATUS.REJECTED,
+  CERT_RUN_STATUS.WITHDRAWN,
 ];
 
 export const isOpenRunStatus = (status: CertRunStatus): boolean =>
@@ -47,8 +50,11 @@ export const canExecuteSteps = (status: CertRunStatus): boolean =>
 
 /** Each status and the statuses it may move to. Any other change is refused. */
 export const CERT_RUN_TRANSITIONS: Record<CertRunStatus, readonly CertRunStatus[]> = {
-  [CERT_RUN_STATUS.DRAFT]: [CERT_RUN_STATUS.READY_FOR_REVIEW],
-  [CERT_RUN_STATUS.CHANGES_REQUESTED]: [CERT_RUN_STATUS.READY_FOR_REVIEW_WITH_CHANGES],
+  [CERT_RUN_STATUS.DRAFT]: [CERT_RUN_STATUS.READY_FOR_REVIEW, CERT_RUN_STATUS.WITHDRAWN],
+  [CERT_RUN_STATUS.CHANGES_REQUESTED]: [
+    CERT_RUN_STATUS.READY_FOR_REVIEW_WITH_CHANGES,
+    CERT_RUN_STATUS.WITHDRAWN,
+  ],
   [CERT_RUN_STATUS.READY_FOR_REVIEW]: [CERT_RUN_STATUS.IN_REVIEW],
   [CERT_RUN_STATUS.READY_FOR_REVIEW_WITH_CHANGES]: [CERT_RUN_STATUS.IN_REVIEW],
   [CERT_RUN_STATUS.IN_REVIEW]: [
@@ -58,6 +64,7 @@ export const CERT_RUN_TRANSITIONS: Record<CertRunStatus, readonly CertRunStatus[
   ],
   [CERT_RUN_STATUS.APPROVED]: [],
   [CERT_RUN_STATUS.REJECTED]: [],
+  [CERT_RUN_STATUS.WITHDRAWN]: [],
 };
 
 export const canTransitionRun = (from: CertRunStatus, to: CertRunStatus): boolean =>
@@ -102,7 +109,7 @@ export const isRunnableCertModel = (certificationModel: CertModel): boolean =>
   RUNNABLE_CERT_MODELS.includes(certificationModel);
 
 export const CERT_RUN_CATALOG_OUTDATED =
-  "This run was started on an earlier certification release, so its steps can't be executed anymore.";
+  "This run was started on an earlier certification release, so its steps can't be executed anymore. Withdraw it to start a new run on the current release.";
 
 /** The Certification Models a vendor can start a run for. Others appear when their stories are done. */
 export const SUPPORTED_CERT_MODELS: readonly CertModel[] = [CERT_MODEL.sis, CERT_MODEL.mtss];

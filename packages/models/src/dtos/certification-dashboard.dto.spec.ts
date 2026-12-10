@@ -25,11 +25,15 @@ describe('certification dashboard constants', () => {
         CERT_RUN_STATUS.CHANGES_REQUESTED,
         CERT_RUN_STATUS.APPROVED,
         CERT_RUN_STATUS.REJECTED,
+        CERT_RUN_STATUS.WITHDRAWN,
       ].sort(),
     );
     expect(CERT_DASHBOARD_OTHER_STATUSES).not.toContain(CERT_RUN_STATUS.IN_REVIEW);
     expect(CERT_DASHBOARD_WAITING_STATUSES).toContain(CERT_RUN_STATUS.IN_REVIEW);
   });
+
+  it('lists Withdrawn with the other runs', () =>
+    expect(CERT_DASHBOARD_OTHER_STATUSES).toContain('WITHDRAWN'));
 
   it('waiting and other statuses never overlap', () => {
     const overlap = CERT_DASHBOARD_WAITING_STATUSES.filter((s) =>
