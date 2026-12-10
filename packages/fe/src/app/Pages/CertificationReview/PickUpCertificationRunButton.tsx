@@ -42,7 +42,7 @@ export const PickUpCertificationRunButton = ({
 
   return (
     <Tooltip label={isDisabled ? disabledReason : undefined} isDisabled={!isDisabled}>
-      <span>
+      <span tabIndex={isDisabled ? 0 : undefined}>
         <Button
           size="sm"
           colorScheme="primary"
