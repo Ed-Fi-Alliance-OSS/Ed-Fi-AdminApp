@@ -31,6 +31,15 @@ const comment = (
   text,
 });
 
+const declaredCss = (element: HTMLElement) => {
+  const classes = Array.from(element.classList).map((name) => `.${name} `);
+  return Array.from(document.styleSheets)
+    .flatMap((sheet) => Array.from((sheet as CSSStyleSheet).cssRules))
+    .map((rule) => rule.cssText)
+    .filter((text) => classes.some((prefix) => text.startsWith(prefix)))
+    .join('\n');
+};
+
 const renderCard = (comments: CertificationRunCommentDto[]) => {
   (useCertificationRunComments as jest.Mock).mockReturnValue({ comments });
   return render(
@@ -41,6 +50,10 @@ const renderCard = (comments: CertificationRunCommentDto[]) => {
 };
 
 describe('CertificationRunReviewerComments', () => {
+  beforeAll(() => {
+    jest.spyOn(window, 'scrollTo').mockImplementation(() => undefined);
+  });
+  afterAll(() => jest.restoreAllMocks());
   beforeEach(() => jest.clearAllMocks());
 
   it('renders nothing when the run has no comments', () => {
@@ -166,11 +179,15 @@ describe('CertificationRunReviewerComments', () => {
     expect(document.getElementById(controlledId)).not.toBeNull();
   });
 
-  it('sets the box apart from the page', () => {
+  it('sets the box apart with a bordered gray.50 tint', () => {
     renderCard([comment(1, CERT_REVIEW_DECISION.APPROVED, 'Ann Reviewer', 'Looks good')]);
 
-    const card = screen.getByRole('heading', { name: 'Reviewer comments' }).parentElement;
-    expect(getComputedStyle(card as HTMLElement).background).not.toBe('');
+    const card = screen.getByRole('heading', { name: 'Reviewer comments' })
+      .parentElement as HTMLElement;
+    expect(getComputedStyle(card).background).toBe('var(--chakra-colors-gray-50)');
+    expect(declaredCss(card)).toContain(
+      'border: 1px solid; border-color: var(--chakra-colors-gray-200);',
+    );
   });
 
   it('colours each comment by its decision', () => {
@@ -181,9 +198,14 @@ describe('CertificationRunReviewerComments', () => {
       comment(1, 'ESCALATED' as CertReviewDecision, 'Dee Reviewer', 'Sent to the board'),
     ]);
 
-    const expectedColours = ['green-500', 'red-500', 'orange-500', 'gray-400'];
+    const expectedColours = [
+      'var(--chakra-colors-green-500)',
+      'var(--chakra-colors-red-500)',
+      'var(--chakra-colors-orange-500)',
+      'var(--chakra-colors-gray-400)',
+    ];
     screen.getAllByRole('listitem').forEach((item, index) => {
-      expect(getComputedStyle(item).borderInlineStartColor).toContain(expectedColours[index]);
+      expect(getComputedStyle(item).borderInlineStartColor).toBe(expectedColours[index]);
     });
   });
 });
