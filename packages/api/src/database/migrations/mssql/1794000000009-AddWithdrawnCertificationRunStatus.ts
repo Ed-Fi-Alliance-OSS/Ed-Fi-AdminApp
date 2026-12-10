@@ -4,7 +4,8 @@ import { MigrationInterface, QueryRunner } from 'typeorm';
  * Recreates the open-run unique indexes so WITHDRAWN counts as a closed status.
  *
  * WARNING (down): turns Withdrawn runs into Rejected; their history entries keep
- * `toStatus = 'WITHDRAWN'`.
+ * `toStatus = 'WITHDRAWN'`, which the older build renders as the raw value, and their comments
+ * with decision 'WITHDRAWN' show in its Reviewer comments card.
  */
 export class AddWithdrawnCertificationRunStatus1794000000009 implements MigrationInterface {
   name = 'AddWithdrawnCertificationRunStatus1794000000009';

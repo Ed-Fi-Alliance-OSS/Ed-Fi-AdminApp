@@ -250,12 +250,11 @@ class CertificationPage {
     });
   }
 
-  /** Withdraws the open run from the Scenarios page with the given reason. */
   async withdrawRun(reason: string) {
-    await this.page.getByRole('button', { name: 'Withdraw' }).click();
+    await this.page.getByRole('button', { name: 'Withdraw', exact: true }).click();
     await expect(this.modal).toBeVisible({ timeout: UI_RENDER_TIMEOUT_MS });
     await this.modal.getByLabel('Reason').fill(reason);
-    await this.modal.getByRole('button', { name: 'Withdraw' }).click();
+    await this.modal.getByRole('button', { name: 'Withdraw', exact: true }).click();
     await expect(this.page.getByText('Run withdrawn')).toBeVisible({
       timeout: API_WRITE_TIMEOUT_MS,
     });

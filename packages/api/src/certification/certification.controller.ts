@@ -119,7 +119,7 @@ export class CertificationController {
     return this.runsService.toDto({ ...certificationRun, status });
   }
 
-  /** Withdraws a Draft or Changes requested run for the reason in the body. 400 without a reason, 409 otherwise. */
+  /** 400 without a reason; 409 unless the run is Draft or Changes requested. */
   @Post('withdraw')
   @HttpCode(200)
   @Authorize({ privilege: CERT_RUN, subject: CERT_TENANT_SUBJECT })

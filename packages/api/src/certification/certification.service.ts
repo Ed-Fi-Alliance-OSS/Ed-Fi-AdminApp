@@ -552,10 +552,6 @@ export class CertificationService {
     });
   }
 
-  /**
-   * Withdraws a Draft or Changes requested run for the reason given, which is saved as a comment
-   * the history entry links to, and returns its new status. Anything else is a 409.
-   */
   async withdraw(
     certificationRun: Pick<CertificationRun, 'certificationRunId' | 'status' | 'catalogVersionId'>,
     actorId: number,

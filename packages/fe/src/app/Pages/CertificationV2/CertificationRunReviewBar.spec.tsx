@@ -17,10 +17,10 @@ jest.mock('../MyProducts/useCanSeeCertification', () => ({ useCanSeeCertificatio
 jest.mock('./useSendCertificationRunToReview', () => ({
   useSendCertificationRunToReview: jest.fn(),
 }));
-// The notice reads the run's history through React Query; its own spec covers what it says.
 jest.mock('./CertificationRunWithdrawAction', () => ({
   CertificationRunWithdrawAction: () => null,
 }));
+// The notice reads the run's history through React Query; its own spec covers what it says.
 jest.mock('./CertificationRunApprovedNotice', () => ({
   CertificationRunApprovedNotice: () => 'Approved notice',
 }));
