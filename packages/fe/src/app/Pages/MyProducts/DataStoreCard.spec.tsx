@@ -41,7 +41,9 @@ describe('DataStoreCard', () => {
     expect(screen.getByText('MTSS')).toBeTruthy();
     expect(screen.getByText('Draft')).toBeTruthy();
     expect(screen.getByText('Approved')).toBeTruthy();
+    expect(screen.getByText('Draft').classList.contains('chakra-badge')).toBe(true);
     const links = screen.getAllByRole('link', { name: /^Open / });
+    expect(links.every((l) => l.classList.contains('chakra-button'))).toBe(true);
     expect(links.map((l) => l.getAttribute('aria-label'))).toEqual([
       'Open SIS run on EdFi_Ods_1',
       'Open MTSS run on EdFi_Ods_1',
