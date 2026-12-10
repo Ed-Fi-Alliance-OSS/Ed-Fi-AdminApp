@@ -14,12 +14,11 @@ import { certificationReviewPath } from '../../routes/paths';
 import { certRunStatusColor } from '../CertificationV2/certificationRunStatusColor';
 import { PickUpCertificationRunButton } from '../CertificationReview/PickUpCertificationRunButton';
 import { REVIEW_CERTIFICATION } from '../CertificationReview/reviewAuthorization';
-import { pickUpDisabledReason } from './pickUpAvailability';
+import { openDisabledReason, pickUpDisabledReason } from './pickUpAvailability';
 import { useCertificationRunList } from './useCertificationRunList';
 
 const TITLE = 'Review queue';
 const EMPTY = '—';
-const NO_REVIEW_PERMISSION = 'You need review permission';
 
 const READ_CERTIFICATION: AuthorizeConfig = {
   privilege: 'certification:read',
@@ -90,6 +89,7 @@ export const CertificationQueuePage = () => {
         cell: ({ row }) => {
           const { runId, status } = row.original;
           const disabledReason = pickUpDisabledReason(status, canReview);
+          const openReason = openDisabledReason(status, canReview);
           return (
             <Box display="flex" gap={2}>
               <PickUpCertificationRunButton
@@ -97,7 +97,7 @@ export const CertificationQueuePage = () => {
                 isDisabled={disabledReason !== null}
                 disabledReason={disabledReason ?? undefined}
               />
-              {canReview ? (
+              {openReason === null ? (
                 <Button
                   as={RouterLink}
                   to={certificationReviewPath(runId)}
@@ -108,7 +108,7 @@ export const CertificationQueuePage = () => {
                   Open
                 </Button>
               ) : (
-                <Tooltip label={NO_REVIEW_PERMISSION}>
+                <Tooltip label={openReason}>
                   <span>
                     <Button size="sm" variant="outline" colorScheme="primary" isDisabled>
                       Open

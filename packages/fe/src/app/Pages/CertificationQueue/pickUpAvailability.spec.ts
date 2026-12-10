@@ -1,6 +1,6 @@
 import 'reflect-metadata';
 import { CERT_RUN_STATUS, CertRunStatus } from '@edanalytics/models';
-import { pickUpDisabledReason } from './pickUpAvailability';
+import { openDisabledReason, pickUpDisabledReason } from './pickUpAvailability';
 
 describe('pickUpDisabledReason', () => {
   it.each([CERT_RUN_STATUS.READY_FOR_REVIEW, CERT_RUN_STATUS.READY_FOR_REVIEW_WITH_CHANGES])(
@@ -27,5 +27,28 @@ describe('pickUpDisabledReason', () => {
     expect(pickUpDisabledReason(CERT_RUN_STATUS.APPROVED, false)).toBe(
       'You need review permission',
     );
+  });
+});
+
+describe('openDisabledReason', () => {
+  it.each([
+    CERT_RUN_STATUS.READY_FOR_REVIEW,
+    CERT_RUN_STATUS.READY_FOR_REVIEW_WITH_CHANGES,
+    CERT_RUN_STATUS.IN_REVIEW,
+    CERT_RUN_STATUS.APPROVED,
+    CERT_RUN_STATUS.REJECTED,
+  ])('is enabled for %s when the user can review', (status) => {
+    expect(openDisabledReason(status, true)).toBeNull();
+  });
+
+  it.each([CERT_RUN_STATUS.DRAFT, CERT_RUN_STATUS.CHANGES_REQUESTED])(
+    'explains that %s was not sent for review',
+    (status) => {
+      expect(openDisabledReason(status, true)).toBe('The vendor has not sent this run for review');
+    },
+  );
+
+  it('reports the permission reason first when the user cannot review', () => {
+    expect(openDisabledReason(CERT_RUN_STATUS.DRAFT, false)).toBe('You need review permission');
   });
 });

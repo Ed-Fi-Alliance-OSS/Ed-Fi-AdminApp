@@ -1,4 +1,9 @@
-import { CERT_REVIEW_QUEUE_STATUSES, CERT_RUN_STATUS, CertRunStatus } from '@edanalytics/models';
+import {
+  CERT_REVIEW_QUEUE_STATUSES,
+  CERT_RUN_STATUS,
+  CertRunStatus,
+  isReviewReadable,
+} from '@edanalytics/models';
 
 const DISABLED_REASONS: Partial<Record<CertRunStatus, string>> = {
   [CERT_RUN_STATUS.IN_REVIEW]: 'Already picked up',
@@ -12,4 +17,10 @@ const DISABLED_REASONS: Partial<Record<CertRunStatus, string>> = {
 export const pickUpDisabledReason = (status: CertRunStatus, canReview: boolean): string | null => {
   if (!canReview) return 'You need review permission';
   return CERT_REVIEW_QUEUE_STATUSES.includes(status) ? null : (DISABLED_REASONS[status] ?? null);
+};
+
+/** Why Open is unavailable for a run, or null when the reviewer can open it. */
+export const openDisabledReason = (status: CertRunStatus, canReview: boolean): string | null => {
+  if (!canReview) return 'You need review permission';
+  return isReviewReadable(status) ? null : 'The vendor has not sent this run for review';
 };

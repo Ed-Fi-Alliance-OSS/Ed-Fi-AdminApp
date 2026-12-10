@@ -220,6 +220,30 @@ describe('CertificationQueuePage', () => {
     expect(screen.getAllByRole('button', { name: 'Pick up' })).toHaveLength(2);
   });
 
+  it('disables Open for runs a reviewer cannot read yet', async () => {
+    setup({
+      data: {
+        rows: [
+          run({ runId: 1, status: 'DRAFT' }),
+          run({ runId: 2, status: 'CHANGES_REQUESTED' }),
+          run({ runId: 3, status: 'REJECTED' }),
+        ],
+        total: 3,
+      },
+    });
+    render(<CertificationQueuePage />);
+    const draft = within(rowOf(1));
+    expect(draft.queryByRole('link', { name: /Open/ })).toBeNull();
+    const open = draft.getByRole('button', { name: 'Open' });
+    expect(open).toBeDisabled();
+    await userEvent.hover(open.parentElement as HTMLElement);
+    expect(
+      await screen.findByText('The vendor has not sent this run for review'),
+    ).toBeInTheDocument();
+    expect(within(rowOf(2)).getByRole('button', { name: 'Open' })).toBeDisabled();
+    expect(within(rowOf(3)).getByRole('link', { name: /Open/ })).toBeInTheDocument();
+  });
+
   it('enables Pick up only for ready-for-review statuses', () => {
     setup({
       data: {

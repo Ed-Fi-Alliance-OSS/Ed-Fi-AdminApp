@@ -14,7 +14,7 @@ production.
 | `cert-complete-run-scenarios.mssql.sql`      | SQL Server | Same as above, in T-SQL                                                        |
 | `cert-complete-mtss-run-scenarios.pgsql.sql` | PostgreSQL | Completes one MTSS run along one path, leaving optional steps not run (AC-666) |
 | `cert-complete-mtss-run-scenarios.mssql.sql` | SQL Server | Same as above, in T-SQL                                                        |
-## Run history demo data (AC-701)
+## Run history demo data
 
 The script gives one team five runs on one data store, in different statuses and with
 different progress:
@@ -126,7 +126,12 @@ WHERE "teamId" = <team_id> AND "odsId" = <ods_id>
 SQL Server: the same `DELETE` with bracketed names and the run IDs from the script's last
 table. The runs' scenario rows are removed by cascade.
 
-## Review queue demo data (AC-661)
+## Review queue demo data
+
+With the PostgreSQL stack running in Docker, `pwsh ./eng/testing/seed-review-queue-demo.ps1`
+does all the steps below for you: it creates a demo environment, tenant, two teams and two ODS
+when missing, then runs the PostgreSQL script with their IDs. Use `-Container`, `-Database` and
+`-User` if yours differ from `edfiadminapp-postgres`, `sbaa` and `postgres`.
 
 The script gives two data stores eight runs between them, so the global Review queue page
 shows every status, and Pick up is enabled only on runs that can be picked up:
