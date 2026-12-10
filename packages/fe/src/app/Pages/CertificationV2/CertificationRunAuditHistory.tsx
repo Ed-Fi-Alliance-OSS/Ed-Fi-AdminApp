@@ -1,5 +1,4 @@
 import {
-  Badge,
   Box,
   Button,
   Collapse,
@@ -19,13 +18,9 @@ import {
   Thead,
   Tr,
 } from '@chakra-ui/react';
-import {
-  CERT_RUN_EVENT_LABELS,
-  CERT_RUN_STATUS_LABELS,
-  CertificationRunEventDto,
-} from '@edanalytics/models';
+import { CERT_RUN_EVENT_LABELS, CertificationRunEventDto } from '@edanalytics/models';
 import { useId, useState } from 'react';
-import { CERT_RUN_STATUS_COLOR } from './certificationRunStatus';
+import { CertificationRunStatusBadge } from './CertificationRunStatusBadge';
 import { useCertificationRunEvents } from './useCertificationRunEvents';
 
 const COLUMN_COUNT = 5;
@@ -142,9 +137,7 @@ export const CertificationRunAuditHistory = ({
                   </Td>
                   <Td>{eventLabel(entry)}</Td>
                   <Td>
-                    <Badge colorScheme={CERT_RUN_STATUS_COLOR[entry.toStatus] ?? 'gray'}>
-                      {CERT_RUN_STATUS_LABELS[entry.toStatus] ?? entry.toStatus}
-                    </Badge>
+                    <CertificationRunStatusBadge status={entry.toStatus} />
                   </Td>
                   <Td>{entry.actorName}</Td>
                   <Td>

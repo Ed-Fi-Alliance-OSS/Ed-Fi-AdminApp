@@ -1,4 +1,4 @@
-import { Alert, AlertIcon, Badge, Box, Button, HStack, Text } from '@chakra-ui/react';
+import { Alert, AlertIcon, Box, Button, HStack, Text } from '@chakra-ui/react';
 import { ConfirmAction } from '@edanalytics/common-ui';
 import {
   CERT_NOT_ALL_SCENARIOS_COMPLETED,
@@ -13,8 +13,8 @@ import { useRef } from 'react';
 import { usePopBanner } from '../../Layout/FeedbackBanner';
 import { useCanSeeCertification } from '../MyProducts/useCanSeeCertification';
 import { CertificationRunApprovedNotice } from './CertificationRunApprovedNotice';
+import { CertificationRunStatusBadge } from './CertificationRunStatusBadge';
 import { CertificationRunWithdrawAction } from './CertificationRunWithdrawAction';
-import { CERT_RUN_STATUS_COLOR, CERT_RUN_STATUS_LABEL } from './certificationRunStatus';
 import { certificationRunErrorMessage } from './useCertificationRun';
 import { useSendCertificationRunToReview } from './useSendCertificationRunToReview';
 
@@ -84,9 +84,7 @@ export const CertificationRunReviewBar = ({
   return (
     <Box mb={4}>
       <HStack spacing={4} wrap="wrap">
-        <Badge colorScheme={CERT_RUN_STATUS_COLOR[status]} fontSize="sm" px={2} py={1}>
-          {CERT_RUN_STATUS_LABEL[status]}
-        </Badge>
+        <CertificationRunStatusBadge status={status} />
         <Text>
           {isStatusUnknown
             ? 'Loading scenario results…'
