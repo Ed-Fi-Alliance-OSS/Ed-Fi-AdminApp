@@ -5,7 +5,7 @@ import {
   CertificationRunCommentDto,
   CertReviewDecision,
 } from '@edanalytics/models';
-import { render, screen } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { CertificationRunReviewerComments } from './CertificationRunReviewerComments';
 import { useCertificationRunComments } from './useCertificationRunComments';
 
@@ -132,5 +132,58 @@ describe('CertificationRunReviewerComments', () => {
     renderCard([comment(1, CERT_REVIEW_DECISION.REJECTED, 'Bob', 'Line one\nLine two')]);
 
     expect(getComputedStyle(screen.getByText(/Line one/)).whiteSpace).toBe('pre-wrap');
+  });
+
+  it('starts open, with a toggle named "Reviewer comments"', () => {
+    renderCard([comment(1, CERT_REVIEW_DECISION.APPROVED, 'Ann Reviewer', 'Looks good')]);
+
+    const toggle = screen.getByRole('button', { name: 'Reviewer comments' });
+    expect(toggle.getAttribute('aria-expanded')).toBe('true');
+    expect(screen.getByRole('list')).toBeTruthy();
+  });
+
+  it('collapses and expands the comments', async () => {
+    renderCard([comment(1, CERT_REVIEW_DECISION.APPROVED, 'Ann Reviewer', 'Looks good')]);
+    const toggle = screen.getByRole('button', { name: 'Reviewer comments' });
+
+    fireEvent.click(toggle);
+    expect(toggle.getAttribute('aria-expanded')).toBe('false');
+    await waitFor(() => expect(screen.queryByRole('list')).toBeNull());
+
+    fireEvent.click(toggle);
+    expect(toggle.getAttribute('aria-expanded')).toBe('true');
+    await screen.findByRole('list', { name: 'Reviewer comments' });
+  });
+
+  it('points the toggle at an element that stays when collapsed', async () => {
+    renderCard([comment(1, CERT_REVIEW_DECISION.APPROVED, 'Ann Reviewer', 'Looks good')]);
+    const toggle = screen.getByRole('button', { name: 'Reviewer comments' });
+    const controlledId = toggle.getAttribute('aria-controls') as string;
+    expect(document.getElementById(controlledId)).not.toBeNull();
+
+    fireEvent.click(toggle);
+    await waitFor(() => expect(screen.queryByRole('list')).toBeNull());
+    expect(document.getElementById(controlledId)).not.toBeNull();
+  });
+
+  it('sets the box apart from the page', () => {
+    renderCard([comment(1, CERT_REVIEW_DECISION.APPROVED, 'Ann Reviewer', 'Looks good')]);
+
+    const card = screen.getByRole('heading', { name: 'Reviewer comments' }).parentElement;
+    expect(getComputedStyle(card as HTMLElement).background).not.toBe('');
+  });
+
+  it('colours each comment by its decision', () => {
+    renderCard([
+      comment(4, CERT_REVIEW_DECISION.APPROVED, 'Ann Reviewer', 'Looks good'),
+      comment(3, CERT_REVIEW_DECISION.REJECTED, 'Bob Reviewer', 'Not compliant'),
+      comment(2, CERT_REVIEW_DECISION.CHANGES_REQUESTED, 'Cy Reviewer', 'Please fix step 2'),
+      comment(1, 'ESCALATED' as CertReviewDecision, 'Dee Reviewer', 'Sent to the board'),
+    ]);
+
+    const expectedColours = ['green-500', 'red-500', 'orange-500', 'gray-400'];
+    screen.getAllByRole('listitem').forEach((item, index) => {
+      expect(getComputedStyle(item).borderInlineStartColor).toContain(expectedColours[index]);
+    });
   });
 });
