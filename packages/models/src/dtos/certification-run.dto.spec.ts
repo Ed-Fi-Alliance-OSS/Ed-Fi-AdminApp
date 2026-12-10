@@ -4,6 +4,7 @@ import { validate } from 'class-validator';
 import {
   CERT_REVIEW_QUEUE_STATUSES,
   CERT_RUN_CATALOG_OUTDATED,
+  CERT_RUN_CATALOG_OUTDATED_WITHDRAW_HINT,
   CERT_RUN_STATUS,
   CertRunStatus,
   PostCertificationRunDto,
@@ -116,8 +117,9 @@ describe('withdrawing a run', () => {
     expect(isReviewReadable('WITHDRAWN')).toBe(false);
   });
 
-  it('tells the vendor to withdraw an outdated run', () => {
-    expect(CERT_RUN_CATALOG_OUTDATED).toContain('Withdraw it to start a new run');
+  it('keeps the outdated-catalog refusal free of the withdraw hint', () => {
+    expect(CERT_RUN_CATALOG_OUTDATED).not.toContain('Withdraw');
+    expect(CERT_RUN_CATALOG_OUTDATED_WITHDRAW_HINT).toContain('Withdraw it to start a new run');
   });
 });
 

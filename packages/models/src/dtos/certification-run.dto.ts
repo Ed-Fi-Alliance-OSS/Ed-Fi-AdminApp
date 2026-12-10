@@ -109,7 +109,10 @@ export const isRunnableCertModel = (certificationModel: CertModel): boolean =>
   RUNNABLE_CERT_MODELS.includes(certificationModel);
 
 export const CERT_RUN_CATALOG_OUTDATED =
-  "This run was started on an earlier certification release, so its steps can't be executed anymore. Withdraw it to start a new run on the current release.";
+  "This run was started on an earlier certification release, so its steps can't be executed anymore.";
+
+export const CERT_RUN_CATALOG_OUTDATED_WITHDRAW_HINT =
+  'Withdraw it to start a new run on the current release.';
 
 /** The Certification Models a vendor can start a run for. Others appear when their stories are done. */
 export const SUPPORTED_CERT_MODELS: readonly CertModel[] = [CERT_MODEL.sis, CERT_MODEL.mtss];

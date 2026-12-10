@@ -70,6 +70,7 @@ import {
 import { toRunId, useCertificationRun } from './useCertificationRun';
 import { useCertificationScenarioStatuses } from './useCertificationScenarioStatuses';
 import { useCertificationStepRuns } from './useCertificationStepRuns';
+import { useCanWithdrawCertificationRun } from './useCanWithdrawCertificationRun';
 import { useStepReadiness } from './useStepReadiness';
 
 const UNKNOWN_RESULT_MESSAGE =
@@ -175,6 +176,10 @@ export const CertificationPageExecution = () => {
       }
     },
   });
+  const canWithdraw = useCanWithdrawCertificationRun(
+    teamId,
+    scenarioStatuses.run?.status ?? certificationRun?.status,
+  );
   const isAuthenticated = isAuthValidFor(auth, edfiTenantId, odsId);
   // No step can run while the run is in or awaiting review, so there is nothing to sign in for.
   const stepsBlocked = !scenarioStatuses.canExecuteSteps;
@@ -426,7 +431,7 @@ export const CertificationPageExecution = () => {
                 borderRadius="md"
                 bg="gray.50"
               >
-                <CertificationStepNotice state={stepNotice} />
+                <CertificationStepNotice state={stepNotice} canWithdraw={canWithdraw} />
 
                 {canRunStep &&
                   parameterDefinitions.map((parameter) => {

@@ -1,6 +1,7 @@
 import { Alert, AlertIcon, Box, Text } from '@chakra-ui/react';
 import {
   CERT_RUN_CATALOG_OUTDATED,
+  CERT_RUN_CATALOG_OUTDATED_WITHDRAW_HINT,
   CertModel,
   certRunModelNotRunnableMessage,
   certStepPathTakenMessage,
@@ -67,7 +68,13 @@ const NoteBox = ({
   </Box>
 );
 
-export const CertificationStepNotice = ({ state }: { state: StepNoticeState }) => {
+export const CertificationStepNotice = ({
+  state,
+  canWithdraw = false,
+}: {
+  state: StepNoticeState;
+  canWithdraw?: boolean;
+}) => {
   if (state.kind === 'modelNotRunnable') {
     return (
       <Alert status="info" mb={4}>
@@ -80,7 +87,9 @@ export const CertificationStepNotice = ({ state }: { state: StepNoticeState }) =
     return (
       <Alert status="warning" mb={4}>
         <AlertIcon />
-        {CERT_RUN_CATALOG_OUTDATED}
+        {canWithdraw
+          ? `${CERT_RUN_CATALOG_OUTDATED} ${CERT_RUN_CATALOG_OUTDATED_WITHDRAW_HINT}`
+          : CERT_RUN_CATALOG_OUTDATED}
       </Alert>
     );
   }

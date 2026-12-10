@@ -1,6 +1,10 @@
 import 'reflect-metadata';
-import { CERT_RUN_CATALOG_OUTDATED } from '@edanalytics/models';
+import {
+  CERT_RUN_CATALOG_OUTDATED,
+  CERT_RUN_CATALOG_OUTDATED_WITHDRAW_HINT,
+} from '@edanalytics/models';
 import { fireEvent, render, screen, within } from '@testing-library/react';
+import { useCanSeeCertification } from '../MyProducts/useCanSeeCertification';
 import { CertificationScenariosPage } from './CertificationScenariosPage';
 import { useCertificationSelection } from './useCertificationSelection';
 import { useCertificationAuth } from './CertificationAuthContext';
@@ -42,6 +46,7 @@ jest.mock('./useCertificationRun', () => ({
 jest.mock('./useCertificationScenarioStatuses', () => ({
   useCertificationScenarioStatuses: jest.fn(),
 }));
+jest.mock('../MyProducts/useCanSeeCertification', () => ({ useCanSeeCertification: jest.fn() }));
 jest.mock('./CertificationAuthenticateForm', () => ({
   CertificationAuthenticateForm: (p: { teamId: number; edfiTenantId?: number; odsId?: number }) => (
     <div
@@ -201,6 +206,7 @@ describe('CertificationScenariosPage', () => {
     });
     (useCertificationCatalog as jest.Mock).mockReturnValue(loadedCatalog);
     (useCertificationScenarioStatuses as jest.Mock).mockReturnValue(loadedStatuses());
+    (useCanSeeCertification as jest.Mock).mockReturnValue({ canRun: false });
   });
 
   describe('the run', () => {
@@ -614,6 +620,50 @@ describe('CertificationScenariosPage', () => {
       expect(screen.queryByTestId('auth-form')).toBeNull();
       expect(screen.getByText(CERT_RUN_CATALOG_OUTDATED)).toBeTruthy();
       expect(openButtons().every((button) => !button.disabled)).toBe(true);
+    });
+
+    describe('the withdraw hint on an outdated run', () => {
+      const outdatedCatalog = () =>
+        (useCertificationCatalog as jest.Mock).mockReturnValue({
+          ...loadedCatalog,
+          catalogVersion: { ...loadedCatalog.catalogVersion, isActive: false },
+          isCatalogOutdated: true,
+        });
+      const withStatus = (status: string) =>
+        (useCertificationScenarioStatuses as jest.Mock).mockReturnValue(
+          loadedStatuses({ run: { runId: 7, status, canExecuteSteps: false } }),
+        );
+
+      it('is shown on a Draft run the user can run', () => {
+        outdatedCatalog();
+        (useCanSeeCertification as jest.Mock).mockReturnValue({ canRun: true });
+        render(<CertificationScenariosPage />);
+
+        expect(
+          screen.getByText(
+            `${CERT_RUN_CATALOG_OUTDATED} ${CERT_RUN_CATALOG_OUTDATED_WITHDRAW_HINT}`,
+          ),
+        ).toBeTruthy();
+      });
+
+      it('is left out of an Approved run', () => {
+        outdatedCatalog();
+        withStatus('APPROVED');
+        (useCanSeeCertification as jest.Mock).mockReturnValue({ canRun: true });
+        render(<CertificationScenariosPage />);
+
+        expect(screen.getByText(CERT_RUN_CATALOG_OUTDATED)).toBeTruthy();
+        expect(screen.queryByText(/Withdraw it to start/)).toBeNull();
+      });
+
+      it('is left out when the user cannot run certification', () => {
+        outdatedCatalog();
+        (useCanSeeCertification as jest.Mock).mockReturnValue({ canRun: false });
+        render(<CertificationScenariosPage />);
+
+        expect(screen.getByText(CERT_RUN_CATALOG_OUTDATED)).toBeTruthy();
+        expect(screen.queryByText(/Withdraw it to start/)).toBeNull();
+      });
     });
 
     it('asks for credentials for an MTSS run, and Open Scenario waits for them', () => {

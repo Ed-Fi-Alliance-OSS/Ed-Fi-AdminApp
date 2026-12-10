@@ -1,6 +1,10 @@
 import 'reflect-metadata';
-import { CERT_RUN_CATALOG_OUTDATED } from '@edanalytics/models';
+import {
+  CERT_RUN_CATALOG_OUTDATED,
+  CERT_RUN_CATALOG_OUTDATED_WITHDRAW_HINT,
+} from '@edanalytics/models';
 import { fireEvent, render, screen, within } from '@testing-library/react';
+import { useCanSeeCertification } from '../MyProducts/useCanSeeCertification';
 import { CertificationPageExecution } from './CertificationPageExecution';
 import { useCertificationSelection } from './useCertificationSelection';
 import { useCertificationAuth } from './CertificationAuthContext';
@@ -66,6 +70,7 @@ jest.mock('./useCertificationStepSnapshot', () => ({
 jest.mock('../../api-v2/useRunCertificationStep', () => ({ useRunCertificationStep: jest.fn() }));
 const mockQueryClient = { setQueryData: jest.fn(), invalidateQueries: jest.fn() };
 jest.mock('@tanstack/react-query', () => ({ useQueryClient: () => mockQueryClient }));
+jest.mock('../MyProducts/useCanSeeCertification', () => ({ useCanSeeCertification: jest.fn() }));
 jest.mock('./CertificationRunWithdrawAction', () => ({
   CertificationRunWithdrawAction: ({ status }: { status: string }) => (
     <div data-testid="withdraw-action">{status}</div>
@@ -241,6 +246,7 @@ describe('CertificationPageExecution', () => {
     jest.resetAllMocks();
     mockParams = { asId: '2', runId: '7' };
     mockRun();
+    (useCanSeeCertification as jest.Mock).mockReturnValue({ canRun: false });
     refetch = jest.fn();
     runState = {
       mutate: jest.fn(),
@@ -1096,6 +1102,24 @@ describe('CertificationPageExecution', () => {
       expect(screen.getByRole('alert').textContent).toBe(CERT_RUN_CATALOG_OUTDATED);
       expect(screen.queryByText('Enter Validation Parameters')).toBeNull();
       expect(screen.queryByRole('textbox')).toBeNull();
+    });
+
+    it('adds the withdraw hint when the user can withdraw the outdated run', () => {
+      (useCanSeeCertification as jest.Mock).mockReturnValue({ canRun: true });
+      mockRunState(true, { runId: 7, status: 'DRAFT', canExecuteSteps: true });
+      renderOutdatedSis(1);
+
+      expect(screen.getByRole('alert').textContent).toBe(
+        `${CERT_RUN_CATALOG_OUTDATED} ${CERT_RUN_CATALOG_OUTDATED_WITHDRAW_HINT}`,
+      );
+    });
+
+    it('leaves the withdraw hint out of an outdated run that cannot be withdrawn', () => {
+      (useCanSeeCertification as jest.Mock).mockReturnValue({ canRun: true });
+      mockRunState(false, { runId: 7, status: 'APPROVED', canExecuteSteps: false });
+      renderOutdatedSis(1);
+
+      expect(screen.getByRole('alert').textContent).toBe(CERT_RUN_CATALOG_OUTDATED);
     });
 
     it('does not show that text for an SIS run', () => {
