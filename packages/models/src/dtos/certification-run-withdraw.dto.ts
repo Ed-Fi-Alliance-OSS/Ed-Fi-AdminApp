@@ -13,7 +13,7 @@ export const CERT_RUN_WITHDRAW_MESSAGES = {
   reasonRequired: 'Write a reason before you withdraw the run.',
 };
 
-/** Body of the withdraw endpoint. The reason is optional here; the API may require it. */
+/** Body of the withdraw endpoint. The API refuses a missing or blank reason. */
 export class PostCertificationRunWithdrawDto {
   @Expose()
   @IsOptional()

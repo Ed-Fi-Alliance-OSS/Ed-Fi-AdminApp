@@ -9,6 +9,7 @@ import {
 } from '@nestjs/common';
 import {
   CertificationRun,
+  CertificationRunComment,
   CertificationRunEvent,
   CertificationRunScenario,
   ScenarioCatalog,
@@ -1437,5 +1438,118 @@ describe('CertificationService.sendToReview', () => {
       message: CERT_RUN_MESSAGES.notAllScenariosCompleted,
     });
     expect(runRow.status).toBe('DRAFT');
+  });
+});
+
+describe('CertificationService.withdraw', () => {
+  let runUpdate: jest.Mock;
+  let eventInsert: jest.Mock;
+  let commentSave: jest.Mock;
+  let commentCreate: jest.Mock;
+  let dataSource: { transaction: jest.Mock };
+  let runRow: { status: string };
+  let service: CertificationService;
+
+  const run = (status: string, catalogVersionId: number | null = 11) =>
+    ({ certificationRunId: 7, status, catalogVersionId }) as Parameters<
+      CertificationService['withdraw']
+    >[0];
+
+  beforeEach(() => {
+    runRow = { status: 'DRAFT' };
+    runUpdate = jest.fn(async (_where, set: { status: string }) => {
+      runRow.status = set.status;
+      return { affected: 1 };
+    });
+    eventInsert = jest.fn().mockResolvedValue({});
+    commentCreate = jest.fn((value) => value);
+    commentSave = jest.fn(async (value) => ({ ...value, certificationRunCommentId: 21 }));
+    const em: Record<string, Record<string, jest.Mock>> = {
+      [CertificationRun.name]: { update: runUpdate },
+      [CertificationRunEvent.name]: { insert: eventInsert },
+      [CertificationRunComment.name]: { create: commentCreate, save: commentSave },
+    };
+    dataSource = {
+      transaction: jest.fn(async (work) => {
+        const before = { ...runRow };
+        try {
+          return await work({ getRepository: (entity: { name: string }) => em[entity.name] });
+        } catch (error) {
+          runRow = before;
+          throw error;
+        }
+      }),
+    };
+    service = new CertificationService(
+      {} as never,
+      {} as never,
+      {} as never,
+      {} as never,
+      {} as never,
+      dataSource as never,
+      {} as never,
+      {} as never,
+    );
+  });
+
+  it.each([['DRAFT'], ['CHANGES_REQUESTED']])('withdraws a %s run', async (from) => {
+    runRow.status = from;
+    await expect(service.withdraw(run(from), 4, '  No longer certifying  ')).resolves.toBe(
+      'WITHDRAWN',
+    );
+    expect(commentSave).toHaveBeenCalledWith({
+      certificationRunId: 7,
+      authorId: 4,
+      decision: 'WITHDRAWN',
+      text: 'No longer certifying',
+    });
+    expect(runUpdate).toHaveBeenCalledWith(
+      { certificationRunId: 7, status: from },
+      expect.objectContaining({ status: 'WITHDRAWN' }),
+    );
+    expect(eventInsert).toHaveBeenCalledWith(
+      expect.objectContaining({
+        certificationRunId: 7,
+        event: 'WITHDRAWN',
+        fromStatus: from,
+        toStatus: 'WITHDRAWN',
+        userId: 4,
+        certificationRunCommentId: 21,
+      }),
+    );
+  });
+
+  it.each([
+    'READY_FOR_REVIEW',
+    'READY_FOR_REVIEW_WITH_CHANGES',
+    'IN_REVIEW',
+    'APPROVED',
+    'REJECTED',
+    'WITHDRAWN',
+  ])('refuses a %s run with 409 without opening a transaction', async (from) => {
+    await expect(service.withdraw(run(from), 4, 'x')).rejects.toMatchObject({
+      status: 409,
+      message: CERT_RUN_MESSAGES.invalidTransition,
+    });
+    expect(dataSource.transaction).not.toHaveBeenCalled();
+  });
+
+  it.each([['   '], [undefined]])('refuses the reason %j with 400', async (reason) => {
+    await expect(service.withdraw(run('DRAFT'), 4, reason)).rejects.toMatchObject({
+      status: 400,
+    });
+    expect(dataSource.transaction).not.toHaveBeenCalled();
+  });
+
+  it('returns 409 and rolls back when the run changed meanwhile', async () => {
+    runUpdate.mockResolvedValue({ affected: 0 });
+    await expect(service.withdraw(run('DRAFT'), 4, 'x')).rejects.toMatchObject({ status: 409 });
+    expect(runRow.status).toBe('DRAFT');
+    expect(eventInsert).not.toHaveBeenCalled();
+  });
+
+  it('withdraws a run with no catalog version', async () => {
+    await expect(service.withdraw(run('DRAFT', null), 4, 'x')).resolves.toBe('WITHDRAWN');
+    expect(eventInsert).toHaveBeenCalledWith(expect.objectContaining({ catalogVersionId: null }));
   });
 });

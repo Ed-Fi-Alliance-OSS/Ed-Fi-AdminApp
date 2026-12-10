@@ -1,6 +1,8 @@
 import {
   CERT_FORMER_REVIEWER_NAME,
   CERT_FORMER_USER_NAME,
+  CERT_REVIEW_DECISION,
+  CertReviewDecision,
   CERT_MODEL,
   CERT_RUN_EVENT,
   CERT_RUN_STATUS,
@@ -43,7 +45,7 @@ import {
   ServiceUnavailableException,
 } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
-import { DataSource, IsNull, Not, Repository } from 'typeorm';
+import { DataSource, In, IsNull, Not, Repository } from 'typeorm';
 import { checkId } from '../auth/helpers/where-ids';
 import { ValidationHttpException } from '../utils';
 import { ArtifactService } from './artifact/artifact.service';
@@ -233,7 +235,11 @@ export class CertificationRunsService {
 
   async findRunComments(runId: number): Promise<CertificationRunCommentDto[]> {
     const comments = await this.commentRepository.find({
-      where: { certificationRunId: runId, text: Not(IsNull()) },
+      where: {
+        certificationRunId: runId,
+        text: Not(IsNull()),
+        decision: In(Object.values(CERT_REVIEW_DECISION)),
+      },
       relations: { author: true },
       order: { createdAt: 'DESC', certificationRunCommentId: 'DESC' },
     });
@@ -242,7 +248,8 @@ export class CertificationRunsService {
         commentId: comment.certificationRunCommentId,
         createdAt: comment.createdAt.toISOString(),
         reviewerName: comment.author?.displayName ?? CERT_FORMER_REVIEWER_NAME,
-        decision: comment.decision,
+        // The query above only returns reviewer decisions, never a withdrawal.
+        decision: comment.decision as CertReviewDecision,
         text: comment.text,
       }),
     );

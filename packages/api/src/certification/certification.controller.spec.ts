@@ -183,6 +183,52 @@ describe('CertificationController', () => {
     });
   });
 
+  describe('withdraw', () => {
+    const dto = { runId: 7, status: 'WITHDRAWN', canExecuteSteps: false };
+
+    beforeEach(() => {
+      runsService = {
+        findTeamRun: jest.fn().mockResolvedValue(certificationRun),
+        toDto: jest.fn().mockReturnValue(dto),
+      } as never;
+    });
+
+    it("withdraws the team's run with the reason and returns it with its new status", async () => {
+      const service = { withdraw: jest.fn().mockResolvedValue('WITHDRAWN') };
+
+      const result = await make(service).withdraw(2, edfiTenant, 7, validOdsIds, { reason: 'x' }, {
+        id: 9,
+      } as never);
+
+      expectTeamRunLookup();
+      expect(service.withdraw).toHaveBeenCalledWith(certificationRun, 9, 'x');
+      expect((runsService as unknown as { toDto: jest.Mock }).toDto).toHaveBeenCalledWith({
+        ...certificationRun,
+        status: 'WITHDRAWN',
+      });
+      expect(result).toBe(dto);
+    });
+
+    it('is a 404 for a run outside the data stores the user may run', async () => {
+      runsService.findTeamRun.mockRejectedValue(new NotFoundException());
+      const service = { withdraw: jest.fn() };
+
+      await expect(
+        make(service).withdraw(2, edfiTenant, 7, validOdsIds, { reason: 'x' }, {
+          id: 9,
+        } as never),
+      ).rejects.toBeInstanceOf(NotFoundException);
+      expect(service.withdraw).not.toHaveBeenCalled();
+    });
+
+    it('is a POST to withdraw, guarded by certification:run', () => {
+      const handler = CertificationController.prototype.withdraw;
+      expect(Reflect.getMetadata(PATH_METADATA, handler)).toBe('withdraw');
+      expect(Reflect.getMetadata(HTTP_CODE_METADATA, handler)).toBe(200);
+      expect(authorizeOf('withdraw')).toEqual({ privilege: RUN, subject });
+    });
+  });
+
   describe('getStepRuns', () => {
     it("reads the scenario's results from the team's run", async () => {
       const stepRuns = { scenarioStatus: null, steps: [] };
