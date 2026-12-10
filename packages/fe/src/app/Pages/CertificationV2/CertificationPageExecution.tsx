@@ -37,6 +37,7 @@ import {
 } from '../../api-v2/useRunCertificationStep';
 import { CertificationAuthenticateForm } from './CertificationAuthenticateForm';
 import { isAuthValidFor, useCertificationAuth } from './CertificationAuthContext';
+import { CertificationRunWithdrawAction } from './CertificationRunWithdrawAction';
 import { CertificationStepName } from './CertificationStepName';
 import {
   canRunStepIn,
@@ -536,6 +537,14 @@ export const CertificationPageExecution = () => {
             >
               Back
             </Button>
+            {scenarioStatuses.run && (
+              <CertificationRunWithdrawAction
+                teamId={teamId}
+                edfiTenantId={edfiTenantId}
+                runId={runId}
+                status={scenarioStatuses.run.status}
+              />
+            )}
           </ButtonGroup>
         </Box>
       </chakra.form>

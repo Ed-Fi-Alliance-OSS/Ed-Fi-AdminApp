@@ -18,6 +18,9 @@ jest.mock('./useSendCertificationRunToReview', () => ({
   useSendCertificationRunToReview: jest.fn(),
 }));
 // The notice reads the run's history through React Query; its own spec covers what it says.
+jest.mock('./CertificationRunWithdrawAction', () => ({
+  CertificationRunWithdrawAction: () => null,
+}));
 jest.mock('./CertificationRunApprovedNotice', () => ({
   CertificationRunApprovedNotice: () => 'Approved notice',
 }));
@@ -67,6 +70,17 @@ describe('CertificationRunReviewBar', () => {
     render(bar({ statusByScenarioId: { 1: 'completed', 2: 'failed' } }));
     expect(screen.getByText('Draft')).toBeTruthy();
     expect(screen.getByText('1 of 3 scenarios successful')).toBeTruthy();
+  });
+
+  it('shows a withdrawn run as locked, with Send to Review disabled', () => {
+    render(bar({ status: 'WITHDRAWN' }));
+    expect(screen.getByText('Withdrawn')).toBeTruthy();
+    expect(
+      screen.getByText(
+        "This run was withdrawn. Steps can't be executed. Request a new run to certify this data store again.",
+      ),
+    ).toBeTruthy();
+    expect(sendButton().disabled).toBe(true);
   });
 
   it.each(['DRAFT', 'CHANGES_REQUESTED'] as const)(

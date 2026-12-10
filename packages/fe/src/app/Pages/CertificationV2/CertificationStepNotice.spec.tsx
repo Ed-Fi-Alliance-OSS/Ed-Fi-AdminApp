@@ -1,5 +1,11 @@
 import 'reflect-metadata';
-import { canRunStepIn, stepNoticeStateOf } from './CertificationStepNotice';
+import { ChakraProvider } from '@chakra-ui/react';
+import { render, screen } from '@testing-library/react';
+import {
+  canRunStepIn,
+  CertificationStepNotice,
+  stepNoticeStateOf,
+} from './CertificationStepNotice';
 
 const runnable = {
   runModel: 'MTSS' as const,
@@ -56,5 +62,16 @@ describe('canRunStepIn', () => {
     expect(canRunStepIn({ kind: 'pathTaken', takenPathChoice: 1 })).toBe(false);
     expect(canRunStepIn({ kind: 'blocked', missingNeeds: missing })).toBe(false);
     expect(canRunStepIn({ kind: 'catalogOutdated' })).toBe(false);
+  });
+});
+
+describe('CertificationStepNotice', () => {
+  it('tells the user to withdraw an outdated run to start a new one', () => {
+    render(
+      <ChakraProvider>
+        <CertificationStepNotice state={{ kind: 'catalogOutdated' }} />
+      </ChakraProvider>,
+    );
+    expect(screen.getByRole('alert').textContent).toContain('Withdraw it to start a new run');
   });
 });

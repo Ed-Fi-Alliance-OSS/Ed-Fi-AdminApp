@@ -66,6 +66,11 @@ jest.mock('./useCertificationStepSnapshot', () => ({
 jest.mock('../../api-v2/useRunCertificationStep', () => ({ useRunCertificationStep: jest.fn() }));
 const mockQueryClient = { setQueryData: jest.fn(), invalidateQueries: jest.fn() };
 jest.mock('@tanstack/react-query', () => ({ useQueryClient: () => mockQueryClient }));
+jest.mock('./CertificationRunWithdrawAction', () => ({
+  CertificationRunWithdrawAction: ({ status }: { status: string }) => (
+    <div data-testid="withdraw-action">{status}</div>
+  ),
+}));
 jest.mock('./CertificationAuthenticateForm', () => ({
   CertificationAuthenticateForm: () => <div data-testid="auth-form" />,
 }));
@@ -498,6 +503,24 @@ describe('CertificationPageExecution', () => {
     (useCertificationSelection as jest.Mock).mockReturnValue({ scenarioId: undefined });
     render(<CertificationPageExecution />);
     expect(mockNavigate).toHaveBeenCalledWith('/as/2/certification/runs/7', { replace: true });
+  });
+
+  it("offers Withdraw with the status the page's statuses read has", () => {
+    mockRunState(true, { runId: 7, status: 'CHANGES_REQUESTED', canExecuteSteps: true });
+    (useCertificationSelection as jest.Mock).mockReturnValue({
+      scenarioId: firstScenario.scenarioId,
+    });
+    render(<CertificationPageExecution />);
+    expect(screen.getByTestId('withdraw-action').textContent).toBe('CHANGES_REQUESTED');
+  });
+
+  it('offers no Withdraw until the run status has loaded', () => {
+    mockRunState(true, undefined);
+    (useCertificationSelection as jest.Mock).mockReturnValue({
+      scenarioId: firstScenario.scenarioId,
+    });
+    render(<CertificationPageExecution />);
+    expect(screen.queryByTestId('withdraw-action')).toBeNull();
   });
 
   it('renders nothing and does not redirect while the run loads', () => {
