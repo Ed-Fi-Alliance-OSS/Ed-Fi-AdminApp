@@ -2,13 +2,16 @@ import 'reflect-metadata';
 import { ChakraProvider } from '@chakra-ui/react';
 import { CertRunStatus } from '@edanalytics/models';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
-import { useCanSeeCertification } from '../MyProducts/useCanSeeCertification';
+import { useAuthorize } from '../../helpers';
 import { CertificationRunWithdrawAction } from './CertificationRunWithdrawAction';
 import { useWithdrawCertificationRun } from './useWithdrawCertificationRun';
 
 jest.mock('../../api', () => ({ methods: {} }));
 jest.mock('../../api-v2/apiClient', () => ({ apiClient: {} }));
-jest.mock('../MyProducts/useCanSeeCertification', () => ({ useCanSeeCertification: jest.fn() }));
+jest.mock('../../helpers', () => ({
+  ...jest.requireActual('../../helpers/authConfigHelpers'),
+  useAuthorize: jest.fn(),
+}));
 jest.mock('./useWithdrawCertificationRun', () => ({ useWithdrawCertificationRun: jest.fn() }));
 const mockPopBanner = jest.fn();
 jest.mock('../../Layout/FeedbackBanner', () => ({ usePopBanner: () => mockPopBanner }));
@@ -18,7 +21,13 @@ describe('CertificationRunWithdrawAction', () => {
 
   const action = (status: CertRunStatus = 'DRAFT') => (
     <ChakraProvider>
-      <CertificationRunWithdrawAction teamId={2} edfiTenantId={10} runId={7} status={status} />
+      <CertificationRunWithdrawAction
+        teamId={2}
+        edfiTenantId={10}
+        odsId={4}
+        runId={7}
+        status={status}
+      />
     </ChakraProvider>
   );
   const open = () => fireEvent.click(screen.getByRole('button', { name: 'Withdraw' }));
@@ -34,7 +43,7 @@ describe('CertificationRunWithdrawAction', () => {
       mutateAsync,
       isPending: false,
     }));
-    (useCanSeeCertification as jest.Mock).mockReturnValue({ canRun: true });
+    (useAuthorize as jest.Mock).mockReturnValue(true);
   });
 
   it.each(['DRAFT', 'CHANGES_REQUESTED'] as const)('shows Withdraw for a %s run', (status) => {
@@ -50,8 +59,16 @@ describe('CertificationRunWithdrawAction', () => {
     },
   );
 
-  it('shows nothing without certification:run', () => {
-    (useCanSeeCertification as jest.Mock).mockReturnValue({ canRun: false });
+  it("checks certification:run on the run's own data store", () => {
+    render(action());
+    expect(useAuthorize).toHaveBeenCalledWith({
+      privilege: 'team.sb-environment.edfi-tenant.ods.certification:run',
+      subject: { teamId: 2, edfiTenantId: 10, id: 4 },
+    });
+  });
+
+  it('shows nothing without certification:run on the data store', () => {
+    (useAuthorize as jest.Mock).mockReturnValue(false);
     render(action());
     expect(screen.queryByRole('button', { name: 'Withdraw' })).toBeNull();
   });
@@ -106,5 +123,22 @@ describe('CertificationRunWithdrawAction', () => {
     expect(await screen.findByText('This run can no longer be withdrawn.')).toBeTruthy();
     expect(screen.getByText('Withdraw this run?')).toBeTruthy();
     expect(mockPopBanner).not.toHaveBeenCalled();
+  });
+
+  it('keeps the refusal visible when the refreshed run can no longer be withdrawn', async () => {
+    mutateAsync.mockRejectedValue({
+      statusCode: 409,
+      message: 'This run can no longer be withdrawn.',
+    });
+    const { rerender } = render(action());
+    open();
+    typeReason('stuck on old catalog');
+    fireEvent.click(confirmButton());
+    await screen.findByText('This run can no longer be withdrawn.');
+
+    rerender(action('READY_FOR_REVIEW'));
+
+    expect(screen.getByText('This run can no longer be withdrawn.')).toBeTruthy();
+    expect(confirmButton().disabled).toBe(true);
   });
 });

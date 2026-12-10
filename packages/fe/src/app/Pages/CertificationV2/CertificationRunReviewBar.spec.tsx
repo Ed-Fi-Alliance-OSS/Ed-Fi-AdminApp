@@ -34,6 +34,7 @@ type BarProps = ComponentProps<typeof CertificationRunReviewBar>;
 const baseProps: BarProps = {
   teamId: 2,
   edfiTenantId: 10,
+  odsId: 4,
   runId: 7,
   status: 'DRAFT',
   scenarios: [1, 2, 3].map((scenarioId) => ({ scenarioId, pathGroup: null })),

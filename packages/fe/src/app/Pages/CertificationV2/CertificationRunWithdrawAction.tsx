@@ -25,6 +25,7 @@ import { useWithdrawCertificationRun } from './useWithdrawCertificationRun';
 type CertificationRunWithdrawActionProps = {
   teamId: number;
   edfiTenantId: number;
+  odsId: number;
   runId: number;
   status: CertRunStatus;
 };
@@ -32,10 +33,11 @@ type CertificationRunWithdrawActionProps = {
 export const CertificationRunWithdrawAction = ({
   teamId,
   edfiTenantId,
+  odsId,
   runId,
   status,
 }: CertificationRunWithdrawActionProps) => {
-  const canWithdraw = useCanWithdrawCertificationRun(teamId, status);
+  const canWithdraw = useCanWithdrawCertificationRun(teamId, edfiTenantId, odsId, status);
   const { isOpen, onOpen, onClose } = useDisclosure();
   const withdraw = useWithdrawCertificationRun();
   const popBanner = usePopBanner();
@@ -44,7 +46,8 @@ export const CertificationRunWithdrawAction = ({
   // The confirm button's pending state arrives a render late, so a fast second click must not post again.
   const isWithdrawing = useRef(false);
 
-  if (!canWithdraw) return null;
+  // A refusal refreshes the run, which can make it unwithdrawable; keep the dialog so its error stays visible.
+  if (!canWithdraw && !isOpen) return null;
 
   const trimmed = reason.trim();
 
@@ -55,7 +58,7 @@ export const CertificationRunWithdrawAction = ({
   };
 
   const confirm = async () => {
-    if (isWithdrawing.current || trimmed === '') return;
+    if (isWithdrawing.current || trimmed === '' || !canWithdraw) return;
     isWithdrawing.current = true;
     setError(null);
     try {
@@ -121,7 +124,7 @@ export const CertificationRunWithdrawAction = ({
               colorScheme="red"
               onClick={confirm}
               isLoading={withdraw.isPending}
-              isDisabled={trimmed === '' || withdraw.isPending}
+              isDisabled={trimmed === '' || withdraw.isPending || !canWithdraw}
             >
               Withdraw
             </Button>

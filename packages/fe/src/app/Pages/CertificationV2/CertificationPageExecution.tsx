@@ -178,6 +178,8 @@ export const CertificationPageExecution = () => {
   });
   const canWithdraw = useCanWithdrawCertificationRun(
     teamId,
+    edfiTenantId,
+    odsId,
     scenarioStatuses.run?.status ?? certificationRun?.status,
   );
   const isAuthenticated = isAuthValidFor(auth, edfiTenantId, odsId);
@@ -542,10 +544,11 @@ export const CertificationPageExecution = () => {
             >
               Back
             </Button>
-            {scenarioStatuses.run && (
+            {scenarioStatuses.run && odsId !== undefined && (
               <CertificationRunWithdrawAction
                 teamId={teamId}
                 edfiTenantId={edfiTenantId}
+                odsId={odsId}
                 runId={runId}
                 status={scenarioStatuses.run.status}
               />

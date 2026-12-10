@@ -38,6 +38,7 @@ const LOCKED_NOTE: Partial<Record<CertRunStatus, string>> = {
 type CertificationRunReviewBarProps = {
   teamId: number;
   edfiTenantId: number;
+  odsId: number;
   runId: number;
   status: CertRunStatus;
   /** Every scenario of the run's catalog, whatever the page's domain filter shows. */
@@ -55,6 +56,7 @@ type CertificationRunReviewBarProps = {
 export const CertificationRunReviewBar = ({
   teamId,
   edfiTenantId,
+  odsId,
   runId,
   status,
   scenarios,
@@ -131,6 +133,7 @@ export const CertificationRunReviewBar = ({
         <CertificationRunWithdrawAction
           teamId={teamId}
           edfiTenantId={edfiTenantId}
+          odsId={odsId}
           runId={runId}
           status={status}
         />

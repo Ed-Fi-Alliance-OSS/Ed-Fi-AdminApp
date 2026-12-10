@@ -4,7 +4,7 @@ import {
   CERT_RUN_CATALOG_OUTDATED_WITHDRAW_HINT,
 } from '@edanalytics/models';
 import { fireEvent, render, screen, within } from '@testing-library/react';
-import { useCanSeeCertification } from '../MyProducts/useCanSeeCertification';
+import { useAuthorize } from '../../helpers';
 import { CertificationScenariosPage } from './CertificationScenariosPage';
 import { useCertificationSelection } from './useCertificationSelection';
 import { useCertificationAuth } from './CertificationAuthContext';
@@ -31,6 +31,8 @@ jest.mock('../../helpers', () => ({
   getOdsTerminology: (version: string | undefined) => ({
     singular: version === 'v3' ? 'Data Store' : 'ODS',
   }),
+  ...jest.requireActual('../../helpers/authConfigHelpers'),
+  useAuthorize: jest.fn(),
   useNavContext: jest.fn(),
 }));
 jest.mock('./useCertificationSelection', () => ({ useCertificationSelection: jest.fn() }));
@@ -46,7 +48,6 @@ jest.mock('./useCertificationRun', () => ({
 jest.mock('./useCertificationScenarioStatuses', () => ({
   useCertificationScenarioStatuses: jest.fn(),
 }));
-jest.mock('../MyProducts/useCanSeeCertification', () => ({ useCanSeeCertification: jest.fn() }));
 jest.mock('./CertificationAuthenticateForm', () => ({
   CertificationAuthenticateForm: (p: { teamId: number; edfiTenantId?: number; odsId?: number }) => (
     <div
@@ -206,7 +207,6 @@ describe('CertificationScenariosPage', () => {
     });
     (useCertificationCatalog as jest.Mock).mockReturnValue(loadedCatalog);
     (useCertificationScenarioStatuses as jest.Mock).mockReturnValue(loadedStatuses());
-    (useCanSeeCertification as jest.Mock).mockReturnValue({ canRun: false });
   });
 
   describe('the run', () => {
@@ -498,6 +498,7 @@ describe('CertificationScenariosPage', () => {
       expect(mockReviewBarProps).toEqual({
         teamId: 2,
         edfiTenantId: 10,
+        odsId: 5,
         runId: 7,
         status: 'DRAFT',
         scenarios: catalogDomains.flatMap((domain) => domain.scenarios),
@@ -636,7 +637,7 @@ describe('CertificationScenariosPage', () => {
 
       it('is shown on a Draft run the user can run', () => {
         outdatedCatalog();
-        (useCanSeeCertification as jest.Mock).mockReturnValue({ canRun: true });
+        (useAuthorize as jest.Mock).mockReturnValue(true);
         render(<CertificationScenariosPage />);
 
         expect(
@@ -649,16 +650,16 @@ describe('CertificationScenariosPage', () => {
       it('is left out of an Approved run', () => {
         outdatedCatalog();
         withStatus('APPROVED');
-        (useCanSeeCertification as jest.Mock).mockReturnValue({ canRun: true });
+        (useAuthorize as jest.Mock).mockReturnValue(true);
         render(<CertificationScenariosPage />);
 
         expect(screen.getByText(CERT_RUN_CATALOG_OUTDATED)).toBeTruthy();
         expect(screen.queryByText(/Withdraw it to start/)).toBeNull();
       });
 
-      it('is left out when the user cannot run certification', () => {
+      it('is left out when the user cannot run certification on the data store', () => {
         outdatedCatalog();
-        (useCanSeeCertification as jest.Mock).mockReturnValue({ canRun: false });
+        (useAuthorize as jest.Mock).mockReturnValue(false);
         render(<CertificationScenariosPage />);
 
         expect(screen.getByText(CERT_RUN_CATALOG_OUTDATED)).toBeTruthy();

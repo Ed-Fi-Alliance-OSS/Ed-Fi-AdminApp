@@ -4,7 +4,7 @@ import {
   CERT_RUN_CATALOG_OUTDATED_WITHDRAW_HINT,
 } from '@edanalytics/models';
 import { fireEvent, render, screen, within } from '@testing-library/react';
-import { useCanSeeCertification } from '../MyProducts/useCanSeeCertification';
+import { useAuthorize } from '../../helpers';
 import { CertificationPageExecution } from './CertificationPageExecution';
 import { useCertificationSelection } from './useCertificationSelection';
 import { useCertificationAuth } from './CertificationAuthContext';
@@ -29,7 +29,11 @@ jest.mock('@edanalytics/common-ui', () => ({
   PageTemplate: ({ children }: { children: React.ReactNode }) => <div>{children}</div>,
 }));
 // paths.ts only needs useNavContext from the helpers barrel, which pulls in ESM-only modules.
-jest.mock('../../helpers', () => ({ useNavContext: jest.fn() }));
+jest.mock('../../helpers', () => ({
+  ...jest.requireActual('../../helpers/authConfigHelpers'),
+  useAuthorize: jest.fn(),
+  useNavContext: jest.fn(),
+}));
 jest.mock('./useCertificationRun', () => ({
   useCertificationRun: jest.fn(),
   toRunId: (value: string | undefined) => Number(value) || undefined,
@@ -70,7 +74,6 @@ jest.mock('./useCertificationStepSnapshot', () => ({
 jest.mock('../../api-v2/useRunCertificationStep', () => ({ useRunCertificationStep: jest.fn() }));
 const mockQueryClient = { setQueryData: jest.fn(), invalidateQueries: jest.fn() };
 jest.mock('@tanstack/react-query', () => ({ useQueryClient: () => mockQueryClient }));
-jest.mock('../MyProducts/useCanSeeCertification', () => ({ useCanSeeCertification: jest.fn() }));
 jest.mock('./CertificationRunWithdrawAction', () => ({
   CertificationRunWithdrawAction: ({ status }: { status: string }) => (
     <div data-testid="withdraw-action">{status}</div>
@@ -246,7 +249,6 @@ describe('CertificationPageExecution', () => {
     jest.resetAllMocks();
     mockParams = { asId: '2', runId: '7' };
     mockRun();
-    (useCanSeeCertification as jest.Mock).mockReturnValue({ canRun: false });
     refetch = jest.fn();
     runState = {
       mutate: jest.fn(),
@@ -1105,7 +1107,7 @@ describe('CertificationPageExecution', () => {
     });
 
     it('adds the withdraw hint when the user can withdraw the outdated run', () => {
-      (useCanSeeCertification as jest.Mock).mockReturnValue({ canRun: true });
+      (useAuthorize as jest.Mock).mockReturnValue(true);
       mockRunState(true, { runId: 7, status: 'DRAFT', canExecuteSteps: true });
       renderOutdatedSis(1);
 
@@ -1115,7 +1117,7 @@ describe('CertificationPageExecution', () => {
     });
 
     it('leaves the withdraw hint out of an outdated run that cannot be withdrawn', () => {
-      (useCanSeeCertification as jest.Mock).mockReturnValue({ canRun: true });
+      (useAuthorize as jest.Mock).mockReturnValue(true);
       mockRunState(false, { runId: 7, status: 'APPROVED', canExecuteSteps: false });
       renderOutdatedSis(1);
 

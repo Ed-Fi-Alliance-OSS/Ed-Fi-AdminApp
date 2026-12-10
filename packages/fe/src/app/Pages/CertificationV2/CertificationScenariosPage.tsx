@@ -134,6 +134,8 @@ export const CertificationScenariosPage = () => {
 
   const canWithdraw = useCanWithdrawCertificationRun(
     teamId,
+    run?.edfiTenantId,
+    run?.odsId,
     scenarioStatuses.run?.status ?? run?.status,
   );
   const isAuthenticated = isAuthValidFor(auth, run?.edfiTenantId, run?.odsId);
@@ -222,6 +224,7 @@ export const CertificationScenariosPage = () => {
         <CertificationRunReviewBar
           teamId={teamId}
           edfiTenantId={run.edfiTenantId}
+          odsId={run.odsId}
           runId={run.runId}
           // The statuses read refetches after step runs and sends, so it has the newest status.
           status={scenarioStatuses.run?.status ?? run.status}
