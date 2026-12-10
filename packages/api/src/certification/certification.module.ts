@@ -30,6 +30,7 @@ import {
   CertificationTeamRunsController,
 } from './certification-runs.controller';
 import { CertificationRunsService } from './certification-runs.service';
+import { CertificationScenarioProgressService } from './certification-scenario-progress.service';
 import { CertificationStepRunsService } from './certification-step-runs.service';
 import { CertificationService } from './certification.service';
 import { CertificationTargetService } from './certification-target.service';
@@ -72,6 +73,7 @@ import { CertificationTeamDashboardService } from './certification-team-dashboar
   providers: [
     CertificationDashboardService,
     CertificationRunListService,
+    CertificationScenarioProgressService,
     CertificationTeamDashboardService,
     CertificationReviewService,
     CertificationService,

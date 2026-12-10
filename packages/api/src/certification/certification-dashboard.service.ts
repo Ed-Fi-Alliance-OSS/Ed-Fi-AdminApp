@@ -7,12 +7,12 @@ import {
   CertificationDashboardCountsDto,
   CertificationDashboardDto,
   CertificationDashboardListDto,
-  CertificationDashboardRunDto,
 } from '@edanalytics/models';
 import { CertificationRun } from '@edanalytics/models-server';
 import { Injectable } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
+import { toRunRow } from './certification-run-row';
 
 /**
  * Read-only data behind the global Certification dashboard (AC-672): review-status counts and two
@@ -66,7 +66,7 @@ export class CertificationDashboardService {
       this.waitingQuery([CERT_RUN_STATUS.IN_REVIEW]),
     ]);
     return {
-      rows: [...queued, ...inReview].slice(0, CERT_DASHBOARD_WAITING_LIMIT).map(toRow),
+      rows: [...queued, ...inReview].slice(0, CERT_DASHBOARD_WAITING_LIMIT).map(toRunRow),
       total: queuedTotal + inReviewTotal,
     };
   }
@@ -85,7 +85,7 @@ export class CertificationDashboardService {
       .addOrderBy('run.certificationRunId', 'DESC')
       .take(CERT_DASHBOARD_OTHERS_LIMIT)
       .getManyAndCount();
-    return { rows: runs.map(toRow), total };
+    return { rows: runs.map(toRunRow), total };
   }
 
   private listQuery(statuses: readonly string[]) {
@@ -98,16 +98,3 @@ export class CertificationDashboardService {
       .where('run.status IN (:...statuses)', { statuses });
   }
 }
-
-export const toRow = (run: CertificationRun): CertificationDashboardRunDto => ({
-  runId: run.certificationRunId,
-  teamName: run.team?.name ?? null,
-  sbEnvironmentName: run.edfiTenant?.sbEnvironment?.displayName ?? '',
-  edfiTenantName: run.edfiTenant?.name ?? '',
-  dataStore: run.ods ? (run.ods.odsInstanceName ?? run.ods.dbName) : null,
-  certificationModel: run.certificationModel,
-  status: run.status,
-  statusChangedAt: run.statusChangedAt.toISOString(),
-  submittedAt: run.submittedAt?.toISOString() ?? null,
-  updatedAt: run.updatedAt.toISOString(),
-});

@@ -1,7 +1,10 @@
 import { useQuery } from '@tanstack/react-query';
 import { apiClient } from '../../api-v2/apiClient';
 import { QUERY_KEYS } from '../../api-v2/queryKeys';
-import { CERTIFICATION_RUN_LIST_QUERY_KEY, useCertificationRunList } from './useCertificationRunList';
+import {
+  CERTIFICATION_RUN_LIST_QUERY_KEY,
+  useCertificationRunList,
+} from './useCertificationRunList';
 
 jest.mock('@tanstack/react-query', () => ({ useQuery: jest.fn() }));
 jest.mock('../../api-v2/apiClient', () => ({ apiClient: { get: jest.fn() } }));

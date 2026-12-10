@@ -42,9 +42,9 @@ describe('openDisabledReason', () => {
   });
 
   it.each([CERT_RUN_STATUS.DRAFT, CERT_RUN_STATUS.CHANGES_REQUESTED])(
-    'explains that %s was not sent for review',
+    'explains that the vendor is still working on %s',
     (status) => {
-      expect(openDisabledReason(status, true)).toBe('The vendor has not sent this run for review');
+      expect(openDisabledReason(status, true)).toBe('The vendor is still working on this run');
     },
   );
 

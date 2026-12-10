@@ -5,7 +5,7 @@ import {
   SbaaColumnDef,
   SbaaTableAllInOne,
 } from '@edanalytics/common-ui';
-import { CERT_RUN_STATUS_LABELS, CertificationDashboardRunDto } from '@edanalytics/models';
+import { CERT_RUN_STATUS_LABELS, CertificationQueueRunDto } from '@edanalytics/models';
 import { useQueryClient } from '@tanstack/react-query';
 import { useMemo } from 'react';
 import { Link as RouterLink } from 'react-router';
@@ -25,10 +25,13 @@ const READ_CERTIFICATION: AuthorizeConfig = {
   subject: { id: '__filtered__' },
 };
 
-type QueueTableRow = CertificationDashboardRunDto & {
+type QueueTableRow = CertificationQueueRunDto & {
   id: number;
   statusLabel: string;
 };
+
+const environmentAndTenant = (run: CertificationQueueRunDto) =>
+  `${run.sbEnvironmentName} / ${run.edfiTenantName}`;
 
 export const CertificationQueuePage = () => {
   const queryClient = useQueryClient();
@@ -54,9 +57,17 @@ export const CertificationQueuePage = () => {
   const columns = useMemo<SbaaColumnDef<QueueTableRow>[]>(
     () => [
       {
-        id: 'product',
-        header: 'Product',
-        accessorFn: (run) => run.dataStore ?? `${run.sbEnvironmentName} / ${run.edfiTenantName}`,
+        id: 'dataStore',
+        header: 'Data store',
+        accessorFn: (run) => [run.dataStore, environmentAndTenant(run)].filter(Boolean).join(' '),
+        cell: ({ row }) => (
+          <>
+            {row.original.dataStore ? <Text>{row.original.dataStore}</Text> : null}
+            <Text fontSize="sm" color="gray.600">
+              {environmentAndTenant(row.original)}
+            </Text>
+          </>
+        ),
       },
       {
         id: 'vendor',
@@ -64,6 +75,12 @@ export const CertificationQueuePage = () => {
         accessorFn: (run) => run.teamName ?? EMPTY,
       },
       { accessorKey: 'certificationModel', header: 'Model' },
+      {
+        id: 'scenarios',
+        header: 'Scenarios succeeded',
+        accessorFn: (run) => `${run.scenariosSucceeded} of ${run.scenariosTotal}`,
+        sortFn: (a, b) => a.original.scenariosSucceeded - b.original.scenariosSucceeded,
+      },
       {
         id: 'status',
         header: 'Status',

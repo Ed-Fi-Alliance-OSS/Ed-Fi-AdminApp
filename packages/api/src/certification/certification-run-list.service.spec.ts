@@ -14,20 +14,33 @@ const run = (id: number, overrides: Record<string, unknown> = {}) => ({
   ...overrides,
 });
 
-const setup = (runs: unknown[]) => {
+const setup = (
+  runs: unknown[],
+  progress: Record<number, { successful: number; total: number }> = {},
+) => {
   const builder: Record<string, jest.Mock> = {};
   builder.leftJoinAndSelect = jest.fn().mockReturnValue(builder);
   builder.getMany = jest.fn().mockResolvedValue(runs);
   const createQueryBuilder = jest.fn().mockReturnValue(builder);
-  const service = new CertificationRunListService({ createQueryBuilder } as never);
-  return { service, builder };
+  const scenarioProgressService = {
+    progressByRun: jest
+      .fn()
+      .mockImplementation(
+        async () => new Map(Object.entries(progress).map(([id, p]) => [Number(id), p])),
+      ),
+  };
+  const service = new CertificationRunListService(
+    { createQueryBuilder } as never,
+    scenarioProgressService as never,
+  );
+  return { service, builder, scenarioProgressService };
 };
 
 const idsOf = (list: { rows: { runId: number }[] }) => list.rows.map((row) => row.runId);
 
 describe('CertificationRunListService.getRuns', () => {
-  it('returns every run mapped to the dashboard row shape', async () => {
-    const { service } = setup([run(7)]);
+  it('returns every run mapped to the queue row shape with its scenario counts', async () => {
+    const { service } = setup([run(7)], { 7: { successful: 40, total: 45 } });
     await expect(service.getRuns()).resolves.toEqual({
       rows: [
         {
@@ -41,10 +54,26 @@ describe('CertificationRunListService.getRuns', () => {
           statusChangedAt: '2026-11-10T10:00:00.000Z',
           submittedAt: '2026-11-09T09:00:00.000Z',
           updatedAt: '2026-11-11T11:00:00.000Z',
+          scenariosSucceeded: 40,
+          scenariosTotal: 45,
         },
       ],
       total: 1,
     });
+  });
+
+  it('counts a run with no progress as 0 of 0', async () => {
+    const { service } = setup([run(7)]);
+    const { rows } = await service.getRuns();
+    expect(rows[0]).toMatchObject({ scenariosSucceeded: 0, scenariosTotal: 0 });
+  });
+
+  it('asks for the progress of every run, across all teams', async () => {
+    const { service, scenarioProgressService } = setup([run(1), run(2)]);
+    await service.getRuns();
+    const [runs, teamId] = scenarioProgressService.progressByRun.mock.calls[0];
+    expect(runs).toHaveLength(2);
+    expect(teamId).toBeUndefined();
   });
 
   it('joins team, tenant, environment and ODS and applies no filter or cap', async () => {

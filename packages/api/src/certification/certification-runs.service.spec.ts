@@ -4,6 +4,7 @@ import { CertificationRun, CertificationRunEvent, User } from '@edanalytics/mode
 import { In, IsNull, Not } from 'typeorm';
 import { ValidationHttpException } from '../utils';
 import { CertificationRunsService } from './certification-runs.service';
+import { CertificationScenarioProgressService } from './certification-scenario-progress.service';
 import { CERT_RUN_MESSAGES } from './certification.service';
 
 const sbEnvironment = { id: 1, displayName: 'Env One', odsDsVersion: '5.0.0' } as never;
@@ -91,8 +92,10 @@ describe('CertificationRunsService', () => {
       odsRepository as never,
       catalogVersionRepository as never,
       commentRepository as never,
-      scenarioRepository as never,
-      runScenarioRepository as never,
+      new CertificationScenarioProgressService(
+        scenarioRepository as never,
+        runScenarioRepository as never,
+      ),
       eventRepository as never,
       dataSource as never,
     );

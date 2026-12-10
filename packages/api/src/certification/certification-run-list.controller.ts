@@ -1,4 +1,4 @@
-import { toCertificationDashboardListDto } from '@edanalytics/models';
+import { toCertificationQueueListDto } from '@edanalytics/models';
 import { Controller, Get } from '@nestjs/common';
 import { ApiTags } from '@nestjs/swagger';
 import { Authorize } from '../auth/authorization';
@@ -13,6 +13,6 @@ export class CertificationRunListController {
   @Get()
   @Authorize({ privilege: 'certification:read', subject: { id: '__filtered__' } })
   async getRuns() {
-    return toCertificationDashboardListDto(await this.runListService.getRuns());
+    return toCertificationQueueListDto(await this.runListService.getRuns());
   }
 }

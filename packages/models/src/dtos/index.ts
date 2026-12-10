@@ -3,6 +3,7 @@ export * from './certification-token.dto';
 export * from './certification-run.dto';
 export * from './certification-run-history.dto';
 export * from './certification-dashboard.dto';
+export * from './certification-queue.dto';
 export * from './certification-team-dashboard.dto';
 export * from './certification-review.dto';
 export * from './certification-run-event.dto';

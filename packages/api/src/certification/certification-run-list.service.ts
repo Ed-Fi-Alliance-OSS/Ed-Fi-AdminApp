@@ -1,13 +1,14 @@
 import {
   CERT_REVIEW_QUEUE_STATUSES,
   CERT_RUN_STATUS,
-  CertificationDashboardListDto,
+  CertificationQueueListDto,
 } from '@edanalytics/models';
 import { CertificationRun } from '@edanalytics/models-server';
 import { Injectable } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
-import { toRow } from './certification-dashboard.service';
+import { toRunRow } from './certification-run-row';
+import { CertificationScenarioProgressService } from './certification-scenario-progress.service';
 
 const WAITING_GROUP = 0;
 const IN_REVIEW_GROUP = 1;
@@ -37,10 +38,11 @@ export class CertificationRunListService {
   constructor(
     @InjectRepository(CertificationRun)
     private readonly runRepository: Repository<CertificationRun>,
+    private readonly scenarioProgressService: CertificationScenarioProgressService,
   ) {}
 
   /** Waiting runs first, oldest submission first, then runs in review, then the rest newest first. */
-  async getRuns(): Promise<CertificationDashboardListDto> {
+  async getRuns(): Promise<CertificationQueueListDto> {
     const runs = await this.runRepository
       .createQueryBuilder('run')
       .leftJoinAndSelect('run.team', 'team')
@@ -48,7 +50,15 @@ export class CertificationRunListService {
       .leftJoinAndSelect('edfiTenant.sbEnvironment', 'sbEnvironment')
       .leftJoinAndSelect('run.ods', 'ods')
       .getMany();
-    const rows = runs.sort(compareRuns).map(toRow);
+    const sorted = runs.sort(compareRuns);
+    const progressByRun = await this.scenarioProgressService.progressByRun(sorted);
+    const rows = sorted.map((run) => {
+      const { successful, total } = progressByRun.get(run.certificationRunId) ?? {
+        successful: 0,
+        total: 0,
+      };
+      return { ...toRunRow(run), scenariosSucceeded: successful, scenariosTotal: total };
+    });
     return { rows, total: rows.length };
   }
 }

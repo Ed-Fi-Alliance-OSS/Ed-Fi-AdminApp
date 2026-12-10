@@ -4,7 +4,6 @@ import {
   CERT_MODEL,
   CERT_RUN_EVENT,
   CERT_RUN_STATUS,
-  CERT_SCENARIO_STATUS,
   CertificationLatestRunDto,
   CertificationRunCommentDto,
   CertificationRunDto,
@@ -15,7 +14,6 @@ import {
   Ids,
   SUPPORTED_CERT_MODELS,
   canExecuteSteps,
-  countReadyScenarios,
   isOpenRunStatus,
   toCertificationLatestRunDto,
   toCertificationRunCommentDto,
@@ -27,12 +25,10 @@ import {
   CatalogVersion,
   CertificationRun,
   CertificationRunComment,
-  CertificationRunScenario,
   CertificationRunEvent,
   EdfiTenant,
   Ods,
   SbEnvironment,
-  ScenarioCatalog,
   User,
 } from '@edanalytics/models-server';
 import {
@@ -47,6 +43,10 @@ import { DataSource, IsNull, Not, Repository } from 'typeorm';
 import { checkId } from '../auth/helpers/where-ids';
 import { ValidationHttpException } from '../utils';
 import { ArtifactService } from './artifact/artifact.service';
+import {
+  CertificationScenarioProgressService,
+  ScenarioProgress,
+} from './certification-scenario-progress.service';
 import { CERT_RUN_MESSAGES, openRunWhere } from './certification.service';
 
 export interface CreateRunParams {
@@ -68,12 +68,6 @@ export interface FindTeamRunParams {
   validOdsIds: (edfiTenantId: number) => Ids | undefined;
 }
 
-/** What a raw `COUNT(*)` or ID column holds: pgsql returns strings, mssql numbers. */
-type DbCount = number | string;
-const toCount = (value: DbCount) => Number(value);
-
-type GroupedScenario = Parameters<typeof countReadyScenarios>[0][number];
-
 /** Starts certification runs and finds them for a team (AC-651). */
 @Injectable()
 export class CertificationRunsService {
@@ -87,10 +81,7 @@ export class CertificationRunsService {
     private readonly catalogVersionRepository: Repository<CatalogVersion>,
     @InjectRepository(CertificationRunComment)
     private readonly commentRepository: Repository<CertificationRunComment>,
-    @InjectRepository(ScenarioCatalog)
-    private readonly scenarioRepository: Repository<ScenarioCatalog>,
-    @InjectRepository(CertificationRunScenario)
-    private readonly runScenarioRepository: Repository<CertificationRunScenario>,
+    private readonly scenarioProgressService: CertificationScenarioProgressService,
     @InjectRepository(CertificationRunEvent)
     private readonly eventRepository: Repository<CertificationRunEvent>,
     private readonly dataSource: DataSource,
@@ -147,24 +138,11 @@ export class CertificationRunsService {
     });
     if (runs.length === 0) return [];
 
-    const [scenariosByCatalog, completedByRun] = await Promise.all([
-      this.findEnabledScenariosByCatalog(runs),
-      this.findCompletedScenarioIdsByRun(params.teamId),
-    ]);
-    const countsFor = (run: CertificationRun) =>
-      countReadyScenarios(
-        run.catalogVersionId === null ? [] : (scenariosByCatalog.get(run.catalogVersionId) ?? []),
-        Object.fromEntries(
-          (completedByRun.get(run.certificationRunId) ?? []).map((id) => [
-            id,
-            CERT_SCENARIO_STATUS.completed,
-          ]),
-        ),
-      );
+    const progressByRun = await this.scenarioProgressService.progressByRun(runs, params.teamId);
 
     return toCertificationRunHistoryDto(
       runs.map((run) => {
-        const { successful, total } = countsFor(run);
+        const { successful, total } = progressByRun.get(run.certificationRunId) as ScenarioProgress;
         return {
           runId: run.certificationRunId,
           edfiTenantId: run.edfiTenantId,
@@ -180,55 +158,6 @@ export class CertificationRunsService {
         };
       }),
     );
-  }
-
-  private async findEnabledScenariosByCatalog(
-    runs: CertificationRun[],
-  ): Promise<Map<number, GroupedScenario[]>> {
-    const catalogVersionIds = [
-      ...new Set(runs.map((run) => run.catalogVersionId).filter((id): id is number => id !== null)),
-    ];
-    if (catalogVersionIds.length === 0) return new Map();
-    const rows = await this.scenarioRepository
-      .createQueryBuilder('scenario')
-      .innerJoin('scenario.domain', 'domain')
-      .select('domain.catalogVersionId', 'catalogVersionId')
-      .addSelect('scenario.scenarioId', 'scenarioId')
-      .addSelect('scenario.pathGroup', 'pathGroup')
-      .where(
-        'scenario.isEnabled = :enabled AND domain.isEnabled = :enabled AND domain.catalogVersionId IN (:...catalogVersionIds)',
-        { enabled: true, catalogVersionIds },
-      )
-      .getRawMany<{ catalogVersionId: DbCount; scenarioId: DbCount; pathGroup: string | null }>();
-    const byCatalog = new Map<number, GroupedScenario[]>();
-    for (const row of rows) {
-      const catalogVersionId = toCount(row.catalogVersionId);
-      byCatalog.set(catalogVersionId, [
-        ...(byCatalog.get(catalogVersionId) ?? []),
-        { scenarioId: toCount(row.scenarioId), pathGroup: row.pathGroup },
-      ]);
-    }
-    return byCatalog;
-  }
-
-  /** Filters by team, not by run IDs, which would overflow mssql's parameter limit on a long history. */
-  private async findCompletedScenarioIdsByRun(teamId: number): Promise<Map<number, number[]>> {
-    const rows = await this.runScenarioRepository
-      .createQueryBuilder('runScenario')
-      .innerJoin('runScenario.certificationRun', 'run')
-      .select('runScenario.certificationRunId', 'runId')
-      .addSelect('runScenario.scenarioId', 'scenarioId')
-      .where('run.teamId = :teamId AND runScenario.status = :status', {
-        teamId,
-        status: CERT_SCENARIO_STATUS.completed,
-      })
-      .getRawMany<{ runId: DbCount; scenarioId: DbCount }>();
-    const byRun = new Map<number, number[]>();
-    for (const row of rows) {
-      const runId = toCount(row.runId);
-      byRun.set(runId, [...(byRun.get(runId) ?? []), toCount(row.scenarioId)]);
-    }
-    return byRun;
   }
 
   async findRunComments(runId: number): Promise<CertificationRunCommentDto[]> {

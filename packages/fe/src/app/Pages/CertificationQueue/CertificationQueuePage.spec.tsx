@@ -106,6 +106,8 @@ const run = (overrides: Record<string, unknown> = {}) => ({
   statusChangedAt: '2026-11-10T10:00:00.000Z',
   submittedAt: '2026-11-09T10:00:00.000Z',
   updatedAt: '2026-11-12T10:00:00.000Z',
+  scenariosSucceeded: 40,
+  scenariosTotal: 45,
   ...overrides,
 });
 
@@ -180,11 +182,13 @@ describe('CertificationQueuePage', () => {
     expect(screen.queryByRole('table')).toBeNull();
   });
 
-  it('lists product, vendor, model, status and last activity for each run', () => {
+  it('lists data store, environment and tenant, vendor, model, scenarios succeeded, status and last activity for each run', () => {
     setup({ data: { rows: [run()], total: 1 } });
     render(<CertificationQueuePage />);
     const row = within(rowOf(1));
     expect(row.getByText('Ods One')).toBeInTheDocument();
+    expect(row.getByText('Env 1 / tenant1')).toBeInTheDocument();
+    expect(row.getByText('40 of 45')).toBeInTheDocument();
     expect(row.getByText('Team A')).toBeInTheDocument();
     expect(row.getByText('SIS')).toBeInTheDocument();
     expect(row.getByText('Ready for review')).toBeInTheDocument();
@@ -193,7 +197,7 @@ describe('CertificationQueuePage', () => {
     ).toBeInTheDocument();
   });
 
-  it('renders "—" for a missing team and falls back to environment / tenant without a data store', () => {
+  it('renders "—" for a missing team and shows only environment / tenant without a data store', () => {
     setup({ data: { rows: [run({ teamName: null, dataStore: null })], total: 1 } });
     render(<CertificationQueuePage />);
     const row = within(rowOf(1));
@@ -237,9 +241,7 @@ describe('CertificationQueuePage', () => {
     const open = draft.getByRole('button', { name: 'Open' });
     expect(open).toBeDisabled();
     await userEvent.hover(open.parentElement as HTMLElement);
-    expect(
-      await screen.findByText('The vendor has not sent this run for review'),
-    ).toBeInTheDocument();
+    expect(await screen.findByText('The vendor is still working on this run')).toBeInTheDocument();
     expect(within(rowOf(2)).getByRole('button', { name: 'Open' })).toBeDisabled();
     expect(within(rowOf(3)).getByRole('link', { name: /Open/ })).toBeInTheDocument();
   });

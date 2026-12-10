@@ -1,4 +1,4 @@
-import { CertificationDashboardListDto } from '@edanalytics/models';
+import { CertificationQueueListDto } from '@edanalytics/models';
 import { useQuery } from '@tanstack/react-query';
 import { apiClient } from '../../api-v2/apiClient';
 import { QUERY_KEYS } from '../../api-v2/queryKeys';
@@ -10,7 +10,7 @@ export const useCertificationRunList = (enabled: boolean) =>
   useQuery({
     queryKey: CERTIFICATION_RUN_LIST_QUERY_KEY,
     queryFn: async () =>
-      (await apiClient.get('certification/runs')) as unknown as CertificationDashboardListDto,
+      (await apiClient.get('certification/runs')) as unknown as CertificationQueueListDto,
     enabled,
     staleTime: 0,
     refetchOnMount: 'always',
