@@ -25,7 +25,7 @@ describe('CertificationRunWithdrawAction', () => {
   const confirmButton = () =>
     screen.getAllByRole('button', { name: 'Withdraw' }).at(-1) as HTMLButtonElement;
   const typeReason = (value: string) =>
-    fireEvent.change(screen.getByLabelText('Reason'), { target: { value } });
+    fireEvent.change(screen.getByLabelText(/^Reason/), { target: { value } });
 
   beforeEach(() => {
     jest.clearAllMocks();

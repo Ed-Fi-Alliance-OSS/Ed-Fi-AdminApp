@@ -15,14 +15,10 @@ import {
   Textarea,
   useDisclosure,
 } from '@chakra-ui/react';
-import {
-  canTransitionRun,
-  CERT_REVIEW_COMMENT_MAX_LENGTH,
-  CertRunStatus,
-} from '@edanalytics/models';
+import { CERT_REVIEW_COMMENT_MAX_LENGTH, CertRunStatus } from '@edanalytics/models';
 import { useRef, useState } from 'react';
 import { usePopBanner } from '../../Layout/FeedbackBanner';
-import { useCanSeeCertification } from '../MyProducts/useCanSeeCertification';
+import { useCanWithdrawCertificationRun } from './useCanWithdrawCertificationRun';
 import { certificationRunErrorMessage } from './useCertificationRun';
 import { useWithdrawCertificationRun } from './useWithdrawCertificationRun';
 
@@ -39,7 +35,7 @@ export const CertificationRunWithdrawAction = ({
   runId,
   status,
 }: CertificationRunWithdrawActionProps) => {
-  const { canRun } = useCanSeeCertification(teamId);
+  const canWithdraw = useCanWithdrawCertificationRun(teamId, status);
   const { isOpen, onOpen, onClose } = useDisclosure();
   const withdraw = useWithdrawCertificationRun();
   const popBanner = usePopBanner();
@@ -48,7 +44,7 @@ export const CertificationRunWithdrawAction = ({
   // The confirm button's pending state arrives a render late, so a fast second click must not post again.
   const isWithdrawing = useRef(false);
 
-  if (!canRun || !canTransitionRun(status, 'WITHDRAWN')) return null;
+  if (!canWithdraw) return null;
 
   const trimmed = reason.trim();
 
@@ -98,7 +94,7 @@ export const CertificationRunWithdrawAction = ({
               The run will be closed and can't be resumed. You can then request a new run for this
               data store.
             </Text>
-            <FormControl>
+            <FormControl isRequired>
               <FormLabel>Reason</FormLabel>
               <Textarea
                 value={reason}
