@@ -10,11 +10,29 @@ export interface RunProcessOptions {
   timeoutMs: number;
   env?: NodeJS.ProcessEnv;
   stderrTailChars?: number;
+  stderrHeadChars?: number;
   killGraceMs?: number;
+  signal?: AbortSignal;
 }
 
 const DEFAULT_STDERR_TAIL_CHARS = 4096;
 const DEFAULT_KILL_GRACE_MS = 5000;
+
+const createStderrCollector = (headChars: number, tailChars: number) => {
+  let head = '';
+  let tail = '';
+  let dropped = false;
+  return {
+    add(chunk: string) {
+      const room = headChars - head.length;
+      head += chunk.slice(0, room);
+      const rest = tail + chunk.slice(room);
+      dropped ||= rest.length > tailChars;
+      tail = rest.slice(-tailChars);
+    },
+    text: () => (dropped && head ? `${head}\n…\n${tail}` : head + tail),
+  };
+};
 
 export function runProcess(
   command: string,
@@ -24,11 +42,13 @@ export function runProcess(
     timeoutMs,
     env,
     stderrTailChars = DEFAULT_STDERR_TAIL_CHARS,
+    stderrHeadChars = 0,
     killGraceMs = DEFAULT_KILL_GRACE_MS,
+    signal,
   }: RunProcessOptions,
 ): Promise<ProcessResult> {
   return new Promise((resolve) => {
-    let stderrTail = '';
+    const stderr = createStderrCollector(stderrHeadChars, stderrTailChars);
     let timedOut = false;
     let settled = false;
     let graceTimer: NodeJS.Timeout | undefined;
@@ -40,6 +60,7 @@ export function runProcess(
       windowsHide: true,
       // stdout is ignored, not piped: an unread pipe fills up and stalls the child.
       stdio: ['ignore', 'ignore', 'pipe'],
+      signal,
     });
 
     const timer = setTimeout(() => {
@@ -48,7 +69,7 @@ export function runProcess(
       // A descendant that inherited stderr can keep 'close' from ever firing.
       graceTimer = setTimeout(() => {
         child.stderr?.destroy();
-        settle({ kind: 'timeout', stderrTail });
+        settle({ kind: 'timeout', stderrTail: stderr.text() });
       }, killGraceMs);
     }, timeoutMs);
 
@@ -61,13 +82,15 @@ export function runProcess(
     };
 
     child.stderr?.setEncoding('utf8');
-    child.stderr?.on('data', (chunk: string) => {
-      stderrTail = (stderrTail + chunk).slice(-stderrTailChars);
-    });
+    child.stderr?.on('data', (chunk: string) => stderr.add(chunk));
 
     child.on('error', (error) => settle({ kind: 'error', error }));
     child.on('close', (code) =>
-      settle(timedOut ? { kind: 'timeout', stderrTail } : { kind: 'exited', code, stderrTail }),
+      settle(
+        timedOut
+          ? { kind: 'timeout', stderrTail: stderr.text() }
+          : { kind: 'exited', code, stderrTail: stderr.text() },
+      ),
     );
   });
 }

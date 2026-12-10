@@ -3,11 +3,21 @@ import * as path from 'path';
 import childProcess from 'child_process';
 import { runProcess } from './run-process';
 
-const runNode = (script: string, options: { timeoutMs?: number; stderrTailChars?: number } = {}) =>
+const runNode = (
+  script: string,
+  options: {
+    timeoutMs?: number;
+    stderrTailChars?: number;
+    stderrHeadChars?: number;
+    signal?: AbortSignal;
+  } = {},
+) =>
   runProcess(process.execPath, ['-e', script], {
     cwd: os.tmpdir(),
     timeoutMs: options.timeoutMs ?? 10000,
     stderrTailChars: options.stderrTailChars,
+    stderrHeadChars: options.stderrHeadChars,
+    signal: options.signal,
   });
 
 describe('runProcess', () => {
@@ -35,6 +45,39 @@ describe('runProcess', () => {
     const tail = result.kind === 'exited' ? result.stderrTail : '';
     expect(tail.length).toBeLessThanOrEqual(100);
     expect(tail.endsWith('END')).toBe(true);
+  });
+
+  it('keeps the stderr head too when asked, marking the gap', async () => {
+    const result = await runProcess(
+      process.execPath,
+      ['-e', 'for (const part of ["START", "a".repeat(10000), "END"]) process.stderr.write(part)'],
+      { cwd: os.tmpdir(), timeoutMs: 10000, stderrHeadChars: 50, stderrTailChars: 50 },
+    );
+
+    const stderr = result.kind === 'exited' ? result.stderrTail : '';
+    expect(stderr.startsWith('START')).toBe(true);
+    expect(stderr.endsWith('END')).toBe(true);
+    expect(stderr).toContain('…');
+    expect(stderr.length).toBeLessThanOrEqual(110);
+  });
+
+  it('keeps short stderr whole when a head is kept', async () => {
+    const result = await runNode('process.stderr.write("short")', {
+      stderrHeadChars: 50,
+      stderrTailChars: 50,
+    });
+
+    expect(result.kind === 'exited' && result.stderrTail).toBe('short');
+  });
+
+  it('kills the process and resolves error when the signal aborts', async () => {
+    const controller = new AbortController();
+    const run = runNode('setTimeout(() => {}, 60000)', { signal: controller.signal });
+    controller.abort();
+
+    const result = await run;
+    expect(result.kind).toBe('error');
+    expect(result.kind === 'error' && result.error.name).toBe('AbortError');
   });
 
   it('does not stall on large stdout', async () => {

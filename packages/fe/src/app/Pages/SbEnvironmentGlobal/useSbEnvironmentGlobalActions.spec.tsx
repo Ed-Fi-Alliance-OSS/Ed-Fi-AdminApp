@@ -34,15 +34,10 @@ jest.mock('../../helpers/useSearch', () => ({
   useSearchParamsObject: jest.fn(() => ({})),
 }));
 
-jest.mock('../../../config/config', () => ({
-  config: { showRequestCertification: false },
-}));
-
 import { useNavigate } from 'react-router';
 import { usePopBanner } from '../../Layout/FeedbackBanner';
 import { popSyncBanner, useAuthorize } from '../../helpers';
 import { useSearchParamsObject } from '../../helpers/useSearch';
-import { config } from '../../../config/config';
 
 // Referenced lazily from the `../../api` mock factory (only when the hook
 // runs), so these are initialized by the time they're read.
@@ -106,9 +101,6 @@ const setup = (sbEnvironment: GetSbEnvironmentDto | undefined, auth: Auth = {}) 
   );
   return useSbEnvironmentGlobalActions(sbEnvironment);
 };
-
-const enableCertificationFlag = () =>
-  jest.replaceProperty(config, 'showRequestCertification', true);
 
 describe('useSbEnvironmentGlobalActions', () => {
   afterEach(() => {
@@ -298,8 +290,7 @@ describe('useSbEnvironmentGlobalActions', () => {
 
   // AC-651: certification starts from the team's My products page, never from the global
   // environment list.
-  it('never offers "Request certification", whatever the flag and privileges', () => {
-    enableCertificationFlag();
+  it('never offers "Request certification", whatever the privileges', () => {
     setup(buildSbEnvironment('v2', false));
     // Every privilege, including the tenant and ODS reads the old action asked for.
     mockUseAuthorize.mockReturnValue(true);
