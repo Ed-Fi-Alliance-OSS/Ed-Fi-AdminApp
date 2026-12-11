@@ -37,6 +37,7 @@ import {
 } from '../../api-v2/useRunCertificationStep';
 import { CertificationAuthenticateForm } from './CertificationAuthenticateForm';
 import { isAuthValidFor, useCertificationAuth } from './CertificationAuthContext';
+import { CertificationRunWithdrawAction } from './CertificationRunWithdrawAction';
 import { CertificationStepName } from './CertificationStepName';
 import {
   canRunStepIn,
@@ -69,6 +70,7 @@ import {
 import { toRunId, useCertificationRun } from './useCertificationRun';
 import { useCertificationScenarioStatuses } from './useCertificationScenarioStatuses';
 import { useCertificationStepRuns } from './useCertificationStepRuns';
+import { useCanWithdrawCertificationRun } from './useCanWithdrawCertificationRun';
 import { useStepReadiness } from './useStepReadiness';
 
 const UNKNOWN_RESULT_MESSAGE =
@@ -174,6 +176,12 @@ export const CertificationPageExecution = () => {
       }
     },
   });
+  const canWithdraw = useCanWithdrawCertificationRun(
+    teamId,
+    edfiTenantId,
+    odsId,
+    scenarioStatuses.run?.status ?? certificationRun?.status,
+  );
   const isAuthenticated = isAuthValidFor(auth, edfiTenantId, odsId);
   // No step can run while the run is in or awaiting review, so there is nothing to sign in for.
   const stepsBlocked = !scenarioStatuses.canExecuteSteps;
@@ -425,7 +433,7 @@ export const CertificationPageExecution = () => {
                 borderRadius="md"
                 bg="gray.50"
               >
-                <CertificationStepNotice state={stepNotice} />
+                <CertificationStepNotice state={stepNotice} canWithdraw={canWithdraw} />
 
                 {canRunStep &&
                   parameterDefinitions.map((parameter) => {
@@ -536,6 +544,15 @@ export const CertificationPageExecution = () => {
             >
               Back
             </Button>
+            {scenarioStatuses.run && odsId !== undefined && (
+              <CertificationRunWithdrawAction
+                teamId={teamId}
+                edfiTenantId={edfiTenantId}
+                odsId={odsId}
+                runId={runId}
+                status={scenarioStatuses.run.status}
+              />
+            )}
           </ButtonGroup>
         </Box>
       </chakra.form>

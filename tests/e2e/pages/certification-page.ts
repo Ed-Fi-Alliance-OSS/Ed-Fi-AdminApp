@@ -250,6 +250,16 @@ class CertificationPage {
     });
   }
 
+  async withdrawRun(reason: string) {
+    await this.page.getByRole('button', { name: 'Withdraw', exact: true }).click();
+    await expect(this.modal).toBeVisible({ timeout: UI_RENDER_TIMEOUT_MS });
+    await this.modal.getByLabel('Reason').fill(reason);
+    await this.modal.getByRole('button', { name: 'Withdraw', exact: true }).click();
+    await expect(this.page.getByText('Run withdrawn')).toBeVisible({
+      timeout: API_WRITE_TIMEOUT_MS,
+    });
+  }
+
   /** Asserts the run's workflow status badge (CERT_RUN_STATUS_LABEL) on the Scenarios page. */
   async expectRunStatus(label: string) {
     const badge = this.page.locator('.chakra-badge', { hasText: new RegExp(`^${label}$`) });

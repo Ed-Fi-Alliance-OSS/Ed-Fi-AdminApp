@@ -2,6 +2,9 @@ import 'reflect-metadata';
 import { plainToInstance } from 'class-transformer';
 import { validate } from 'class-validator';
 import {
+  CERT_REVIEW_QUEUE_STATUSES,
+  CERT_RUN_CATALOG_OUTDATED,
+  CERT_RUN_CATALOG_OUTDATED_WITHDRAW_HINT,
   CERT_RUN_STATUS,
   CertRunStatus,
   PostCertificationRunDto,
@@ -16,11 +19,12 @@ import {
   toCertificationLatestRunDto,
   toCertificationRunDto,
 } from './certification-run.dto';
+import { isReviewReadable } from './certification-review.dto';
 
 const ALL = Object.values(CERT_RUN_STATUS);
 
 describe('certification run statuses', () => {
-  it('has the seven statuses', () => {
+  it('has the eight statuses', () => {
     expect(CERT_RUN_STATUS).toEqual({
       DRAFT: 'DRAFT',
       READY_FOR_REVIEW: 'READY_FOR_REVIEW',
@@ -29,6 +33,7 @@ describe('certification run statuses', () => {
       READY_FOR_REVIEW_WITH_CHANGES: 'READY_FOR_REVIEW_WITH_CHANGES',
       APPROVED: 'APPROVED',
       REJECTED: 'REJECTED',
+      WITHDRAWN: 'WITHDRAWN',
     });
   });
 
@@ -36,11 +41,16 @@ describe('certification run statuses', () => {
     expect(canExecuteSteps(status)).toBe(status === 'DRAFT' || status === 'CHANGES_REQUESTED');
   });
 
-  it.each(ALL)('isOpenRunStatus(%s) is false only for Approved and Rejected', (status) => {
-    expect(isOpenRunStatus(status)).toBe(status !== 'APPROVED' && status !== 'REJECTED');
-  });
+  it.each(ALL)(
+    'isOpenRunStatus(%s) is false only for Approved, Rejected and Withdrawn',
+    (status) => {
+      expect(isOpenRunStatus(status)).toBe(
+        status !== 'APPROVED' && status !== 'REJECTED' && status !== 'WITHDRAWN',
+      );
+    },
+  );
 
-  it('allows exactly the seven listed status changes', () => {
+  it('allows exactly the nine listed status changes', () => {
     const allowed = ALL.flatMap((from) =>
       ALL.filter((to) => canTransitionRun(from, to)).map((to) => `${from}>${to}`),
     );
@@ -53,6 +63,8 @@ describe('certification run statuses', () => {
         'IN_REVIEW>CHANGES_REQUESTED',
         'IN_REVIEW>APPROVED',
         'IN_REVIEW>REJECTED',
+        'DRAFT>WITHDRAWN',
+        'CHANGES_REQUESTED>WITHDRAWN',
       ].sort(),
     );
   });
@@ -75,8 +87,39 @@ describe('certification run statuses', () => {
     'READY_FOR_REVIEW_WITH_CHANGES',
     'APPROVED',
     'REJECTED',
+    'WITHDRAWN',
   ])('cannot send a %s run to review', (status) => {
     expect(sendToReviewStatus(status)).toBeNull();
+  });
+});
+
+describe('withdrawing a run', () => {
+  it('treats Withdrawn as closed', () => expect(isOpenRunStatus('WITHDRAWN')).toBe(false));
+
+  it.each(['DRAFT', 'CHANGES_REQUESTED'] as const)('allows %s to WITHDRAWN', (from) =>
+    expect(canTransitionRun(from, 'WITHDRAWN')).toBe(true),
+  );
+
+  it.each([
+    'READY_FOR_REVIEW',
+    'READY_FOR_REVIEW_WITH_CHANGES',
+    'IN_REVIEW',
+    'APPROVED',
+    'REJECTED',
+    'WITHDRAWN',
+  ] as const)('refuses %s to WITHDRAWN', (from) =>
+    expect(canTransitionRun(from, 'WITHDRAWN')).toBe(false),
+  );
+
+  it('never executes steps or queues a Withdrawn run', () => {
+    expect(canExecuteSteps('WITHDRAWN')).toBe(false);
+    expect(CERT_REVIEW_QUEUE_STATUSES).not.toContain('WITHDRAWN');
+    expect(isReviewReadable('WITHDRAWN')).toBe(false);
+  });
+
+  it('keeps the outdated-catalog refusal free of the withdraw hint', () => {
+    expect(CERT_RUN_CATALOG_OUTDATED).not.toContain('Withdraw');
+    expect(CERT_RUN_CATALOG_OUTDATED_WITHDRAW_HINT).toContain('Withdraw it to start a new run');
   });
 });
 

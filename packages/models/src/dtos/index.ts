@@ -1,6 +1,7 @@
 export * from './certification-catalog.dto';
 export * from './certification-token.dto';
 export * from './certification-run.dto';
+export * from './certification-run-withdraw.dto';
 export * from './certification-run-history.dto';
 export * from './certification-dashboard.dto';
 export * from './certification-queue.dto';

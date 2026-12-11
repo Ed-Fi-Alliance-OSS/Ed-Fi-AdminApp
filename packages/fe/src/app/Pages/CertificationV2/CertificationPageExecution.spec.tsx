@@ -1,6 +1,10 @@
 import 'reflect-metadata';
-import { CERT_RUN_CATALOG_OUTDATED } from '@edanalytics/models';
+import {
+  CERT_RUN_CATALOG_OUTDATED,
+  CERT_RUN_CATALOG_OUTDATED_WITHDRAW_HINT,
+} from '@edanalytics/models';
 import { fireEvent, render, screen, within } from '@testing-library/react';
+import { useAuthorize } from '../../helpers';
 import { CertificationPageExecution } from './CertificationPageExecution';
 import { useCertificationSelection } from './useCertificationSelection';
 import { useCertificationAuth } from './CertificationAuthContext';
@@ -25,7 +29,11 @@ jest.mock('@edanalytics/common-ui', () => ({
   PageTemplate: ({ children }: { children: React.ReactNode }) => <div>{children}</div>,
 }));
 // paths.ts only needs useNavContext from the helpers barrel, which pulls in ESM-only modules.
-jest.mock('../../helpers', () => ({ useNavContext: jest.fn() }));
+jest.mock('../../helpers', () => ({
+  ...jest.requireActual('../../helpers/authConfigHelpers'),
+  useAuthorize: jest.fn(),
+  useNavContext: jest.fn(),
+}));
 jest.mock('./useCertificationRun', () => ({
   useCertificationRun: jest.fn(),
   toRunId: (value: string | undefined) => Number(value) || undefined,
@@ -66,6 +74,11 @@ jest.mock('./useCertificationStepSnapshot', () => ({
 jest.mock('../../api-v2/useRunCertificationStep', () => ({ useRunCertificationStep: jest.fn() }));
 const mockQueryClient = { setQueryData: jest.fn(), invalidateQueries: jest.fn() };
 jest.mock('@tanstack/react-query', () => ({ useQueryClient: () => mockQueryClient }));
+jest.mock('./CertificationRunWithdrawAction', () => ({
+  CertificationRunWithdrawAction: ({ status }: { status: string }) => (
+    <div data-testid="withdraw-action">{status}</div>
+  ),
+}));
 jest.mock('./CertificationAuthenticateForm', () => ({
   CertificationAuthenticateForm: () => <div data-testid="auth-form" />,
 }));
@@ -498,6 +511,24 @@ describe('CertificationPageExecution', () => {
     (useCertificationSelection as jest.Mock).mockReturnValue({ scenarioId: undefined });
     render(<CertificationPageExecution />);
     expect(mockNavigate).toHaveBeenCalledWith('/as/2/certification/runs/7', { replace: true });
+  });
+
+  it("offers Withdraw with the status the page's statuses read has", () => {
+    mockRunState(true, { runId: 7, status: 'CHANGES_REQUESTED', canExecuteSteps: true });
+    (useCertificationSelection as jest.Mock).mockReturnValue({
+      scenarioId: firstScenario.scenarioId,
+    });
+    render(<CertificationPageExecution />);
+    expect(screen.getByTestId('withdraw-action').textContent).toBe('CHANGES_REQUESTED');
+  });
+
+  it('offers no Withdraw until the run status has loaded', () => {
+    mockRunState(true, undefined);
+    (useCertificationSelection as jest.Mock).mockReturnValue({
+      scenarioId: firstScenario.scenarioId,
+    });
+    render(<CertificationPageExecution />);
+    expect(screen.queryByTestId('withdraw-action')).toBeNull();
   });
 
   it('renders nothing and does not redirect while the run loads', () => {
@@ -1073,6 +1104,24 @@ describe('CertificationPageExecution', () => {
       expect(screen.getByRole('alert').textContent).toBe(CERT_RUN_CATALOG_OUTDATED);
       expect(screen.queryByText('Enter Validation Parameters')).toBeNull();
       expect(screen.queryByRole('textbox')).toBeNull();
+    });
+
+    it('adds the withdraw hint when the user can withdraw the outdated run', () => {
+      (useAuthorize as jest.Mock).mockReturnValue(true);
+      mockRunState(true, { runId: 7, status: 'DRAFT', canExecuteSteps: true });
+      renderOutdatedSis(1);
+
+      expect(screen.getByRole('alert').textContent).toBe(
+        `${CERT_RUN_CATALOG_OUTDATED} ${CERT_RUN_CATALOG_OUTDATED_WITHDRAW_HINT}`,
+      );
+    });
+
+    it('leaves the withdraw hint out of an outdated run that cannot be withdrawn', () => {
+      (useAuthorize as jest.Mock).mockReturnValue(true);
+      mockRunState(false, { runId: 7, status: 'APPROVED', canExecuteSteps: false });
+      renderOutdatedSis(1);
+
+      expect(screen.getByRole('alert').textContent).toBe(CERT_RUN_CATALOG_OUTDATED);
     });
 
     it('does not show that text for an SIS run', () => {

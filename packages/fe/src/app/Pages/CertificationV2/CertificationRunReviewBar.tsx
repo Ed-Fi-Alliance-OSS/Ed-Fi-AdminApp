@@ -13,6 +13,7 @@ import { useRef } from 'react';
 import { usePopBanner } from '../../Layout/FeedbackBanner';
 import { useCanSeeCertification } from '../MyProducts/useCanSeeCertification';
 import { CertificationRunApprovedNotice } from './CertificationRunApprovedNotice';
+import { CertificationRunWithdrawAction } from './CertificationRunWithdrawAction';
 import { CERT_RUN_STATUS_COLOR, CERT_RUN_STATUS_LABEL } from './certificationRunStatus';
 import { certificationRunErrorMessage } from './useCertificationRun';
 import { useSendCertificationRunToReview } from './useSendCertificationRunToReview';
@@ -30,11 +31,14 @@ const LOCKED_NOTE: Partial<Record<CertRunStatus, string>> = {
   IN_REVIEW:
     "Reviewers are checking this run. Steps can't be executed unless they request changes.",
   REJECTED: "This run was rejected. Steps can't be executed.",
+  WITHDRAWN:
+    "This run was withdrawn. Steps can't be executed. Request a new run to certify this data store again.",
 };
 
 type CertificationRunReviewBarProps = {
   teamId: number;
   edfiTenantId: number;
+  odsId: number;
   runId: number;
   status: CertRunStatus;
   /** Every scenario of the run's catalog, whatever the page's domain filter shows. */
@@ -52,6 +56,7 @@ type CertificationRunReviewBarProps = {
 export const CertificationRunReviewBar = ({
   teamId,
   edfiTenantId,
+  odsId,
   runId,
   status,
   scenarios,
@@ -125,6 +130,13 @@ export const CertificationRunReviewBar = ({
             )}
           </ConfirmAction>
         )}
+        <CertificationRunWithdrawAction
+          teamId={teamId}
+          edfiTenantId={edfiTenantId}
+          odsId={odsId}
+          runId={runId}
+          status={status}
+        />
       </HStack>
       {canRun && isSendable && !allSucceeded && !isStatusUnknown && (
         <Text mt={2} fontSize="sm" color="gray.600">

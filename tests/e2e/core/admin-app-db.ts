@@ -160,6 +160,7 @@ const CERT_RUN_STATUSES = [
   'READY_FOR_REVIEW_WITH_CHANGES',
   'APPROVED',
   'REJECTED',
+  'WITHDRAWN',
 ] as const;
 
 export type CertRunDbStatus = (typeof CERT_RUN_STATUSES)[number];

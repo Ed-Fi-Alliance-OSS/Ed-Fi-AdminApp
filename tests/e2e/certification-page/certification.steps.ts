@@ -172,6 +172,16 @@ When('the reviewer approves the run', async () => {
   await reviewPage.decide('Approve');
 });
 
+When('the user withdraws the run with reason {string}', async ({ page }, reason: string) => {
+  runUrl = page.url();
+  runId = certificationPage.runIdFromUrl();
+  await certificationPage.withdrawRun(reason);
+});
+
+Then('it is a new run, not the withdrawn one', async () => {
+  expect(certificationPage.runIdFromUrl()).not.toBe(runId);
+});
+
 When('the run status is changed to Rejected directly in the database', async () => {
   await setRunStatusInDatabase(runId, 'REJECTED');
 });

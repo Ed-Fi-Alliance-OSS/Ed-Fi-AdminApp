@@ -123,6 +123,14 @@ describe('CertificationTeamDashboardService.getDashboard', () => {
     );
   });
 
+  it('skips withdrawn runs, so each model shows its last run that was not withdrawn', async () => {
+    const { service, builder } = setup([], []);
+    await service.getDashboard({ teamId: 7, validOdsIds: all });
+    expect(builder.andWhere).toHaveBeenCalledWith('run.status <> :withdrawn', {
+      withdrawn: 'WITHDRAWN',
+    });
+  });
+
   it('returns zero counts and no data stores when the team has no runs', async () => {
     const { service, find } = setup([], []);
     await expect(service.getDashboard({ teamId: 7, validOdsIds: all })).resolves.toEqual({

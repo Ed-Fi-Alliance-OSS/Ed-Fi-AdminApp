@@ -49,3 +49,18 @@ Feature: Certification happy path (PoC)
     And the steps can no longer be executed
     When the run status is changed to Rejected directly in the database
     Then the run status shows as Rejected
+
+  # The run left open by the previous scenario is Rejected (terminal), so the first request starts
+  # a fresh run. The second request would reopen the open run if the withdrawal had not closed it.
+  Scenario: Vendor withdraws a run and starts a new one for the same data store
+    Given the user is logged with a valid user
+    And the user click on Environment option
+    And the user enter to environment using the team FullSingleEnvironmentv2 with team ApiTest
+    And the vendor has ODS credentials for the data store
+    When the user requests a new certification for FullSingleEnvironmentv2
+    And the user withdraws the run with reason "Catalog replaced by a newer release"
+    Then the run status shows as Withdrawn
+    And the steps can no longer be executed
+    When the user requests a new certification for FullSingleEnvironmentv2
+    Then it is a new run, not the withdrawn one
+    And the Scenarios page lists at least one scenario

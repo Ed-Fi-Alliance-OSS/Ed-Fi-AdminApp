@@ -23,6 +23,7 @@ import {
 import { PageTemplate } from '@edanalytics/common-ui';
 import {
   CERT_RUN_CATALOG_OUTDATED,
+  CERT_RUN_CATALOG_OUTDATED_WITHDRAW_HINT,
   isRunnableCertModel,
   notRequiredScenarioIds,
   scenarioNameWithoutPath,
@@ -37,6 +38,7 @@ import { CertificationRunReviewBar } from './CertificationRunReviewBar';
 import { CertificationRunReviewerComments } from './CertificationRunReviewerComments';
 import { CertificationStatusIndicator } from './CertificationStatusIndicator';
 import { isAuthValidFor, useCertificationAuth } from './CertificationAuthContext';
+import { useCanWithdrawCertificationRun } from './useCanWithdrawCertificationRun';
 import { useCertificationSelection } from './useCertificationSelection';
 import {
   CERTIFICATION_TYPE_LABEL,
@@ -130,6 +132,12 @@ export const CertificationScenariosPage = () => {
     enabled: hasCatalog,
   });
 
+  const canWithdraw = useCanWithdrawCertificationRun(
+    teamId,
+    run?.edfiTenantId,
+    run?.odsId,
+    scenarioStatuses.run?.status ?? run?.status,
+  );
   const isAuthenticated = isAuthValidFor(auth, run?.edfiTenantId, run?.odsId);
   const canRunSteps =
     scenarioStatuses.canExecuteSteps &&
@@ -216,6 +224,7 @@ export const CertificationScenariosPage = () => {
         <CertificationRunReviewBar
           teamId={teamId}
           edfiTenantId={run.edfiTenantId}
+          odsId={run.odsId}
           runId={run.runId}
           // The statuses read refetches after step runs and sends, so it has the newest status.
           status={scenarioStatuses.run?.status ?? run.status}
@@ -250,7 +259,9 @@ export const CertificationScenariosPage = () => {
                 {catalog.isCatalogOutdated && (
                   <Alert status="warning" mt={2}>
                     <AlertIcon />
-                    {CERT_RUN_CATALOG_OUTDATED}
+                    {canWithdraw
+                      ? `${CERT_RUN_CATALOG_OUTDATED} ${CERT_RUN_CATALOG_OUTDATED_WITHDRAW_HINT}`
+                      : CERT_RUN_CATALOG_OUTDATED}
                   </Alert>
                 )}
               </>
