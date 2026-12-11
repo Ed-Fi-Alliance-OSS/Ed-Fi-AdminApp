@@ -9,6 +9,7 @@ export const CERT_RUN_STATUS_COLOR_SCHEMES: Record<CertRunStatus, string> = {
   [CERT_RUN_STATUS.CHANGES_REQUESTED]: 'orange',
   [CERT_RUN_STATUS.APPROVED]: 'green',
   [CERT_RUN_STATUS.REJECTED]: 'red',
+  [CERT_RUN_STATUS.WITHDRAWN]: 'gray',
 };
 
 export const certRunStatusColor = (status: CertRunStatus): string =>

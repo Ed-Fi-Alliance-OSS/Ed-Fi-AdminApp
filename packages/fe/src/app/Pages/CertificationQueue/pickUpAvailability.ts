@@ -10,6 +10,7 @@ const PICK_UP_DISABLED_REASONS: Record<CertRunStatus, string | null> = {
   [CERT_RUN_STATUS.CHANGES_REQUESTED]: VENDOR_WORKING,
   [CERT_RUN_STATUS.APPROVED]: 'Already decided',
   [CERT_RUN_STATUS.REJECTED]: 'Already decided',
+  [CERT_RUN_STATUS.WITHDRAWN]: 'Run was withdrawn',
 };
 
 /** Why Pick up is unavailable for a run, or null when the reviewer can pick it up. */
