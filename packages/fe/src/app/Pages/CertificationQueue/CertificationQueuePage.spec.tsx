@@ -200,6 +200,9 @@ describe('CertificationQueuePage', () => {
     expect(row.getByText('tenant1')).toBeInTheDocument();
     expect(row.getByText('Ods One')).toBeInTheDocument();
     expect(row.getByText('40 of 45')).toBeInTheDocument();
+    const bar = row.getByRole('progressbar');
+    expect(bar.getAttribute('aria-valuenow')).toBe('89');
+    expect(bar.getAttribute('aria-label')).toBe('40 of 45 scenarios succeeded');
     expect(row.getByText('Team A')).toBeInTheDocument();
     expect(row.getByText('SIS')).toBeInTheDocument();
     expect(row.getByText('Ready for review')).toBeInTheDocument();

@@ -1,4 +1,4 @@
-import { Badge, Button, Spinner, Text, Tooltip } from '@chakra-ui/react';
+import { Badge, Box, Button, Progress, Spinner, Text, Tooltip } from '@chakra-ui/react';
 import {
   PageContentCard,
   PageTemplate,
@@ -24,6 +24,9 @@ const READ_CERTIFICATION: AuthorizeConfig = {
   privilege: 'certification:read',
   subject: { id: '__filtered__' },
 };
+
+const percentSucceeded = (succeeded: number, total: number) =>
+  total > 0 ? Math.round((succeeded / total) * 100) : 0;
 
 type QueueTableRow = CertificationQueueRunDto & {
   id: number;
@@ -67,6 +70,24 @@ export const CertificationQueuePage = () => {
         header: 'Scenarios succeeded',
         accessorFn: (run) => `${run.scenariosSucceeded} of ${run.scenariosTotal}`,
         sortFn: (a, b) => a.original.scenariosSucceeded - b.original.scenariosSucceeded,
+        cell: ({ row }) => {
+          const { scenariosSucceeded, scenariosTotal } = row.original;
+          const label = `${scenariosSucceeded} of ${scenariosTotal}`;
+          return (
+            <Box minW="160px">
+              <Progress
+                size="sm"
+                borderRadius="full"
+                colorScheme="green"
+                aria-label={`${label} scenarios succeeded`}
+                value={percentSucceeded(scenariosSucceeded, scenariosTotal)}
+              />
+              <Text fontSize="sm" color="gray.600" mt={1}>
+                {label}
+              </Text>
+            </Box>
+          );
+        },
       },
       {
         id: 'status',
