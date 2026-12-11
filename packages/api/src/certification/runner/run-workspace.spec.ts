@@ -47,6 +47,9 @@ const TRAVERSAL_SEGMENTS = [
   'a%2Fb',
   '%00',
   '%',
+  'C:',
+  'a:b',
+  'a%3Ab',
 ];
 
 const baseOptions = (collectionRoot: string) => ({

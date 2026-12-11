@@ -44,12 +44,7 @@ export interface RunWorkspace {
 }
 
 const isUnsafeSegment = (segment: string): boolean =>
-  !segment ||
-  segment === '.' ||
-  segment === '..' ||
-  segment.includes('/') ||
-  segment.includes('\\') ||
-  segment.includes('\0');
+  !segment || segment === '.' || segment === '..' || /[/\\:\0]/.test(segment);
 
 const decodeSegment = (segment: string): string | undefined => {
   try {
