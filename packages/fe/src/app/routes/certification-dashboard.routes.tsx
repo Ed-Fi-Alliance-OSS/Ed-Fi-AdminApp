@@ -5,10 +5,7 @@ import { CertificationReviewPage } from '../Pages/CertificationReview/Certificat
 import { CertificationReviewStepsPage } from '../Pages/CertificationReview/CertificationReviewStepsPage';
 import { routeDefinitions } from './paths';
 
-/**
- * Global Certification dashboard, review queue and the review page of one run. Not
- * registered at all while the certification flag is off.
- */
+/** Global Certification dashboard, review queue and the review page of one run. */
 export const getCertificationDashboardRoutes = (): RouteObject[] =>
   [
     {

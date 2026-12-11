@@ -131,8 +131,7 @@ const quiet = (fn: () => void) => {
   }
 };
 
-const rowOf = (runId: number) =>
-  screen.getByTestId(`pick-up-${runId}`).closest('tr') as HTMLElement;
+const rowOf = (index: number) => screen.getAllByRole('row')[index] as HTMLElement;
 
 describe('CertificationQueuePage', () => {
   beforeEach(() => {
@@ -182,12 +181,24 @@ describe('CertificationQueuePage', () => {
     expect(screen.queryByRole('table')).toBeNull();
   });
 
-  it('lists data store, environment and tenant, vendor, model, scenarios succeeded, status and last activity for each run', () => {
+  it('lists environment, tenant, data store, vendor, model, scenarios succeeded, status and last activity in separate columns', () => {
     setup({ data: { rows: [run()], total: 1 } });
     render(<CertificationQueuePage />);
-    const row = within(rowOf(1));
+    expect(capturedColumns.map((column) => column.header)).toEqual([
+      'Environment',
+      'Tenant',
+      'Data store',
+      'Vendor',
+      'Model',
+      'Scenarios succeeded',
+      'Status',
+      'Last activity',
+      'Actions',
+    ]);
+    const row = within(rowOf(0));
+    expect(row.getByText('Env 1')).toBeInTheDocument();
+    expect(row.getByText('tenant1')).toBeInTheDocument();
     expect(row.getByText('Ods One')).toBeInTheDocument();
-    expect(row.getByText('Env 1 / tenant1')).toBeInTheDocument();
     expect(row.getByText('40 of 45')).toBeInTheDocument();
     expect(row.getByText('Team A')).toBeInTheDocument();
     expect(row.getByText('SIS')).toBeInTheDocument();
@@ -197,81 +208,79 @@ describe('CertificationQueuePage', () => {
     ).toBeInTheDocument();
   });
 
-  it('renders "—" for a missing team and shows only environment / tenant without a data store', () => {
+  it('renders "—" for a missing team and a missing data store', () => {
     setup({ data: { rows: [run({ teamName: null, dataStore: null })], total: 1 } });
     render(<CertificationQueuePage />);
-    const row = within(rowOf(1));
-    expect(row.getByText('—')).toBeInTheDocument();
-    expect(row.getByText('Env 1 / tenant1')).toBeInTheDocument();
+    expect(within(rowOf(0)).getAllByText('—')).toHaveLength(2);
   });
 
-  it('renders Open and Pick up on every row, Open linking to the review page', () => {
+  it('shows only Pick up for runs waiting in the queue', () => {
     setup({
       data: {
-        rows: [run({ runId: 1 }), run({ runId: 2, status: 'APPROVED' })],
+        rows: [
+          run({ runId: 1, status: 'READY_FOR_REVIEW' }),
+          run({ runId: 2, status: 'READY_FOR_REVIEW_WITH_CHANGES' }),
+        ],
         total: 2,
       },
     });
     render(<CertificationQueuePage />);
-    expect(within(rowOf(1)).getByRole('link', { name: /Open/ })).toHaveAttribute(
-      'href',
-      '/certification/runs/1/review',
-    );
-    expect(within(rowOf(2)).getByRole('link', { name: /Open/ })).toHaveAttribute(
-      'href',
-      '/certification/runs/2/review',
-    );
-    expect(screen.getAllByRole('button', { name: 'Pick up' })).toHaveLength(2);
+    for (const index of [0, 1]) {
+      const row = within(rowOf(index));
+      expect(row.getByRole('button', { name: 'Pick up' })).toBeEnabled();
+      expect(row.queryByRole('link', { name: /Open/ })).toBeNull();
+      expect(row.queryByRole('button', { name: 'Open' })).toBeNull();
+    }
   });
 
-  it('disables Open for runs a reviewer cannot read yet', async () => {
+  it('shows only Open, linking to the review page, once the run is picked up or decided', () => {
     setup({
       data: {
         rows: [
-          run({ runId: 1, status: 'DRAFT' }),
-          run({ runId: 2, status: 'CHANGES_REQUESTED' }),
+          run({ runId: 1, status: 'IN_REVIEW' }),
+          run({ runId: 2, status: 'APPROVED' }),
           run({ runId: 3, status: 'REJECTED' }),
         ],
         total: 3,
       },
     });
     render(<CertificationQueuePage />);
-    const draft = within(rowOf(1));
+    [1, 2, 3].forEach((runId) => {
+      const row = within(rowOf(runId - 1));
+      expect(row.getByRole('link', { name: /Open/ })).toHaveAttribute(
+        'href',
+        `/certification/runs/${runId}/review`,
+      );
+      expect(row.queryByRole('button', { name: 'Pick up' })).toBeNull();
+    });
+  });
+
+  it('shows a disabled Open with the reason while the vendor is still working', async () => {
+    setup({
+      data: {
+        rows: [
+          run({ runId: 1, status: 'DRAFT' }),
+          run({ runId: 2, status: 'CHANGES_REQUESTED' }),
+        ],
+        total: 2,
+      },
+    });
+    render(<CertificationQueuePage />);
+    const draft = within(rowOf(0));
     expect(draft.queryByRole('link', { name: /Open/ })).toBeNull();
+    expect(draft.queryByRole('button', { name: 'Pick up' })).toBeNull();
     const open = draft.getByRole('button', { name: 'Open' });
     expect(open).toBeDisabled();
     await userEvent.hover(open.parentElement as HTMLElement);
     expect(await screen.findByText('The vendor is still working on this run')).toBeInTheDocument();
-    expect(within(rowOf(2)).getByRole('button', { name: 'Open' })).toBeDisabled();
-    expect(within(rowOf(3)).getByRole('link', { name: /Open/ })).toBeInTheDocument();
+    expect(within(rowOf(1)).getByRole('button', { name: 'Open' })).toBeDisabled();
   });
 
-  it('enables Pick up only for ready-for-review statuses', () => {
-    setup({
-      data: {
-        rows: [
-          run({ runId: 1, status: 'READY_FOR_REVIEW' }),
-          run({ runId: 2, status: 'READY_FOR_REVIEW_WITH_CHANGES' }),
-          run({ runId: 3, status: 'IN_REVIEW' }),
-          run({ runId: 4, status: 'DRAFT' }),
-        ],
-        total: 4,
-      },
-    });
-    render(<CertificationQueuePage />);
-    expect(screen.getByTestId('pick-up-1')).toBeEnabled();
-    expect(screen.getByTestId('pick-up-2')).toBeEnabled();
-    expect(screen.getByTestId('pick-up-3')).toBeDisabled();
-    expect(screen.getByTestId('pick-up-3')).toHaveAttribute('title', 'Already picked up');
-    expect(screen.getByTestId('pick-up-4')).toBeDisabled();
-  });
-
-  it('disables Pick up and Open for a user without certification:review', async () => {
+  it('shows only a disabled Open for a user without certification:review', async () => {
     setup({ data: { rows: [run()], total: 1 } }, { canReview: false });
     render(<CertificationQueuePage />);
-    expect(screen.getByTestId('pick-up-1')).toBeDisabled();
-    expect(screen.getByTestId('pick-up-1')).toHaveAttribute('title', 'You need review permission');
-    const row = within(rowOf(1));
+    const row = within(rowOf(0));
+    expect(row.queryByRole('button', { name: 'Pick up' })).toBeNull();
     expect(row.queryByRole('link', { name: /Open/ })).toBeNull();
     const open = row.getByRole('button', { name: 'Open' });
     expect(open).toBeDisabled();

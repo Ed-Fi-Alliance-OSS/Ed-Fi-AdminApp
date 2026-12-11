@@ -30,9 +30,7 @@ describe('getCertificationDashboardRoutes', () => {
     expect((route?.handle as { crumb: () => string }).crumb()).toBe('Certification dashboard');
   });
 
-  it('registers /certification/queue when the flag is on', () => {
-    jest.replaceProperty(config, 'showRequestCertification', true);
-
+  it('registers /certification/queue', () => {
     const route = getCertificationDashboardRoutes().find((r) => r.path === '/certification/queue');
 
     expect(route).toBeDefined();
@@ -60,9 +58,10 @@ describe('getCertificationDashboardRoutes', () => {
     expect((route?.handle as { crumb: () => string }).crumb()).toBe('Steps');
   });
 
-  it('always registers the three certification routes', () => {
+  it('registers the four certification routes', () => {
     expect(getCertificationDashboardRoutes().map((r) => r.path)).toEqual([
       '/certification/dashboard',
+      '/certification/queue',
       '/certification/runs/:runId/review',
       '/certification/runs/:runId/review/steps',
     ]);

@@ -82,7 +82,7 @@ describe('GlobalNav — Certification menu', () => {
     expect(screen.getByText('Dashboard')).toHaveAttribute('href', '/certification/dashboard');
   });
 
-  it('shows Review queue under Certification when privileged and flag on', () => {
+  it('shows Review queue under Certification when privileged', () => {
     grantAllExcept();
     render(<GlobalNav />);
     expect(screen.getByText('Review queue')).toBeInTheDocument();
@@ -90,13 +90,6 @@ describe('GlobalNav — Certification menu', () => {
 
   it('hides Review queue without certification:read', () => {
     grantAllExcept('certification:read');
-    render(<GlobalNav />);
-    expect(screen.queryByText('Review queue')).not.toBeInTheDocument();
-  });
-
-  it('hides Review queue when the flag is off', () => {
-    jest.replaceProperty(config, 'showRequestCertification', false);
-    grantAllExcept();
     render(<GlobalNav />);
     expect(screen.queryByText('Review queue')).not.toBeInTheDocument();
   });

@@ -1,4 +1,4 @@
-import { Badge, Box, Button, Spinner, Text, Tooltip } from '@chakra-ui/react';
+import { Badge, Button, Spinner, Text, Tooltip } from '@chakra-ui/react';
 import {
   PageContentCard,
   PageTemplate,
@@ -30,9 +30,6 @@ type QueueTableRow = CertificationQueueRunDto & {
   statusLabel: string;
 };
 
-const environmentAndTenant = (run: CertificationQueueRunDto) =>
-  `${run.sbEnvironmentName} / ${run.edfiTenantName}`;
-
 export const CertificationQueuePage = () => {
   const queryClient = useQueryClient();
   // Until the privilege cache arrives authorize() is false, which must not read as "not allowed".
@@ -56,19 +53,9 @@ export const CertificationQueuePage = () => {
 
   const columns = useMemo<SbaaColumnDef<QueueTableRow>[]>(
     () => [
-      {
-        id: 'dataStore',
-        header: 'Data store',
-        accessorFn: (run) => [run.dataStore, environmentAndTenant(run)].filter(Boolean).join(' '),
-        cell: ({ row }) => (
-          <>
-            {row.original.dataStore ? <Text>{row.original.dataStore}</Text> : null}
-            <Text fontSize="sm" color="gray.600">
-              {environmentAndTenant(row.original)}
-            </Text>
-          </>
-        ),
-      },
+      { id: 'environment', header: 'Environment', accessorFn: (run) => run.sbEnvironmentName },
+      { id: 'tenant', header: 'Tenant', accessorFn: (run) => run.edfiTenantName },
+      { id: 'dataStore', header: 'Data store', accessorFn: (run) => run.dataStore ?? EMPTY },
       {
         id: 'vendor',
         header: 'Vendor',
@@ -101,39 +88,36 @@ export const CertificationQueuePage = () => {
       },
       {
         id: 'actions',
-        header: '',
+        header: 'Actions',
         enableSorting: false,
         cell: ({ row }) => {
           const { runId, status } = row.original;
-          const disabledReason = pickUpDisabledReason(status, canReview);
+          const pickUpReason = pickUpDisabledReason(status, canReview);
+          if (pickUpReason === null) {
+            return <PickUpCertificationRunButton runId={runId} />;
+          }
           const openReason = openDisabledReason(status, canReview);
+          if (openReason === null) {
+            return (
+              <Button
+                as={RouterLink}
+                to={certificationReviewPath(runId)}
+                size="sm"
+                variant="outline"
+                colorScheme="primary"
+              >
+                Open
+              </Button>
+            );
+          }
           return (
-            <Box display="flex" gap={2}>
-              <PickUpCertificationRunButton
-                runId={runId}
-                isDisabled={disabledReason !== null}
-                disabledReason={disabledReason ?? undefined}
-              />
-              {openReason === null ? (
-                <Button
-                  as={RouterLink}
-                  to={certificationReviewPath(runId)}
-                  size="sm"
-                  variant="outline"
-                  colorScheme="primary"
-                >
+            <Tooltip label={openReason}>
+              <span tabIndex={0}>
+                <Button size="sm" variant="outline" colorScheme="primary" isDisabled>
                   Open
                 </Button>
-              ) : (
-                <Tooltip label={openReason}>
-                  <span>
-                    <Button size="sm" variant="outline" colorScheme="primary" isDisabled>
-                      Open
-                    </Button>
-                  </span>
-                </Tooltip>
-              )}
-            </Box>
+              </span>
+            </Tooltip>
           );
         },
       },
