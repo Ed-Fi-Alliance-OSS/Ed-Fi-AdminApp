@@ -1,3 +1,4 @@
+import { ForbiddenException } from '@nestjs/common';
 import * as fs from 'fs';
 import * as os from 'os';
 import * as path from 'path';
@@ -42,25 +43,35 @@ export interface RunWorkspace {
   dispose(): Promise<void>;
 }
 
-export const assertSafeSegment = (segment: string): void => {
-  if (
-    !segment ||
-    segment === '.' ||
-    segment === '..' ||
-    segment.includes('/') ||
-    segment.includes('\\') ||
-    segment.includes('\0')
-  ) {
-    throw new Error(`Unsafe certification path segment: ${JSON.stringify(segment)}`);
+const isUnsafeSegment = (segment: string): boolean =>
+  !segment ||
+  segment === '.' ||
+  segment === '..' ||
+  segment.includes('/') ||
+  segment.includes('\\') ||
+  segment.includes('\0');
+
+const decodeSegment = (segment: string): string | undefined => {
+  try {
+    return decodeURIComponent(segment);
+  } catch {
+    return undefined;
   }
 };
 
-const resolveInside = (root: string, segments: string[]): string => {
+export const assertSafeSegment = (segment: string): void => {
+  const decoded = decodeSegment(segment);
+  if (decoded === undefined || isUnsafeSegment(segment) || isUnsafeSegment(decoded)) {
+    throw new ForbiddenException(`Unsafe certification path segment: ${JSON.stringify(segment)}`);
+  }
+};
+
+export const resolveInside = (root: string, segments: string[]): string => {
   segments.forEach(assertSafeSegment);
   const base = path.resolve(root);
   const full = path.resolve(base, ...segments);
   if (!full.startsWith(base + path.sep)) {
-    throw new Error('Certification step path escapes the collection root');
+    throw new ForbiddenException('Certification step path escapes the collection root');
   }
   return full;
 };
