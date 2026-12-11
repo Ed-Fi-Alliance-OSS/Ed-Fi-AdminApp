@@ -115,7 +115,7 @@ export class CertificationStepRunsService {
 
   /**
    * The decrypted response snapshot of one step's latest run (AC-690). A run that received a
-   * response but has no snapshot had it cleared when the request was decided (AC-660).
+   * response but has no snapshot had it cleared when the request was closed (AC-660).
    */
   async findStepSnapshot(
     params: { certificationRunId: number; stepId: number },

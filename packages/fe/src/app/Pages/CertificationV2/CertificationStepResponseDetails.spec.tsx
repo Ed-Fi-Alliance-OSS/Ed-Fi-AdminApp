@@ -91,7 +91,7 @@ describe('CertificationStepResponseDetails', () => {
       expect(lastHookArgs()).toMatchObject({ enabled: false, stepId: 189, ranAt: fieldsRun.ranAt });
       expect(
         screen.queryByText(
-          'This snapshot is deleted when the certification request is approved or rejected.',
+          'This snapshot is deleted when the certification request is approved, rejected or withdrawn.',
         ),
       ).toBeNull();
     });
@@ -103,7 +103,7 @@ describe('CertificationStepResponseDetails', () => {
       expect(lastHookArgs()).toMatchObject({ source: snapshotSource, enabled: true, stepId: 189 });
       expect(
         screen.getByText(
-          'This snapshot is deleted when the certification request is approved or rejected.',
+          'This snapshot is deleted when the certification request is approved, rejected or withdrawn.',
         ),
       ).toBeTruthy();
     });
@@ -124,7 +124,7 @@ describe('CertificationStepResponseDetails', () => {
       [{ state: 'none' }, "No response: the request wasn't sent."],
       [
         { state: 'deleted' },
-        'The snapshot was deleted when the certification request was decided.',
+        'The snapshot was deleted when the certification request was closed.',
       ],
     ])('explains a %j snapshot', (snapshot, text) => {
       mockSnapshot(snapshot as CertificationStepSnapshotDto);

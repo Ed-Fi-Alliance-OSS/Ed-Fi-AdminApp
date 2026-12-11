@@ -8,13 +8,13 @@ import {
 } from './useCertificationStepSnapshot';
 
 export const SNAPSHOT_DISCLAIMER =
-  'This snapshot is deleted when the certification request is approved or rejected.';
+  'This snapshot is deleted when the certification request is approved, rejected or withdrawn.';
 
 const SNAPSHOT_MESSAGES: Record<Exclude<CertificationStepSnapshotDto['state'], 'body'>, string> = {
   tooLarge:
     'The response is larger than the 64 KB snapshot limit. To review it, call the Ed-Fi API directly.',
   none: "No response: the request wasn't sent.",
-  deleted: 'The snapshot was deleted when the certification request was decided.',
+  deleted: 'The snapshot was deleted when the certification request was closed.',
 };
 
 const SnapshotContent = ({

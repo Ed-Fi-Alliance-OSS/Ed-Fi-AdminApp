@@ -1446,6 +1446,7 @@ describe('CertificationService.withdraw', () => {
   let eventInsert: jest.Mock;
   let commentSave: jest.Mock;
   let commentCreate: jest.Mock;
+  let snapshotUpdate: jest.Mock;
   let dataSource: { transaction: jest.Mock };
   let runRow: { status: string };
   let service: CertificationService;
@@ -1464,10 +1465,12 @@ describe('CertificationService.withdraw', () => {
     eventInsert = jest.fn().mockResolvedValue({});
     commentCreate = jest.fn((value) => value);
     commentSave = jest.fn(async (value) => ({ ...value, certificationRunCommentId: 21 }));
+    snapshotUpdate = jest.fn().mockResolvedValue({ affected: 3 });
     const em: Record<string, Record<string, jest.Mock>> = {
       [CertificationRun.name]: { update: runUpdate },
       [CertificationRunEvent.name]: { insert: eventInsert },
       [CertificationRunComment.name]: { create: commentCreate, save: commentSave },
+      [ScenarioStep.name]: { update: snapshotUpdate },
     };
     dataSource = {
       transaction: jest.fn(async (work) => {
@@ -1517,6 +1520,10 @@ describe('CertificationService.withdraw', () => {
         certificationRunCommentId: 21,
       }),
     );
+    expect(snapshotUpdate).toHaveBeenCalledWith(
+      { certificationRunId: 7 },
+      { responseSnapshot: null },
+    );
   });
 
   it.each([
@@ -1546,6 +1553,7 @@ describe('CertificationService.withdraw', () => {
     await expect(service.withdraw(run('DRAFT'), 4, 'x')).rejects.toMatchObject({ status: 409 });
     expect(runRow.status).toBe('DRAFT');
     expect(eventInsert).not.toHaveBeenCalled();
+    expect(snapshotUpdate).not.toHaveBeenCalled();
   });
 
   it('withdraws a run with no catalog version', async () => {

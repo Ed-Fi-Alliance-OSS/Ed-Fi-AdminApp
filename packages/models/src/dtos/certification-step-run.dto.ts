@@ -35,7 +35,7 @@ export const CERT_SNAPSHOT_MAX_BYTES = 65536;
 export type CertStepSnapshotEnvelope =
   { state: 'body'; body: string } | { state: 'tooLarge'; sizeBytes: number };
 
-/** `none`: the request was never sent. `deleted`: the snapshot was cleared when the request was decided. */
+/** `none`: the request was never sent. `deleted`: the snapshot was cleared when the request was closed. */
 export const CERT_SNAPSHOT_STATE = {
   body: 'body',
   tooLarge: 'tooLarge',

@@ -584,6 +584,9 @@ export class CertificationService {
         catalogVersionId,
         commentId: comment.certificationRunCommentId,
       });
+      await em
+        .getRepository(ScenarioStep)
+        .update({ certificationRunId }, { responseSnapshot: null });
       return CERT_RUN_STATUS.WITHDRAWN;
     });
   }
