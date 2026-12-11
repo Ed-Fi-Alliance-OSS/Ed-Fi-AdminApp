@@ -1,3 +1,4 @@
+import { ForbiddenException } from '@nestjs/common';
 import * as fs from 'fs';
 import * as os from 'os';
 import * as path from 'path';
@@ -7,6 +8,7 @@ import {
   buildRunEnvironment,
   createRunWorkspace,
   readStepInputNames,
+  resolveInside,
 } from './run-workspace';
 
 const STEP_FILE = '01 - 1st Student is valid.bru';
@@ -33,6 +35,19 @@ const makeCollectionRoot = () => {
   fs.writeFileSync(path.join(scenarioDir, STEP_FILE), STEP_BRU);
   return root;
 };
+
+const TRAVERSAL_SEGMENTS = [
+  '..',
+  '../',
+  '..\\',
+  '%2e%2e',
+  '%2E%2e',
+  '%2E%2E%2F',
+  '..%5C',
+  'a%2Fb',
+  '%00',
+  '%',
+];
 
 const baseOptions = (collectionRoot: string) => ({
   collectionRoot,
@@ -87,9 +102,19 @@ describe('createRunWorkspace', () => {
   it.each([['..'], ['a/b'], ['a\\b'], [''], ['.'], ['a\0b'], ['../$(touch canary)']])(
     'rejects unsafe path segment %j',
     (segment) => {
+      expect(() => assertSafeSegment(segment)).toThrow(ForbiddenException);
       expect(() => assertSafeSegment(segment)).toThrow('Unsafe certification path segment');
     },
   );
+
+  it.each(TRAVERSAL_SEGMENTS)('rejects traversal segment %j', (segment) => {
+    expect(() => assertSafeSegment(segment)).toThrow(ForbiddenException);
+    expect(() => assertSafeSegment(segment)).toThrow('Unsafe certification path segment');
+  });
+
+  it('accepts a step name with spaces and no escapes', () => {
+    expect(() => assertSafeSegment(STEP_FILE)).not.toThrow();
+  });
 
   it('rejects a step path that escapes the collection root', async () => {
     await expect(
@@ -97,8 +122,22 @@ describe('createRunWorkspace', () => {
         ...baseOptions(collectionRoot),
         stepSegments: ['v5', '..', '..', 'x.bru'],
       }),
-    ).rejects.toThrow('Unsafe certification path segment');
+    ).rejects.toThrow(ForbiddenException);
   });
+
+  it.each(TRAVERSAL_SEGMENTS)(
+    'rejects step segment %j before creating a workspace',
+    async (segment) => {
+      const mkdtemp = jest.spyOn(fs.promises, 'mkdtemp');
+      await expect(
+        createRunWorkspace({
+          ...baseOptions(collectionRoot),
+          stepSegments: ['v5', segment, 'Students', STEP_FILE],
+        }),
+      ).rejects.toThrow(ForbiddenException);
+      expect(mkdtemp).not.toHaveBeenCalled();
+    },
+  );
 
   it.each(['https://h/x}\nscript {', 'javascript:alert(1)', 'not a url'])(
     'rejects an unsafe URL for the env file: %j',
@@ -169,7 +208,26 @@ describe('readStepInputNames', () => {
 
   it('rejects a step path that escapes the collection root', async () => {
     await expect(readStepInputNames(collectionRoot, ['v5', '..', '..', 'x.bru'])).rejects.toThrow(
-      'Unsafe certification path segment',
+      ForbiddenException,
     );
+  });
+
+  it.each(TRAVERSAL_SEGMENTS)('rejects step segment %j', async (segment) => {
+    await expect(
+      readStepInputNames(collectionRoot, ['v5', segment, 'Students', STEP_FILE]),
+    ).rejects.toThrow(ForbiddenException);
+  });
+});
+
+describe('resolveInside', () => {
+  const root = path.join(os.tmpdir(), 'cert-root');
+
+  it('rejects the root itself', () => {
+    expect(() => resolveInside(root, [])).toThrow(ForbiddenException);
+    expect(() => resolveInside(root, [])).toThrow('escapes the collection root');
+  });
+
+  it('returns the absolute path inside the root', () => {
+    expect(resolveInside(root, ['v5', 'a.bru'])).toBe(path.resolve(root, 'v5', 'a.bru'));
   });
 });
