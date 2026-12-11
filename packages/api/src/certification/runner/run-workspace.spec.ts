@@ -148,6 +148,28 @@ describe('createRunWorkspace', () => {
     },
   );
 
+  it('resolves every destination inside the workspace', async () => {
+    const mkdtemp = jest.spyOn(fs.promises, 'mkdtemp');
+    const mkdir = jest.spyOn(fs.promises, 'mkdir');
+    const copyFile = jest.spyOn(fs.promises, 'copyFile');
+    const writeFile = jest.spyOn(fs.promises, 'writeFile');
+    const workspace = await createRunWorkspace(baseOptions(collectionRoot));
+    try {
+      const dir = path.resolve(await mkdtemp.mock.results[0].value);
+      const destinations = [
+        ...mkdir.mock.calls.map(([target]) => target),
+        ...copyFile.mock.calls.map(([, target]) => target),
+        ...writeFile.mock.calls.map(([target]) => target),
+      ].map((target) => path.resolve(String(target)));
+      expect(destinations.length).toBeGreaterThan(0);
+      for (const destination of destinations) {
+        expect(destination.startsWith(dir + path.sep)).toBe(true);
+      }
+    } finally {
+      await workspace.dispose();
+    }
+  });
+
   it('removes the workspace when building it fails', async () => {
     fs.rmSync(path.join(collectionRoot, 'utils.js'));
     const mkdtemp = jest.spyOn(fs.promises, 'mkdtemp');

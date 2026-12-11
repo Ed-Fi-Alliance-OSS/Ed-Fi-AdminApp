@@ -135,16 +135,17 @@ export const createRunWorkspace = async (options: RunWorkspaceOptions): Promise<
     // folder.bru files carry `auth: inherit` for each level above the step.
     for (let depth = 1; depth < options.stepSegments.length; depth++) {
       const folder = options.stepSegments.slice(0, depth);
-      await fs.promises.mkdir(path.join(dir, ...folder), { recursive: true });
+      const targetFolder = resolveInside(dir, folder);
+      await fs.promises.mkdir(targetFolder, { recursive: true });
       const folderBru = path.join(resolveInside(options.collectionRoot, folder), 'folder.bru');
       if (fs.existsSync(folderBru)) {
-        await fs.promises.copyFile(folderBru, path.join(dir, ...folder, 'folder.bru'));
+        await fs.promises.copyFile(folderBru, path.join(targetFolder, 'folder.bru'));
       }
     }
 
     const stepContent = await fs.promises.readFile(sourceStep, 'utf8');
     await fs.promises.writeFile(
-      path.join(dir, ...options.stepSegments),
+      resolveInside(dir, options.stepSegments),
       substituteStepInputs(stepContent, options.inputs),
       'utf8',
     );
