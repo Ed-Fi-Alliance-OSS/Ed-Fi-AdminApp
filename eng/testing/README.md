@@ -96,7 +96,7 @@ Run a single request by name:
 `collections/certification` validates credentials, starts (or reuses) the data store's open SIS run and runs steps on it against a real ODS/API. Every request skips itself unless `CERT_TEAM_ID` is set, so the default suite is unaffected. The ODS must contain data matching the inputs. Locally, refresh the ODS databases to Data Model 5.2 templates first (otherwise every data call returns 500), or point the environment at certification.ed-fi.org. The `ACCESS_TOKEN` user needs `team.sb-environment.edfi-tenant.ods.certification:run` on the data store, as a member of the team that owns it.
 
 Certification run statuses use uppercase database/API values: `DRAFT`, `READY_FOR_REVIEW`,
-`IN_REVIEW`, `CHANGES_REQUESTED`, `READY_FOR_REVIEW_WITH_CHANGES`, `APPROVED`, and `REJECTED`.
+`IN_REVIEW`, `CHANGES_REQUESTED`, `READY_FOR_REVIEW_WITH_CHANGES`, `APPROVED`, `REJECTED`, and `WITHDRAWN`.
 Steps can execute only in `DRAFT` and `CHANGES_REQUESTED`. Migration `1794000000002` converts
 existing run statuses and rebuilds the open-run indexes without deleting runs or results; its
 rollback restores lowercase values. Deploy this migration with the matching API build. Scenario

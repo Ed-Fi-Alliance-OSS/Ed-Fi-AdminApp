@@ -1,5 +1,6 @@
 import {
   CERT_MODEL,
+  CERT_RUN_STATUS,
   CertificationTeamDashboardDataStoreDto,
   CertificationTeamDashboardDto,
   Ids,
@@ -21,7 +22,8 @@ const modelRank = (model: string) => {
 
 /**
  * Read-only data behind the vendor "My products" dashboard (AC-671): the latest run of each model
- * on each data store the user can read, plus counts computed from those same runs.
+ * on each data store the user can read, plus counts computed from those same runs. Withdrawn runs
+ * are skipped, so a model shows its last run that wasn't withdrawn.
  */
 @Injectable()
 export class CertificationTeamDashboardService {
@@ -46,6 +48,7 @@ export class CertificationTeamDashboardService {
       .addSelect('run.certificationModel', 'certificationModel')
       .addSelect('MAX(run.certificationRunId)', 'maxId')
       .where('run.teamId = :teamId AND run.odsId IS NOT NULL', { teamId: params.teamId })
+      .andWhere('run.status <> :withdrawn', { withdrawn: CERT_RUN_STATUS.WITHDRAWN })
       .groupBy('run.edfiTenantId')
       .addGroupBy('run.odsId')
       .addGroupBy('run.certificationModel')

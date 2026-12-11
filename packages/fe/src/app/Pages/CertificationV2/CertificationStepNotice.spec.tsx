@@ -1,5 +1,15 @@
 import 'reflect-metadata';
-import { canRunStepIn, stepNoticeStateOf } from './CertificationStepNotice';
+import { ChakraProvider } from '@chakra-ui/react';
+import {
+  CERT_RUN_CATALOG_OUTDATED,
+  CERT_RUN_CATALOG_OUTDATED_WITHDRAW_HINT,
+} from '@edanalytics/models';
+import { render, screen } from '@testing-library/react';
+import {
+  canRunStepIn,
+  CertificationStepNotice,
+  stepNoticeStateOf,
+} from './CertificationStepNotice';
 
 const runnable = {
   runModel: 'MTSS' as const,
@@ -56,5 +66,26 @@ describe('canRunStepIn', () => {
     expect(canRunStepIn({ kind: 'pathTaken', takenPathChoice: 1 })).toBe(false);
     expect(canRunStepIn({ kind: 'blocked', missingNeeds: missing })).toBe(false);
     expect(canRunStepIn({ kind: 'catalogOutdated' })).toBe(false);
+  });
+});
+
+describe('CertificationStepNotice', () => {
+  const renderOutdated = (canWithdraw: boolean) =>
+    render(
+      <ChakraProvider>
+        <CertificationStepNotice state={{ kind: 'catalogOutdated' }} canWithdraw={canWithdraw} />
+      </ChakraProvider>,
+    );
+
+  it('tells the user to withdraw an outdated run when they can', () => {
+    renderOutdated(true);
+    expect(screen.getByRole('alert').textContent).toBe(
+      `${CERT_RUN_CATALOG_OUTDATED} ${CERT_RUN_CATALOG_OUTDATED_WITHDRAW_HINT}`,
+    );
+  });
+
+  it('only says the steps cannot run when the user cannot withdraw the run', () => {
+    renderOutdated(false);
+    expect(screen.getByRole('alert').textContent).toBe(CERT_RUN_CATALOG_OUTDATED);
   });
 });

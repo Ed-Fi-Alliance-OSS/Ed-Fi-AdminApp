@@ -115,11 +115,11 @@ describe('CertificationDashboardService.getDashboard', () => {
     expect(waiting.total).toBe(122);
   });
 
-  it('others query filters to DRAFT, CHANGES_REQUESTED, APPROVED, REJECTED, orders by updatedAt DESC then certificationRunId DESC and takes 100', async () => {
+  it('others query filters to DRAFT, CHANGES_REQUESTED, APPROVED, REJECTED, WITHDRAWN, orders by updatedAt DESC then certificationRunId DESC and takes 100', async () => {
     const { service, othersBuilder } = setup();
     await service.getDashboard();
     expect(othersBuilder.where).toHaveBeenCalledWith('run.status IN (:...statuses)', {
-      statuses: ['DRAFT', 'CHANGES_REQUESTED', 'APPROVED', 'REJECTED'],
+      statuses: ['DRAFT', 'CHANGES_REQUESTED', 'APPROVED', 'REJECTED', 'WITHDRAWN'],
     });
     expect(othersBuilder.orderBy).toHaveBeenCalledWith('run.updatedAt', 'DESC');
     expect(othersBuilder.addOrderBy).toHaveBeenCalledWith('run.certificationRunId', 'DESC');

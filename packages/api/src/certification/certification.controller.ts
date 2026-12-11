@@ -1,6 +1,7 @@
 import {
   GetSessionDataDto,
   Ids,
+  PostCertificationRunWithdrawDto,
   PostCertificationStepRunDto,
   toCertificationStepRunDto,
 } from '@edanalytics/models';
@@ -115,6 +116,27 @@ export class CertificationController {
   ) {
     const certificationRun = await this.findRun(teamId, edfiTenant, runId, validOdsIds);
     const status = await this.certificationService.sendToReview(certificationRun, session.id);
+    return this.runsService.toDto({ ...certificationRun, status });
+  }
+
+  /** 400 without a reason; 409 unless the run is Draft or Changes requested. */
+  @Post('withdraw')
+  @HttpCode(200)
+  @Authorize({ privilege: CERT_RUN, subject: CERT_TENANT_SUBJECT })
+  async withdraw(
+    @Param('teamId', new ParseIntPipe()) teamId: number,
+    @ReqEdfiTenant() edfiTenant: EdfiTenant,
+    @Param('runId', new ParseIntPipe()) runId: number,
+    @InjectFilter(CERT_RUN) validOdsIds: Ids,
+    @Body() body: PostCertificationRunWithdrawDto,
+    @ReqUser() session: GetSessionDataDto,
+  ) {
+    const certificationRun = await this.findRun(teamId, edfiTenant, runId, validOdsIds);
+    const status = await this.certificationService.withdraw(
+      certificationRun,
+      session.id,
+      body.reason,
+    );
     return this.runsService.toDto({ ...certificationRun, status });
   }
 

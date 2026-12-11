@@ -1,6 +1,8 @@
 import {
   CERT_NOT_ALL_SCENARIOS_COMPLETED,
   CERT_RUN_CATALOG_OUTDATED,
+  CERT_RUN_COMMENT_KIND,
+  CERT_RUN_WITHDRAW_MESSAGES,
   CERT_RUN_STATUS,
   CERT_STEP_STATUS,
   CERT_RUN_CLOSED_STATUSES,
@@ -30,6 +32,7 @@ import {
 } from '@edanalytics/models';
 import {
   CertificationRun,
+  CertificationRunComment,
   CertificationRunEvent,
   CertificationRunScenario,
   EdfiTenant,
@@ -546,6 +549,45 @@ export class CertificationService {
         throw new ConflictException(CERT_RUN_MESSAGES.notAllScenariosCompleted);
       }
       return to;
+    });
+  }
+
+  async withdraw(
+    certificationRun: Pick<CertificationRun, 'certificationRunId' | 'status' | 'catalogVersionId'>,
+    actorId: number,
+    reason: string | undefined,
+  ): Promise<CertRunStatus> {
+    const { certificationRunId, status: from, catalogVersionId } = certificationRun;
+    const text = reason?.trim();
+    if (!text) {
+      throw new ValidationHttpException({
+        field: 'reason',
+        message: CERT_RUN_WITHDRAW_MESSAGES.reasonRequired,
+      });
+    }
+    if (!canTransitionRun(from, CERT_RUN_STATUS.WITHDRAWN)) {
+      throw new ConflictException(CERT_RUN_MESSAGES.invalidTransition);
+    }
+
+    return this.dataSource.transaction(async (em) => {
+      const comments = em.getRepository(CertificationRunComment);
+      const comment = await comments.save(
+        comments.create({
+          certificationRunId,
+          authorId: actorId,
+          decision: CERT_RUN_COMMENT_KIND.WITHDRAWN,
+          text,
+        }),
+      );
+      await transitionRun(em, certificationRunId, from, CERT_RUN_STATUS.WITHDRAWN, {
+        actorId,
+        catalogVersionId,
+        commentId: comment.certificationRunCommentId,
+      });
+      await em
+        .getRepository(ScenarioStep)
+        .update({ certificationRunId }, { responseSnapshot: null });
+      return CERT_RUN_STATUS.WITHDRAWN;
     });
   }
 

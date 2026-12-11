@@ -263,11 +263,15 @@ describe('CertificationRunsService', () => {
   });
 
   describe('findRunComments', () => {
-    it('reads only comments with text, joined to the author, newest first with a stable tie-break', async () => {
+    it('reads only reviewer comments with text, joined to the author, newest first with a stable tie-break', async () => {
       commentRepository.find.mockResolvedValue([]);
       await service.findRunComments(7);
       expect(commentRepository.find).toHaveBeenCalledWith({
-        where: { certificationRunId: 7, text: Not(IsNull()) },
+        where: {
+          certificationRunId: 7,
+          text: Not(IsNull()),
+          decision: In(['APPROVED', 'REJECTED', 'CHANGES_REQUESTED']),
+        },
         relations: { author: true },
         order: { createdAt: 'DESC', certificationRunCommentId: 'DESC' },
       });
@@ -468,7 +472,7 @@ describe('CertificationRunsService', () => {
           edfiTenantId: 10,
           odsId: 5,
           certificationModel: 'SIS',
-          status: Not(In(['APPROVED', 'REJECTED'])),
+          status: Not(In(['APPROVED', 'REJECTED', 'WITHDRAWN'])),
         },
       });
       expect(runRepository.save).not.toHaveBeenCalled();
@@ -712,6 +716,18 @@ describe('CertificationRunsService', () => {
         stored({ certificationRunEventId: 3, comment: null }),
       ]);
       expect(page.items.map((item) => item.comment)).toEqual(['Fix step 3', null, null]);
+    });
+
+    it("shows a withdrawal's reason as the entry's comment", async () => {
+      const page = await read([
+        stored({
+          event: 'WITHDRAWN',
+          fromStatus: 'DRAFT',
+          toStatus: 'WITHDRAWN',
+          comment: { text: 'x' },
+        }),
+      ]);
+      expect(page.items[0]).toMatchObject({ event: 'WITHDRAWN', comment: 'x' });
     });
   });
 });
