@@ -122,10 +122,7 @@ describe('CertificationStepResponseDetails', () => {
         'The response is larger than the 64 KB snapshot limit. To review it, call the Ed-Fi API directly.',
       ],
       [{ state: 'none' }, "No response: the request wasn't sent."],
-      [
-        { state: 'deleted' },
-        'The snapshot was deleted when the certification request was closed.',
-      ],
+      [{ state: 'deleted' }, 'The snapshot was deleted when the certification request was closed.'],
     ])('explains a %j snapshot', (snapshot, text) => {
       mockSnapshot(snapshot as CertificationStepSnapshotDto);
       renderResult(fieldsRun);
