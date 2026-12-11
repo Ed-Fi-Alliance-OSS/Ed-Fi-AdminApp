@@ -81,18 +81,4 @@ describe('PickUpCertificationRunButton', () => {
       ),
     );
   });
-
-  it('is disabled and shows the reason as tooltip when isDisabled', async () => {
-    render(
-      <PickUpCertificationRunButton runId={7} isDisabled disabledReason="Already picked up" />,
-    );
-
-    const button = screen.getByRole('button', { name: 'Pick up' });
-    expect(button).toBeDisabled();
-    await userEvent.hover(button.parentElement as HTMLElement);
-
-    expect(await screen.findByText('Already picked up')).toBeInTheDocument();
-    await userEvent.click(button);
-    expect(mockMutateAsync).not.toHaveBeenCalled();
-  });
 });

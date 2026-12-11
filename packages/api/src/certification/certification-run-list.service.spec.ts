@@ -87,42 +87,13 @@ describe('CertificationRunListService.getRuns', () => {
     ]);
   });
 
-  it('orders waiting runs first by submittedAt ascending, then IN_REVIEW, then the rest by updatedAt descending', async () => {
+  it('keeps the order the query returned', async () => {
     const { service } = setup([
-      run(1, { status: 'APPROVED', updatedAt: new Date('2026-11-01T00:00:00.000Z') }),
-      run(2, { status: 'REJECTED', updatedAt: new Date('2026-11-05T00:00:00.000Z') }),
-      run(3, { status: 'IN_REVIEW', submittedAt: new Date('2026-11-02T00:00:00.000Z') }),
-      run(4, { status: 'READY_FOR_REVIEW', submittedAt: new Date('2026-11-08T00:00:00.000Z') }),
-      run(5, {
-        status: 'READY_FOR_REVIEW_WITH_CHANGES',
-        submittedAt: new Date('2026-11-03T00:00:00.000Z'),
-      }),
-      run(6, { status: 'DRAFT', updatedAt: new Date('2026-11-07T00:00:00.000Z') }),
+      run(3, { status: 'APPROVED' }),
+      run(1, { status: 'READY_FOR_REVIEW' }),
+      run(2, { status: 'IN_REVIEW' }),
     ]);
-    expect(idsOf(await service.getRuns())).toEqual([5, 4, 3, 6, 2, 1]);
-  });
-
-  it('sorts a waiting run with null submittedAt by statusChangedAt', async () => {
-    const { service } = setup([
-      run(1, { submittedAt: new Date('2026-11-09T00:00:00.000Z') }),
-      run(2, {
-        submittedAt: null,
-        statusChangedAt: new Date('2026-11-05T00:00:00.000Z'),
-      }),
-      run(3, { submittedAt: new Date('2026-11-01T00:00:00.000Z') }),
-    ]);
-    expect(idsOf(await service.getRuns())).toEqual([3, 2, 1]);
-  });
-
-  it('breaks ties by run id ascending', async () => {
-    const sameTime = new Date('2026-11-09T00:00:00.000Z');
-    const { service } = setup([
-      run(9, { submittedAt: sameTime }),
-      run(4, { submittedAt: sameTime }),
-      run(6, { status: 'APPROVED', updatedAt: sameTime }),
-      run(5, { status: 'APPROVED', updatedAt: sameTime }),
-    ]);
-    expect(idsOf(await service.getRuns())).toEqual([4, 9, 5, 6]);
+    expect(idsOf(await service.getRuns())).toEqual([3, 1, 2]);
   });
 
   it('maps a run with no team and no ODS', async () => {

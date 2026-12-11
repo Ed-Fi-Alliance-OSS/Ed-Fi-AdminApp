@@ -1,13 +1,10 @@
-import {
-  CERT_REVIEW_QUEUE_STATUSES,
-  CERT_RUN_STATUS,
-  CertRunStatus,
-  isReviewReadable,
-} from '@edanalytics/models';
+import { CERT_RUN_STATUS, CertRunStatus, isReviewReadable } from '@edanalytics/models';
 
 const VENDOR_WORKING = 'The vendor is still working on this run';
 
-const DISABLED_REASONS: Partial<Record<CertRunStatus, string>> = {
+const PICK_UP_DISABLED_REASONS: Record<CertRunStatus, string | null> = {
+  [CERT_RUN_STATUS.READY_FOR_REVIEW]: null,
+  [CERT_RUN_STATUS.READY_FOR_REVIEW_WITH_CHANGES]: null,
   [CERT_RUN_STATUS.IN_REVIEW]: 'Already picked up',
   [CERT_RUN_STATUS.DRAFT]: VENDOR_WORKING,
   [CERT_RUN_STATUS.CHANGES_REQUESTED]: VENDOR_WORKING,
@@ -18,7 +15,7 @@ const DISABLED_REASONS: Partial<Record<CertRunStatus, string>> = {
 /** Why Pick up is unavailable for a run, or null when the reviewer can pick it up. */
 export const pickUpDisabledReason = (status: CertRunStatus, canReview: boolean): string | null => {
   if (!canReview) return 'You need review permission';
-  return CERT_REVIEW_QUEUE_STATUSES.includes(status) ? null : (DISABLED_REASONS[status] ?? null);
+  return PICK_UP_DISABLED_REASONS[status];
 };
 
 /** Why Open is unavailable for a run, or null when the reviewer can open it. */
