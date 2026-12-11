@@ -83,7 +83,9 @@ describe('PickUpCertificationRunButton', () => {
   });
 
   it('is disabled and shows the reason as tooltip when isDisabled', async () => {
-    render(<PickUpCertificationRunButton runId={7} isDisabled disabledReason="Already picked up" />);
+    render(
+      <PickUpCertificationRunButton runId={7} isDisabled disabledReason="Already picked up" />,
+    );
 
     const button = screen.getByRole('button', { name: 'Pick up' });
     expect(button).toBeDisabled();

@@ -145,10 +145,13 @@ class UsersPage {
   async clickOptionFromUserActions(option: 'view' | 'add team' | 'edit' | 'delete') {
     const optionLabel = this.mapUserActionLabel(option);
     // Act on a test user, never on the unfiltered first row (the admin the session runs as).
-    await this.captureFirstUserNameFromTable()
-    const firstRow = this.page.locator('tbody td').first()
-    await firstRow.hover()
-    const rowActionButton = this.page.locator('tbody').getByRole('link', { name: optionLabel }).first()
+    await this.captureFirstUserNameFromTable();
+    const firstRow = this.page.locator('tbody td').first();
+    await firstRow.hover();
+    const rowActionButton = this.page
+      .locator('tbody')
+      .getByRole('link', { name: optionLabel })
+      .first();
     // isVisible() answers instantly, so right after hover() it could miss the not-yet-rendered
     // action and silently skip the click. Delete may be a button instead, so it waits less.
     const actionTimeout = option === 'delete' ? POLL_ATTEMPT_TIMEOUT_MS : UI_RENDER_TIMEOUT_MS;

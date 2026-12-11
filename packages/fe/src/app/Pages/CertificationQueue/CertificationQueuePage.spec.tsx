@@ -258,10 +258,7 @@ describe('CertificationQueuePage', () => {
   it('shows a disabled Open with the reason while the vendor is still working', async () => {
     setup({
       data: {
-        rows: [
-          run({ runId: 1, status: 'DRAFT' }),
-          run({ runId: 2, status: 'CHANGES_REQUESTED' }),
-        ],
+        rows: [run({ runId: 1, status: 'DRAFT' }), run({ runId: 2, status: 'CHANGES_REQUESTED' })],
         total: 2,
       },
     });

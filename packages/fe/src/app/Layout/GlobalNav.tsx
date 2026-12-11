@@ -223,22 +223,16 @@ export const GlobalNav = () => {
   ];
 
   const certificationItems: INavButtonProps[] = [
-    ...arrayElemIf(
-      authorize({ queryClient, config: CERTIFICATION_READ }),
-      {
-        route: paths.certificationDashboard.index(),
-        icon: Icons.CertificationDashboard,
-        text: 'Dashboard',
-      },
-    ),
-    ...arrayElemIf(
-      authorize({ queryClient, config: CERTIFICATION_READ }),
-      {
-        route: paths.certificationQueue.index(),
-        icon: Icons.CertificationQueue,
-        text: 'Review queue',
-      },
-    ),
+    ...arrayElemIf(authorize({ queryClient, config: CERTIFICATION_READ }), {
+      route: paths.certificationDashboard.index(),
+      icon: Icons.CertificationDashboard,
+      text: 'Dashboard',
+    }),
+    ...arrayElemIf(authorize({ queryClient, config: CERTIFICATION_READ }), {
+      route: paths.certificationQueue.index(),
+      icon: Icons.CertificationQueue,
+      text: 'Review queue',
+    }),
   ];
 
   const environmentItems = sortBy(Object.values(sbEnvironments.data || {}), (sbEnvironment) =>
