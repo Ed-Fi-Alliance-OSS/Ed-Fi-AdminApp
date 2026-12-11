@@ -1,3 +1,4 @@
+import { ForbiddenException } from '@nestjs/common';
 import * as fs from 'fs';
 import * as os from 'os';
 import * as path from 'path';
@@ -42,25 +43,30 @@ export interface RunWorkspace {
   dispose(): Promise<void>;
 }
 
-export const assertSafeSegment = (segment: string): void => {
-  if (
-    !segment ||
-    segment === '.' ||
-    segment === '..' ||
-    segment.includes('/') ||
-    segment.includes('\\') ||
-    segment.includes('\0')
-  ) {
-    throw new Error(`Unsafe certification path segment: ${JSON.stringify(segment)}`);
+const isUnsafeSegment = (segment: string): boolean =>
+  !segment || segment === '.' || segment === '..' || /[/\\:\0]/.test(segment);
+
+const decodeSegment = (segment: string): string | undefined => {
+  try {
+    return decodeURIComponent(segment);
+  } catch {
+    return undefined;
   }
 };
 
-const resolveInside = (root: string, segments: string[]): string => {
+export const assertSafeSegment = (segment: string): void => {
+  const decoded = decodeSegment(segment);
+  if (decoded === undefined || isUnsafeSegment(segment) || isUnsafeSegment(decoded)) {
+    throw new ForbiddenException(`Unsafe certification path segment: ${JSON.stringify(segment)}`);
+  }
+};
+
+export const resolveInside = (root: string, segments: string[]): string => {
   segments.forEach(assertSafeSegment);
   const base = path.resolve(root);
   const full = path.resolve(base, ...segments);
   if (!full.startsWith(base + path.sep)) {
-    throw new Error('Certification step path escapes the collection root');
+    throw new ForbiddenException('Certification step path escapes the collection root');
   }
   return full;
 };
@@ -124,16 +130,17 @@ export const createRunWorkspace = async (options: RunWorkspaceOptions): Promise<
     // folder.bru files carry `auth: inherit` for each level above the step.
     for (let depth = 1; depth < options.stepSegments.length; depth++) {
       const folder = options.stepSegments.slice(0, depth);
-      await fs.promises.mkdir(path.join(dir, ...folder), { recursive: true });
+      const targetFolder = resolveInside(dir, folder);
+      await fs.promises.mkdir(targetFolder, { recursive: true });
       const folderBru = path.join(resolveInside(options.collectionRoot, folder), 'folder.bru');
       if (fs.existsSync(folderBru)) {
-        await fs.promises.copyFile(folderBru, path.join(dir, ...folder, 'folder.bru'));
+        await fs.promises.copyFile(folderBru, path.join(targetFolder, 'folder.bru'));
       }
     }
 
     const stepContent = await fs.promises.readFile(sourceStep, 'utf8');
     await fs.promises.writeFile(
-      path.join(dir, ...options.stepSegments),
+      resolveInside(dir, options.stepSegments),
       substituteStepInputs(stepContent, options.inputs),
       'utf8',
     );
