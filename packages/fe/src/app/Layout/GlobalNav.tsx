@@ -8,7 +8,6 @@ import { INavButtonProps, NavButton } from './NavButton';
 import { UniversalNavLinks } from './UniversalNavLinks';
 import { usePaths } from '../routes/paths';
 import { Icons } from '@edanalytics/common-ui';
-import { config } from '../../config/config';
 
 export const findDeepestMatch = (
   matches: { pathname: string }[],
@@ -225,7 +224,7 @@ export const GlobalNav = () => {
 
   const certificationItems: INavButtonProps[] = [
     ...arrayElemIf(
-      config.showRequestCertification && authorize({ queryClient, config: CERTIFICATION_READ }),
+      authorize({ queryClient, config: CERTIFICATION_READ }),
       {
         route: paths.certificationDashboard.index(),
         icon: Icons.CertificationDashboard,
@@ -233,7 +232,7 @@ export const GlobalNav = () => {
       },
     ),
     ...arrayElemIf(
-      config.showRequestCertification && authorize({ queryClient, config: CERTIFICATION_READ }),
+      authorize({ queryClient, config: CERTIFICATION_READ }),
       {
         route: paths.certificationQueue.index(),
         icon: Icons.CertificationQueue,

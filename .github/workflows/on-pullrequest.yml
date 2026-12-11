@@ -27,25 +27,8 @@ jobs:
     with:
       config-file-path: ./.github/workflows/bidi-config.json
 
-  setup:
-    name: Setup
-    runs-on: ubuntu-latest
-    steps:
-      - name: Checkout
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-
-      - name: Setup Node (from .nvmrc)
-        uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
-        with:
-          node-version-file: '.nvmrc'
-          cache: 'npm'
-
-      - name: Install dependencies (ci)
-        run: npm ci --legacy-peer-deps
-
   code_analysis:
     name: Code Analysis (CodeQL & Dependency Review)
-    needs: setup
     runs-on: ubuntu-latest
     permissions:
       security-events: write
@@ -74,13 +57,26 @@ jobs:
       - name: Perform CodeQL Analysis
         uses: github/codeql-action/analyze@b96794f015dfd88f77b49b1c93e0fa7110f94c63 # v4.38.0
 
-  lint:
-    name: Prettier Check
-    needs: setup
+  static_checks:
+    name: ${{ matrix.check.name }}
     runs-on: ubuntu-latest
+    # Reads files and runs local tools; needs no API access and no git credential.
+    permissions: {}
+    strategy:
+      fail-fast: false
+      matrix:
+        check:
+          - name: Prettier Check
+            run: npm run prettier:check
+          - name: ESLint
+            run: npm run lint:check -- --max-warnings 0
+          - name: Typecheck (fe)
+            run: npx nx run fe:typecheck
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
 
       - name: Setup Node (from .nvmrc)
         uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
@@ -91,20 +87,16 @@ jobs:
       - name: Install dependencies (ci)
         run: npm ci --legacy-peer-deps
 
-      - name: Fix Prettier issues
-        run: npm run prettier:write
-
-      - name: Verify Prettier formatting
-        run: npm run prettier:check
+      - name: ${{ matrix.check.name }}
+        run: ${{ matrix.check.run }}
 
   build_and_test:
     name: Build & Test (${{ matrix.package }})
-    needs: lint
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
       matrix:
-        package: [fe, be, models, models-server, utils]
+        package: [fe, be, models, models-server, utils, common-ui]
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -199,7 +191,8 @@ jobs:
   workflow_lint:
     name: Workflow Lint
     runs-on: ubuntu-latest
-    # Reads files and runs a linter; needs no API access and no git credential.
+    # Reads files and runs linters; zizmor's online audits read only public data, so
+    # the token needs no permissions and no git credential is kept.
     permissions: {}
     steps:
       - name: Checkout
@@ -211,6 +204,15 @@ jobs:
       # third-party action. Runnable locally - see eng/README.md.
       - name: Lint workflows with actionlint
         run: pwsh ./eng/lint-workflows.ps1
+
+      # Same pinned-download approach for zizmor. Non-blocking until the existing
+      # findings are fixed; they show in the log and the job summary.
+      - name: Audit workflows with zizmor
+        if: success() || failure()
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: pwsh ./eng/audit-workflows.ps1
 
   release_script_tests:
     name: Release Script Tests

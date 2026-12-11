@@ -113,7 +113,6 @@ declare module 'config' {
 
     AUDIT_LOGGING_ENABLED?: boolean | 'true' | 'false';
 
-    CERT_ENABLED?: boolean | 'true' | 'false';
     CERT_BRUNO_SRC_REF?: string;
     CERT_BRUNO_SRC_CHECKSUM?: string;
     CERT_BRUNO_ON_DOWNLOAD_ERROR?: 'error' | 'warning';

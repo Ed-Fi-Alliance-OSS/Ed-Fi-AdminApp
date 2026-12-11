@@ -324,8 +324,6 @@ async function bootstrap() {
   }
   Logger.log(`🚀 Application is running on: http://localhost:${port}/${globalPrefix}`);
 
-  void startCertificationRuntime(app);
-
   // Set up global error handlers for AggregateError and other unhandled errors
   process.on('uncaughtException', (error) => {
     const errorAnalysis = AggregateErrorHandler.handle(error);
@@ -356,6 +354,8 @@ async function bootstrap() {
       process.exit(1);
     }
   });
+
+  void startCertificationRuntime(app);
 }
 
 bootstrap();

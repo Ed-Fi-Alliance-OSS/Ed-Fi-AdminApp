@@ -1,18 +1,15 @@
 import { INestApplication, Logger } from '@nestjs/common';
-import * as config from 'config';
 import { ArtifactService } from './artifact/artifact.service';
 import { CatalogService } from './catalog/catalog.service';
 
 export async function startCertificationRuntime(app: INestApplication): Promise<void> {
-  if (config.CERT_ENABLED === false || config.CERT_ENABLED === 'false') {
-    Logger.log('Certification runtime disabled (CERT_ENABLED=false)');
-    return;
-  }
   try {
     const artifactService = app.get(ArtifactService, { strict: false });
     await artifactService.ensureRuntimeReady();
     if (!artifactService.isRunTimeReady) {
-      Logger.warn('Certification runtime is not ready; skipping catalog sync');
+      Logger.warn(
+        'Certification runtime is not ready; skipping catalog sync. Certification runs return 503 until the API is restarted.',
+      );
       return;
     }
     Logger.log('Certification runtime ensured');
@@ -29,6 +26,8 @@ export async function startCertificationRuntime(app: INestApplication): Promise<
     }
   } catch (err) {
     const details = err instanceof Error ? (err.stack ?? err.message) : String(err);
-    Logger.error(`Certification runtime failed: ${details}`);
+    Logger.error(
+      `Certification runtime failed; certification runs return 503 until the API is restarted: ${details}`,
+    );
   }
 }

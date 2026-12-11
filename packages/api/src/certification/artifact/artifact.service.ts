@@ -1,4 +1,4 @@
-import { Injectable, Logger } from '@nestjs/common';
+import { BeforeApplicationShutdown, Injectable, Logger } from '@nestjs/common';
 import { createHash } from 'crypto';
 import * as config from 'config';
 import * as fs from 'fs';
@@ -17,9 +17,12 @@ const CERT_MODEL_VALUES: readonly string[] = Object.values(CERT_MODEL);
 const ZIP_FILE_NAME = /^[A-Za-z0-9._+-]+\.zip$/;
 const SHA256_HEX = /^[a-f0-9]{64}$/i;
 const NPM_CI_TIMEOUT_MS = 10 * 60 * 1000;
+// npm prints its error code first and the debug-log path last; keep both ends.
+const NPM_CI_STDERR_HEAD_CHARS = 2048;
+const NPM_CI_STDERR_TAIL_CHARS = 2048;
 
 @Injectable()
-export class ArtifactService {
+export class ArtifactService implements BeforeApplicationShutdown {
   private readonly logger = new Logger(ArtifactService.name);
   private readonly runtimeRoot: string;
   private readonly BASE_URL =
@@ -34,7 +37,12 @@ export class ArtifactService {
   private readonly onDownloadError: string;
 
   private isRuntimeReady = false;
+  private readonly shutdown = new AbortController();
   private downloadedCollections: string[] = [CERT_MODEL.sis];
+
+  beforeApplicationShutdown(): void {
+    this.shutdown.abort();
+  }
 
   get collections(): CertificationCollection[] {
     return this.resolveCollections(this.downloadedCollections);
@@ -200,6 +208,9 @@ export class ArtifactService {
     const result = await runProcess(npm.command, npmArgs, {
       cwd: this.runtimeRoot,
       timeoutMs: NPM_CI_TIMEOUT_MS,
+      stderrHeadChars: NPM_CI_STDERR_HEAD_CHARS,
+      stderrTailChars: NPM_CI_STDERR_TAIL_CHARS,
+      signal: this.shutdown.signal,
     });
 
     if (result.kind === 'exited' && result.code === 0) {

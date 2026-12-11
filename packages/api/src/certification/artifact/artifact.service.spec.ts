@@ -416,6 +416,26 @@ describe('ArtifactService: installRuntimeDependencies', () => {
     expect(options).toMatchObject({ cwd: tmpRoot, timeoutMs: 600000 });
   });
 
+  it('keeps the start and the end of npm ci stderr', async () => {
+    writeLockfile();
+
+    await asInternal(service).installRuntimeDependencies();
+
+    const [, , options] = mockRunProcess.mock.calls[0];
+    expect(options).toMatchObject({ stderrHeadChars: 2048, stderrTailChars: 2048 });
+  });
+
+  it('aborts npm ci on application shutdown', async () => {
+    writeLockfile();
+
+    await asInternal(service).installRuntimeDependencies();
+    const [, , options] = mockRunProcess.mock.calls[0];
+    expect(options.signal?.aborted).toBe(false);
+
+    service.beforeApplicationShutdown();
+    expect(options.signal?.aborted).toBe(true);
+  });
+
   it('succeeds when npm ci succeeds', async () => {
     writeLockfile();
 
