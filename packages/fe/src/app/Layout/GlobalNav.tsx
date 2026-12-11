@@ -222,12 +222,16 @@ export const GlobalNav = () => {
     ),
   ];
 
-  // Later Certification stories append more items here.
   const certificationItems: INavButtonProps[] = [
     ...arrayElemIf(authorize({ queryClient, config: CERTIFICATION_READ }), {
       route: paths.certificationDashboard.index(),
       icon: Icons.CertificationDashboard,
       text: 'Dashboard',
+    }),
+    ...arrayElemIf(authorize({ queryClient, config: CERTIFICATION_READ }), {
+      route: paths.certificationQueue.index(),
+      icon: Icons.CertificationQueue,
+      text: 'Review queue',
     }),
   ];
 
