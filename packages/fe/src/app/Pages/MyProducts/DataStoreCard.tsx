@@ -24,10 +24,13 @@ export const DataStoreCard = ({
       <Box key={run.runId}>
         <Divider />
         <Flex justify="space-between" align="center" py={3} gap={4}>
-          <Text fontWeight="semibold">{run.certificationModel}</Text>
-          <Flex align="center" gap={4}>
-            <CertificationRunStatusBadge status={run.status} />
+          <Text fontWeight="semibold" flexShrink={0}>
+            {run.certificationModel}
+          </Text>
+          <Flex align="center" gap={4} minW={0}>
+            <CertificationRunStatusBadge status={run.status} truncate />
             <Button
+              flexShrink={0}
               as={RouterLink}
               to={certificationRunPath(teamId, run.runId)}
               size="sm"

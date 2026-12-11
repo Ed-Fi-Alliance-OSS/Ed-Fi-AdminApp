@@ -53,4 +53,15 @@ describe('DataStoreCard', () => {
       '/as/7/certification/runs/56',
     ]);
   });
+
+  it('shortens a long status badge instead of pushing Open out of a narrow card', () => {
+    render(<DataStoreCard teamId={7} dataStore={dataStore} />);
+    const badge = screen.getByText('Draft');
+    expect(badge.getAttribute('title')).toBe('Draft');
+    expect(getComputedStyle(badge).textOverflow).toBe('ellipsis');
+    expect(getComputedStyle(badge.parentElement as HTMLElement).minWidth).toBe('0px');
+    const [open] = screen.getAllByRole('link', { name: /^Open / });
+    expect(getComputedStyle(open).flexShrink).toBe('0');
+    expect(getComputedStyle(screen.getByText('SIS')).flexShrink).toBe('0');
+  });
 });

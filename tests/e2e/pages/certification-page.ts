@@ -260,7 +260,7 @@ class CertificationPage {
     });
   }
 
-  /** Asserts the run's workflow status badge (CERT_RUN_STATUS_LABEL) on the Scenarios page. */
+  /** Asserts the run's workflow status badge (CERT_RUN_STATUS_LABELS) on the Scenarios page. */
   async expectRunStatus(label: string) {
     const badge = this.page.locator('.chakra-badge', { hasText: new RegExp(`^${label}$`) });
     await expect(badge.first()).toBeVisible({ timeout: API_FETCH_TIMEOUT_MS });

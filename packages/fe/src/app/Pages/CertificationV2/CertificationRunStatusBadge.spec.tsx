@@ -5,10 +5,10 @@ import { render, screen } from '@testing-library/react';
 import { CertificationRunStatusBadge } from './CertificationRunStatusBadge';
 import { CERT_RUN_STATUS_COLOR } from './certificationRunStatus';
 
-const renderBadge = (status: CertRunStatus) =>
+const renderBadge = (status: CertRunStatus, truncate?: boolean) =>
   render(
     <ChakraProvider>
-      <CertificationRunStatusBadge status={status} />
+      <CertificationRunStatusBadge status={status} truncate={truncate} />
     </ChakraProvider>,
   );
 
@@ -39,5 +39,22 @@ describe('CertificationRunStatusBadge', () => {
     const style = getComputedStyle(screen.getByText('Draft'));
     expect(style.fontSize).toBe('var(--chakra-fontSizes-sm)');
     expect(`${style.paddingInlineStart} ${style.paddingLeft}`).toContain('var(--chakra-space-2)');
+  });
+
+  it('stays whole and untitled by default', () => {
+    renderBadge('READY_FOR_REVIEW_WITH_CHANGES');
+    const badge = screen.getByText('Ready for review with new changes');
+    expect(badge.getAttribute('title')).toBeNull();
+    expect(getComputedStyle(badge).textOverflow).not.toBe('ellipsis');
+  });
+
+  it('when truncated, ends in an ellipsis and keeps the full label in its title', () => {
+    renderBadge('READY_FOR_REVIEW_WITH_CHANGES', true);
+    const badge = screen.getByText('Ready for review with new changes');
+    expect(badge.getAttribute('title')).toBe('Ready for review with new changes');
+    const style = getComputedStyle(badge);
+    expect(style.textOverflow).toBe('ellipsis');
+    expect(style.overflow).toBe('hidden');
+    expect(style.minWidth).toBe('0px');
   });
 });
