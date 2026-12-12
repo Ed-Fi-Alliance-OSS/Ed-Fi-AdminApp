@@ -1,7 +1,7 @@
-import { Badge, Box, SimpleGrid, Text } from '@chakra-ui/react';
-import { CERT_RUN_STATUS_LABELS, CertificationReviewRunDto } from '@edanalytics/models';
+import { Box, SimpleGrid, Text } from '@chakra-ui/react';
+import { CertificationReviewRunDto } from '@edanalytics/models';
 import { ReactNode } from 'react';
-import { CERT_RUN_STATUS_COLOR } from '../CertificationV2/certificationRunStatus';
+import { CertificationRunStatusBadge } from '../CertificationV2/CertificationRunStatusBadge';
 
 const RunFact = ({ label, children }: { label: string; children: ReactNode }) => (
   <Box>
@@ -39,9 +39,7 @@ export const CertificationReviewHeader = ({ run }: { run: CertificationReviewRun
     <RunFact label="Data store">{run.dataStoreName ?? '—'}</RunFact>
     <RunFact label="Certification Model">{run.certificationModel}</RunFact>
     <RunFact label="Status">
-      <Badge colorScheme={CERT_RUN_STATUS_COLOR[run.status]} fontSize="sm" px={2} py={1}>
-        {CERT_RUN_STATUS_LABELS[run.status]}
-      </Badge>
+      <CertificationRunStatusBadge status={run.status} />
     </RunFact>
     <RunFact label="Sent">{formatSent(run.submittedAt)}</RunFact>
   </SimpleGrid>

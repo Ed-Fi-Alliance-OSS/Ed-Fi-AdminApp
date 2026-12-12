@@ -1,7 +1,8 @@
 import 'reflect-metadata';
-import { CERT_RUN_STATUS_COLOR, CERT_RUN_STATUS_LABEL } from './certificationRunStatus';
+import { CERT_RUN_STATUS_LABELS } from '@edanalytics/models';
+import { CERT_RUN_STATUS_COLOR } from './certificationRunStatus';
 
-describe('CERT_RUN_STATUS_LABEL', () => {
+describe('CERT_RUN_STATUS_LABELS', () => {
   it.each([
     ['DRAFT', 'Draft'],
     ['READY_FOR_REVIEW', 'Ready for review'],
@@ -11,7 +12,7 @@ describe('CERT_RUN_STATUS_LABEL', () => {
     ['APPROVED', 'Approved'],
     ['REJECTED', 'Rejected'],
   ] as const)('shows %s as "%s"', (status, label) => {
-    expect(CERT_RUN_STATUS_LABEL[status]).toBe(label);
+    expect(CERT_RUN_STATUS_LABELS[status]).toBe(label);
     expect(CERT_RUN_STATUS_COLOR[status]).toEqual(expect.any(String));
   });
 });
