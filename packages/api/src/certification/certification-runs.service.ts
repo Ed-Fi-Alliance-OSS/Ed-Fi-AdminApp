@@ -225,6 +225,8 @@ export class CertificationRunsService {
     // The run records the catalog it was started with; without one there are no scenarios to run.
     const currentRef = this.artifactService.currentRef;
     if (!currentRef) throw new CertificationRuntimeFailedException();
+    const { runtimeState } = this.artifactService;
+    if (runtimeState !== 'ready') throw runtimeUnavailableError(runtimeState);
     // Catalogs are named by data standard major (v5), so the environment picks its own. Taking
     // whichever is newest would give a 6.x environment a run with no scenarios that fit it.
     const major = Number.parseInt(sbEnvironment.odsDsVersion ?? '', 10);

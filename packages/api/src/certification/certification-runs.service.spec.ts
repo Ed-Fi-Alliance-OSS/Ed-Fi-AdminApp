@@ -561,6 +561,25 @@ describe('CertificationRunsService', () => {
       expect(runRepository.save).not.toHaveBeenCalled();
     });
 
+    it('answers the failed 503 and creates nothing when the runtime failed, even with a catalog loaded', async () => {
+      artifactService.runtimeState = 'failed';
+
+      const result = create();
+      await expect(result).rejects.toBeInstanceOf(CertificationRuntimeFailedException);
+      await expect(result).rejects.toThrow(CERT_RUN_MESSAGES.runtimeFailed);
+      expect(runRepository.save).not.toHaveBeenCalled();
+    });
+
+    it('answers the loading 503 and creates nothing while the runtime loads, even with a catalog loaded', async () => {
+      artifactService.runtimeState = 'loading';
+
+      const result = create();
+      await expect(result).rejects.toThrow(ServiceUnavailableException);
+      await expect(result).rejects.not.toBeInstanceOf(CertificationRuntimeFailedException);
+      await expect(result).rejects.toThrow(CERT_RUN_MESSAGES.runtimeLoading);
+      expect(runRepository.save).not.toHaveBeenCalled();
+    });
+
     it('answers the failed 503 and creates nothing when no artifact ref is configured', async () => {
       artifactService.currentRef = undefined;
 
