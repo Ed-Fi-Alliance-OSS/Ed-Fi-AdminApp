@@ -3,7 +3,7 @@ import * as os from 'os';
 import * as path from 'path';
 import AdmZip from 'adm-zip';
 import { createHash } from 'crypto';
-import { ArtifactService } from './artifact.service';
+import { ArtifactRuntimeState, ArtifactService } from './artifact.service';
 import { resolveNpmCommand } from './npm-command';
 import { ProcessResult, runProcess } from '../process/run-process';
 
@@ -47,13 +47,14 @@ type ArtifactServiceInternal = {
   expectedChecksum: string | undefined;
   onDownloadError: string;
   runtimeRoot: string;
-  isRuntimeReady: boolean;
+  runtimeState: ArtifactRuntimeState;
   handleDownloadError(message: string): void;
   extractArtifact(zip: Buffer): Promise<void>;
   logger: { warn(message: string): void };
   downloadArtifact(): Promise<Buffer | null>;
   ensureRuntime(): Promise<void>;
   installRuntimeDependencies(): Promise<void>;
+  ensureEnvironmentFiles(): void;
 };
 
 const asInternal = (svc: ArtifactService): ArtifactServiceInternal =>
@@ -308,7 +309,7 @@ describe('ArtifactService: ensureRuntimeReady ref-check', () => {
     await svc.ensureRuntimeReady();
 
     expect(ensureRuntime).not.toHaveBeenCalled();
-    expect(asInternal(svc).isRuntimeReady).toBe(true);
+    expect(svc.runtimeState).toBe('ready');
   });
 
   it('triggers download when persisted ref differs from target download ref', async () => {
@@ -343,6 +344,91 @@ describe('ArtifactService: ensureRuntimeReady ref-check', () => {
     await svc.ensureRuntimeReady();
 
     expect(ensureRuntime).toHaveBeenCalledTimes(1);
+  });
+});
+
+// ---------------------------------------------------------------------------
+// runtimeState
+// ---------------------------------------------------------------------------
+
+describe('ArtifactService: runtimeState', () => {
+  let svc: ArtifactService;
+  const runtimeRoot = path.join(os.tmpdir(), `cert-state-test-${Date.now()}`);
+
+  beforeEach(() => {
+    Object.assign(process.env, VALID_ENV);
+    svc = new ArtifactService();
+    asInternal(svc).runtimeRoot = runtimeRoot;
+  });
+
+  afterEach(() => {
+    fs.rmSync(runtimeRoot, { recursive: true, force: true });
+  });
+
+  it('starts loading', () => {
+    expect(new ArtifactService().runtimeState).toBe('loading');
+  });
+
+  it('is failed when the download gives up quietly in warning mode', async () => {
+    Object.assign(process.env, { ...VALID_ENV, CERT_BRUNO_ON_DOWNLOAD_ERROR: 'warning' });
+    const warnSvc = new ArtifactService();
+    asInternal(warnSvc).runtimeRoot = runtimeRoot;
+    jest.spyOn(asInternal(warnSvc), 'downloadArtifact').mockResolvedValue(null);
+
+    await warnSvc.ensureRuntimeReady();
+
+    expect(warnSvc.runtimeState).toBe('failed');
+    expect(warnSvc.isRunTimeReady).toBe(false);
+  });
+
+  it('is failed when the checksum does not match in warning mode', async () => {
+    const zip = makeZipBuffer();
+    Object.assign(process.env, {
+      ...VALID_ENV,
+      CERT_BRUNO_SRC_CHECKSUM: sha256(zip),
+      CERT_BRUNO_ON_DOWNLOAD_ERROR: 'warning',
+    });
+    const warnSvc = new ArtifactService();
+    asInternal(warnSvc).runtimeRoot = runtimeRoot;
+    const extract = jest.spyOn(asInternal(warnSvc), 'extractArtifact');
+    global.fetch = jest
+      .fn()
+      .mockResolvedValueOnce({
+        ok: true,
+        json: async () => ({ zipFileName: 'sis-v2.1.0.zip', sha256: sha256(zip) }),
+      })
+      .mockResolvedValueOnce({
+        ok: true,
+        arrayBuffer: async () => new Uint8Array(Buffer.from('tampered')).buffer,
+      });
+
+    await warnSvc.ensureRuntimeReady();
+
+    expect(warnSvc.runtimeState).toBe('failed');
+    expect(extract).not.toHaveBeenCalled();
+  });
+
+  it('is failed, and rethrows, when installing dependencies throws', async () => {
+    jest.spyOn(asInternal(svc), 'downloadArtifact').mockResolvedValue(Buffer.from('zip'));
+    jest.spyOn(asInternal(svc), 'extractArtifact').mockResolvedValue(undefined);
+    jest
+      .spyOn(asInternal(svc), 'installRuntimeDependencies')
+      .mockRejectedValue(new Error('Bruno runtime dependencies could not be installed'));
+
+    await expect(svc.ensureRuntimeReady()).rejects.toThrow('could not be installed');
+    expect(svc.runtimeState).toBe('failed');
+  });
+
+  it('is ready after a verified download', async () => {
+    fs.mkdirSync(runtimeRoot, { recursive: true });
+    jest.spyOn(asInternal(svc), 'downloadArtifact').mockResolvedValue(Buffer.from('zip'));
+    jest.spyOn(asInternal(svc), 'extractArtifact').mockResolvedValue(undefined);
+    jest.spyOn(asInternal(svc), 'installRuntimeDependencies').mockResolvedValue(undefined);
+    jest.spyOn(asInternal(svc), 'ensureEnvironmentFiles').mockReturnValue(undefined);
+
+    await svc.ensureRuntimeReady();
+
+    expect(svc.runtimeState).toBe('ready');
   });
 });
 

@@ -11,6 +11,8 @@ import { resolveNpmCommand } from './npm-command';
 
 export type CertificationCollection = { certificationType: CertModel; root: string };
 
+export type ArtifactRuntimeState = 'loading' | 'ready' | 'failed';
+
 type ArtifactMetadata = { zipFileName: string; sha256: string; collections?: string[] };
 
 const CERT_MODEL_VALUES: readonly string[] = Object.values(CERT_MODEL);
@@ -53,7 +55,7 @@ export class ArtifactService implements BeforeApplicationShutdown {
   // Controls startup behaviour when download fails: 'error' | 'warning'.
   private readonly onDownloadError: string;
 
-  private isRuntimeReady = false;
+  private state: ArtifactRuntimeState = 'loading';
   private readonly shutdown = new AbortController();
   private downloadedCollections: string[] = [CERT_MODEL.sis];
 
@@ -87,8 +89,12 @@ export class ArtifactService implements BeforeApplicationShutdown {
     return this.targetDownloadRef;
   }
 
+  get runtimeState(): ArtifactRuntimeState {
+    return this.state;
+  }
+
   get isRunTimeReady(): boolean {
-    return this.isRuntimeReady;
+    return this.state === 'ready';
   }
 
   /**
@@ -127,7 +133,19 @@ export class ArtifactService implements BeforeApplicationShutdown {
   }
 
   public async ensureRuntimeReady(): Promise<void> {
-    if (this.isRuntimeReady && fs.existsSync(path.join(this.runtimeRoot, 'node_modules'))) {
+    try {
+      await this.loadRuntime();
+    } catch (err) {
+      this.state = 'failed';
+      throw err;
+    }
+    if (this.state !== 'ready') {
+      this.state = 'failed';
+    }
+  }
+
+  private async loadRuntime(): Promise<void> {
+    if (this.state === 'ready' && fs.existsSync(path.join(this.runtimeRoot, 'node_modules'))) {
       // Bruno already initialized and node_modules exists, so assume it's ready to go.
       this.logger.log(`Bruno runtime already initialized, skipping download.`);
       return;
@@ -140,7 +158,7 @@ export class ArtifactService implements BeforeApplicationShutdown {
       // The persisted ref matches the target download ref, and node_modules exists, so we can skip re-downloading and re-installing.
       this.logger.log(`Bruno runtime up-to-date (ref: ${persistedRef}), skipping download.`);
       this.downloadedCollections = this.readPersistedCollections();
-      this.isRuntimeReady = true;
+      this.state = 'ready';
       return;
     }
 
@@ -169,7 +187,7 @@ export class ArtifactService implements BeforeApplicationShutdown {
     this.writePersistedCollections();
     this.ensureEnvironmentFiles();
     this.writePersistedRef();
-    this.isRuntimeReady = true;
+    this.state = 'ready';
     this.logger.log('Bruno runtime ready');
   }
 
