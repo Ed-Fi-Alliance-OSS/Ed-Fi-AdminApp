@@ -508,6 +508,8 @@ __Recommendations:__
 - Block all certification execution requests (return `503 Service Unavailable`) when `isRuntimeReady` is `false`, regardless of warning mode.
 - Document and enforce this constraint via an environment-level guard in the controller before queuing any run.
 
+__Status: mitigated (AC-495).__ Step runs and run starts return `503 Service Unavailable` until the certification runtime state is `ready`, regardless of `CERT_BRUNO_ON_DOWNLOAD_ERROR`. The message says whether the artifact is still loading or failed to download or verify, and `Retry-After` is only sent while it is loading. `warning` is documented as development-only, and the production config template uses `error`.
+
 ---
 
 ### 7.6 Broken Access Control – Missing Authorization on Certification Endpoints
