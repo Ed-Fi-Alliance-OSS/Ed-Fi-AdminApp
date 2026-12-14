@@ -33,12 +33,7 @@ import {
   SbEnvironment,
   User,
 } from '@edanalytics/models-server';
-import {
-  ConflictException,
-  HttpException,
-  Injectable,
-  NotFoundException,
-} from '@nestjs/common';
+import { ConflictException, HttpException, Injectable, NotFoundException } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { DataSource, In, IsNull, Not, Repository } from 'typeorm';
 import { checkId } from '../auth/helpers/where-ids';
@@ -49,7 +44,10 @@ import {
   ScenarioProgress,
 } from './certification-scenario-progress.service';
 import { CERT_RUN_MESSAGES, openRunWhere } from './certification.service';
-import { CertificationRuntimeFailedException, runtimeUnavailableError } from './runtime-unavailable';
+import {
+  CertificationRuntimeFailedException,
+  runtimeUnavailableError,
+} from './runtime-unavailable';
 
 export interface CreateRunParams {
   teamId: number;

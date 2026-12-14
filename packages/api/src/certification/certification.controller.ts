@@ -40,6 +40,7 @@ import { CertificationRunsService } from './certification-runs.service';
 import { CertificationStepRunsService } from './certification-step-runs.service';
 import { CertificationSupportInterceptor } from './certification-support.interceptor';
 import { CertificationService } from './certification.service';
+import { CertificationRuntimeFailedException } from './runtime-unavailable';
 
 const RETRY_AFTER_SECONDS = '30';
 
@@ -92,7 +93,10 @@ export class CertificationController {
       });
       return toCertificationStepRunDto(result);
     } catch (error) {
-      if (error instanceof ServiceUnavailableException) {
+      if (
+        error instanceof ServiceUnavailableException &&
+        !(error instanceof CertificationRuntimeFailedException)
+      ) {
         res.setHeader('Retry-After', RETRY_AFTER_SECONDS);
       }
       throw error;
