@@ -6,6 +6,8 @@ import { ValidationHttpException } from '../utils';
 import { CertificationRunsService } from './certification-runs.service';
 import { CertificationScenarioProgressService } from './certification-scenario-progress.service';
 import { CERT_RUN_MESSAGES } from './certification.service';
+import { ArtifactRuntimeState } from './artifact/artifact.service';
+import { CertificationRuntimeFailedException } from './runtime-unavailable';
 
 const sbEnvironment = { id: 1, displayName: 'Env One', odsDsVersion: '5.0.0' } as never;
 const edfiTenant = { id: 10, name: 'tenant1', displayName: 'tenant1', sbEnvironmentId: 1 } as never;
@@ -36,7 +38,7 @@ describe('CertificationRunsService', () => {
   let runScenarioRepository: { createQueryBuilder: jest.Mock };
   let eventRepository: { createQueryBuilder: jest.Mock };
   let eventQuery: Record<string, jest.Mock>;
-  let artifactService: { currentRef: string | undefined };
+  let artifactService: { currentRef: string | undefined; runtimeState: ArtifactRuntimeState };
   let eventInsert: jest.Mock;
   let dataSource: { transaction: jest.Mock };
   let service: CertificationRunsService;
@@ -85,7 +87,7 @@ describe('CertificationRunsService', () => {
     }
     eventQuery.getManyAndCount = jest.fn().mockResolvedValue([[], 0]);
     eventRepository = { createQueryBuilder: jest.fn().mockReturnValue(eventQuery) };
-    artifactService = { currentRef: 'v2.1.0' };
+    artifactService = { currentRef: 'v2.1.0', runtimeState: 'ready' };
     service = new CertificationRunsService(
       artifactService as never,
       runRepository as never,
@@ -541,16 +543,30 @@ describe('CertificationRunsService', () => {
       expect(runRepository.save).not.toHaveBeenCalled();
     });
 
-    it.each([
-      [
-        'no catalog matches the loaded artifact',
-        () => catalogVersionRepository.findOne.mockResolvedValue(null),
-      ],
-      ['the artifact is not loaded', () => (artifactService.currentRef = undefined)],
-    ])('answers 503 and creates nothing when %s', async (_name, arrange) => {
-      arrange();
+    it('answers the loading 503 and creates nothing while the catalog of a ready runtime is not loaded', async () => {
+      catalogVersionRepository.findOne.mockResolvedValue(null);
 
-      await expect(create()).rejects.toThrow(ServiceUnavailableException);
+      const result = create();
+      await expect(result).rejects.toThrow(ServiceUnavailableException);
+      await expect(result).rejects.not.toBeInstanceOf(CertificationRuntimeFailedException);
+      await expect(result).rejects.toThrow(CERT_RUN_MESSAGES.runtimeLoading);
+      expect(runRepository.save).not.toHaveBeenCalled();
+    });
+
+    it('answers the failed 503 and creates nothing when no catalog is loaded and the runtime failed', async () => {
+      catalogVersionRepository.findOne.mockResolvedValue(null);
+      artifactService.runtimeState = 'failed';
+
+      await expect(create()).rejects.toBeInstanceOf(CertificationRuntimeFailedException);
+      expect(runRepository.save).not.toHaveBeenCalled();
+    });
+
+    it('answers the failed 503 and creates nothing when no artifact ref is configured', async () => {
+      artifactService.currentRef = undefined;
+
+      const result = create();
+      await expect(result).rejects.toBeInstanceOf(CertificationRuntimeFailedException);
+      await expect(result).rejects.toThrow(CERT_RUN_MESSAGES.runtimeFailed);
       expect(runRepository.save).not.toHaveBeenCalled();
     });
   });
