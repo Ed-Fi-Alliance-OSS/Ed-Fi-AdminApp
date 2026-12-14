@@ -38,7 +38,7 @@ describe('CertificationRunStatusBadge', () => {
     renderBadge('DRAFT');
     const style = getComputedStyle(screen.getByText('Draft'));
     expect(style.fontSize).toBe('var(--chakra-fontSizes-sm)');
-    expect(`${style.paddingInlineStart} ${style.paddingLeft}`).toContain('var(--chakra-space-2)');
+    expect(style.paddingInlineStart).toBe('var(--chakra-space-2)');
   });
 
   it('stays whole and untitled by default', () => {

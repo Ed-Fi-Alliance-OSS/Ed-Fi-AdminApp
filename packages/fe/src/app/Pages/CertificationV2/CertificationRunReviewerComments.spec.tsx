@@ -31,6 +31,7 @@ const comment = (
   text,
 });
 
+// jsdom's computed style ignores specificity, so Chakra's `* { border-width: 0 }` reset can win.
 const declaredCss = (element: HTMLElement) => {
   const classes = Array.from(element.classList).map((name) => `.${name} `);
   return Array.from(document.styleSheets)
@@ -185,9 +186,8 @@ describe('CertificationRunReviewerComments', () => {
     const card = screen.getByRole('heading', { name: 'Reviewer comments' })
       .parentElement as HTMLElement;
     expect(getComputedStyle(card).background).toBe('var(--chakra-colors-gray-50)');
-    expect(declaredCss(card)).toContain(
-      'border: 1px solid; border-color: var(--chakra-colors-gray-200);',
-    );
+    expect(declaredCss(card)).toContain('border-width: 1px;');
+    expect(declaredCss(card)).toContain('border-color: var(--chakra-colors-gray-200);');
   });
 
   it('colours each comment by its decision', () => {

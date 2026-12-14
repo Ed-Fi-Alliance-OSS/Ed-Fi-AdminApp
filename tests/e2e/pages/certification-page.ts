@@ -260,10 +260,15 @@ class CertificationPage {
     });
   }
 
-  /** Asserts the run's workflow status badge (CERT_RUN_STATUS_LABELS) on the Scenarios page. */
+  /**
+   * Asserts the run's workflow status badge (CERT_RUN_STATUS_LABELS) in the Scenarios page's review
+   * bar. Audit history rows are status badges too, so the search stays inside the bar.
+   */
   async expectRunStatus(label: string) {
-    const badge = this.page.locator('.chakra-badge', { hasText: new RegExp(`^${label}$`) });
-    await expect(badge.first()).toBeVisible({ timeout: API_FETCH_TIMEOUT_MS });
+    const badge = this.page
+      .getByTestId('certification-run-review-bar')
+      .locator('.chakra-badge', { hasText: new RegExp(`^${label}$`) });
+    await expect(badge).toBeVisible({ timeout: API_FETCH_TIMEOUT_MS });
   }
 
   /**

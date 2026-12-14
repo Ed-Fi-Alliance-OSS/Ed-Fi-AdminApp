@@ -82,7 +82,7 @@ export const CertificationRunReviewBar = ({
   const lockedNote = LOCKED_NOTE[status];
 
   return (
-    <Box mb={4}>
+    <Box mb={4} data-testid="certification-run-review-bar">
       <HStack spacing={4} wrap="wrap">
         <CertificationRunStatusBadge status={status} />
         <Text>
