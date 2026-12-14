@@ -1,10 +1,8 @@
-import { Badge, Box, Code, Divider, Flex, Heading, Link, Text } from '@chakra-ui/react';
-import {
-  CERT_RUN_STATUS_LABELS,
-  CertificationTeamDashboardDataStoreDto,
-} from '@edanalytics/models';
+import { Box, Button, Code, Divider, Flex, Heading, Text } from '@chakra-ui/react';
+import { CertificationTeamDashboardDataStoreDto } from '@edanalytics/models';
 import { Link as RouterLink } from 'react-router';
 import { certificationRunPath } from '../../routes/paths';
+import { CertificationRunStatusBadge } from '../CertificationV2/CertificationRunStatusBadge';
 
 /** One data store with the latest run of each model that has one, and a link into each run. */
 export const DataStoreCard = ({
@@ -26,25 +24,22 @@ export const DataStoreCard = ({
       <Box key={run.runId}>
         <Divider />
         <Flex justify="space-between" align="center" py={3} gap={4}>
-          <Text fontWeight="semibold">{run.certificationModel}</Text>
-          <Flex align="center" gap={4}>
-            <Badge
-              colorScheme="gray"
-              borderRadius="full"
-              px={3}
-              py={1}
-              textTransform="none"
-              fontWeight="semibold"
-            >
-              {CERT_RUN_STATUS_LABELS[run.status]}
-            </Badge>
-            <Link
+          <Text fontWeight="semibold" flexShrink={0}>
+            {run.certificationModel}
+          </Text>
+          <Flex align="center" gap={4} minW={0}>
+            <CertificationRunStatusBadge status={run.status} truncate />
+            <Button
+              flexShrink={0}
               as={RouterLink}
               to={certificationRunPath(teamId, run.runId)}
+              size="sm"
+              variant="outline"
+              colorScheme="primary"
               aria-label={`Open ${run.certificationModel} run on ${dataStore.dataStoreName}`}
             >
               Open
-            </Link>
+            </Button>
           </Flex>
         </Flex>
       </Box>

@@ -1,5 +1,5 @@
 import 'reflect-metadata';
-import { render, screen } from '@testing-library/react';
+import { render, screen, within } from '@testing-library/react';
 import { useParams } from 'react-router';
 import { useCanSeeCertification } from '../MyProducts/useCanSeeCertification';
 import { RunHistoryPage } from './RunHistoryPage';
@@ -143,6 +143,7 @@ describe('RunHistoryPage', () => {
     expect(rows[0].textContent).toContain('Env 1 · tenant1 · EdFi_Ods_1');
     expect(rows[0].textContent).toContain('SIS');
     expect(rows[0].textContent).toContain('Approved');
+    expect(within(rows[0]).getByText('Approved').classList.contains('chakra-badge')).toBe(true);
     expect(rows[0].textContent).toContain('12 / 30 scenarios completed');
     expect(rows[1].textContent).toContain('Changes requested');
     const bar = screen.getAllByRole('progressbar')[0];

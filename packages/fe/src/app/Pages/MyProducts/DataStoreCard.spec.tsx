@@ -41,7 +41,9 @@ describe('DataStoreCard', () => {
     expect(screen.getByText('MTSS')).toBeTruthy();
     expect(screen.getByText('Draft')).toBeTruthy();
     expect(screen.getByText('Approved')).toBeTruthy();
+    expect(screen.getByText('Draft').classList.contains('chakra-badge')).toBe(true);
     const links = screen.getAllByRole('link', { name: /^Open / });
+    expect(links.every((l) => l.classList.contains('chakra-button'))).toBe(true);
     expect(links.map((l) => l.getAttribute('aria-label'))).toEqual([
       'Open SIS run on EdFi_Ods_1',
       'Open MTSS run on EdFi_Ods_1',
@@ -50,5 +52,20 @@ describe('DataStoreCard', () => {
       '/as/7/certification/runs/55',
       '/as/7/certification/runs/56',
     ]);
+  });
+
+  it('shortens a long status badge instead of pushing Open out of a narrow card', () => {
+    const longStatusStore = {
+      ...(dataStore as object),
+      runs: [{ runId: 57, certificationModel: 'SIS', status: 'READY_FOR_REVIEW_WITH_CHANGES' }],
+    } as never;
+    render(<DataStoreCard teamId={7} dataStore={longStatusStore} />);
+    const badge = screen.getByText('Ready for review with new changes');
+    expect(badge.getAttribute('title')).toBe('Ready for review with new changes');
+    expect(getComputedStyle(badge).textOverflow).toBe('ellipsis');
+    expect(getComputedStyle(badge.parentElement as HTMLElement).minWidth).toBe('0px');
+    const [open] = screen.getAllByRole('link', { name: /^Open / });
+    expect(getComputedStyle(open).flexShrink).toBe('0');
+    expect(getComputedStyle(screen.getByText('SIS')).flexShrink).toBe('0');
   });
 });
