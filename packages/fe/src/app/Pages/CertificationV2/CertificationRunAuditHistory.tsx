@@ -1,8 +1,5 @@
 import {
-  Box,
   Button,
-  Collapse,
-  Heading,
   Modal,
   ModalBody,
   ModalCloseButton,
@@ -19,8 +16,9 @@ import {
   Tr,
 } from '@chakra-ui/react';
 import { CERT_RUN_EVENT_LABELS, CertificationRunEventDto } from '@edanalytics/models';
-import { useId, useState } from 'react';
+import { useState } from 'react';
 import { CertificationRunStatusBadge } from './CertificationRunStatusBadge';
+import { CollapsibleSection } from './CollapsibleSection';
 import { useCertificationRunEvents } from './useCertificationRunEvents';
 
 const COLUMN_COUNT = 5;
@@ -80,8 +78,6 @@ export const CertificationRunAuditHistory = ({
   teamId: number;
   runId: number;
 }) => {
-  const tableId = useId();
-  const [isOpen, setIsOpen] = useState(true);
   const [commentEntry, setCommentEntry] = useState<CertificationRunEventDto | null>(null);
   const { events, hasMore, loadMore, isLoadingMore, isLoading, isError } =
     useCertificationRunEvents(teamId, runId);
@@ -97,82 +93,63 @@ export const CertificationRunAuditHistory = ({
     );
 
   return (
-    <Box mt={6} p={4} border="1px solid" borderColor="gray.200" borderRadius="md" bg="gray.50">
-      <Heading as="h2" fontSize="md" fontWeight="semibold" mb={isOpen ? 3 : 0}>
-        <Button
-          variant="unstyled"
-          type="button"
-          fontSize="inherit"
-          fontWeight="inherit"
-          height="auto"
-          aria-expanded={isOpen}
-          aria-controls={tableId}
-          onClick={() => setIsOpen((open) => !open)}
-        >
-          <Text as="span" aria-hidden="true">
-            {isOpen ? '▾' : '▸'}
-          </Text>{' '}
-          Audit history
-        </Button>
-      </Heading>
-      <Box id={tableId}>
-        <Collapse in={isOpen} animateOpacity unmountOnExit>
-          <Table size="sm" mt={0} aria-label="Audit history">
-            <Thead>
-              <Tr>
-                <Th>Date</Th>
-                <Th>Event</Th>
-                <Th>Status</Th>
-                <Th>By</Th>
-                <Th>Comment</Th>
-              </Tr>
-            </Thead>
-            <Tbody>
-              {events.map((entry) => (
-                <Tr key={entry.eventId}>
-                  <Td whiteSpace="nowrap">
-                    <Text as="time" dateTime={entry.createdAt}>
-                      {formatDate(entry.createdAt)}
+    <>
+      <CollapsibleSection title="Audit history" mt={6}>
+        <Table size="sm" mt={0} aria-label="Audit history">
+          <Thead>
+            <Tr>
+              <Th>Date</Th>
+              <Th>Event</Th>
+              <Th>Status</Th>
+              <Th>By</Th>
+              <Th>Comment</Th>
+            </Tr>
+          </Thead>
+          <Tbody>
+            {events.map((entry) => (
+              <Tr key={entry.eventId}>
+                <Td whiteSpace="nowrap">
+                  <Text as="time" dateTime={entry.createdAt}>
+                    {formatDate(entry.createdAt)}
+                  </Text>
+                </Td>
+                <Td>{eventLabel(entry)}</Td>
+                <Td>
+                  <CertificationRunStatusBadge status={entry.toStatus} />
+                </Td>
+                <Td>{entry.actorName}</Td>
+                <Td>
+                  {entry.comment ? (
+                    <Button
+                      size="sm"
+                      variant="link"
+                      type="button"
+                      onClick={() => setCommentEntry(entry)}
+                    >
+                      View comment
+                    </Button>
+                  ) : (
+                    <Text as="span" color="gray.500" aria-label="No comment">
+                      —
                     </Text>
-                  </Td>
-                  <Td>{eventLabel(entry)}</Td>
-                  <Td>
-                    <CertificationRunStatusBadge status={entry.toStatus} />
-                  </Td>
-                  <Td>{entry.actorName}</Td>
-                  <Td>
-                    {entry.comment ? (
-                      <Button
-                        size="sm"
-                        variant="link"
-                        type="button"
-                        onClick={() => setCommentEntry(entry)}
-                      >
-                        View comment
-                      </Button>
-                    ) : (
-                      <Text as="span" color="gray.500" aria-label="No comment">
-                        —
-                      </Text>
-                    )}
-                  </Td>
-                </Tr>
-              ))}
-              {placeholder && (
-                <Tr>
-                  <Td colSpan={COLUMN_COUNT}>{placeholder}</Td>
-                </Tr>
-              )}
-            </Tbody>
-          </Table>
-          {hasMore && (
-            <Button size="sm" type="button" mt={3} onClick={loadMore} isLoading={isLoadingMore}>
-              Show more
-            </Button>
-          )}
-        </Collapse>
-      </Box>
+                  )}
+                </Td>
+              </Tr>
+            ))}
+            {placeholder && (
+              <Tr>
+                <Td colSpan={COLUMN_COUNT}>{placeholder}</Td>
+              </Tr>
+            )}
+          </Tbody>
+        </Table>
+        {hasMore && (
+          <Button size="sm" type="button" mt={3} onClick={loadMore} isLoading={isLoadingMore}>
+            Show more
+          </Button>
+        )}
+      </CollapsibleSection>
       <CommentModal entry={commentEntry} onClose={() => setCommentEntry(null)} />
-    </Box>
+    </>
   );
 };
