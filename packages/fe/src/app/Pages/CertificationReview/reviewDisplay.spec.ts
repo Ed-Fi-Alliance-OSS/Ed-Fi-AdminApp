@@ -111,6 +111,22 @@ describe('countPassedSteps', () => {
       total: 2,
     });
   });
+
+  it('counts every step of an all-optional scenario, less the untaken path steps', () => {
+    const allOptionalSteps = Array.from({ length: 15 }, (_, index) => {
+      const stepId = index + 1;
+      const choice = stepId === 14 ? 1 : stepId === 9 || stepId === 15 ? 2 : null;
+      return step(stepId, null, {
+        isOptional: true,
+        ...(choice === null ? {} : onPath(choice)),
+      });
+    });
+    const allOptional = scenario(9, 'Staff', { isOptional: true, steps: allOptionalSteps });
+    expect(countPassedSteps(allOptional, [pathOne('completed'), allOptional])).toEqual({
+      passed: 0,
+      total: 13,
+    });
+  });
 });
 
 describe('reviewNotRequiredScenarioIds', () => {

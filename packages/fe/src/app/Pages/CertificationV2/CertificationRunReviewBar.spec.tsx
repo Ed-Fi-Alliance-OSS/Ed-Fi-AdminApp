@@ -117,6 +117,20 @@ describe('CertificationRunReviewBar', () => {
     expect(screen.queryByText(/scenarios successful/)).toBeNull();
   });
 
+  it('leaves an optional scenario out of the count and of Send to Review', () => {
+    render(
+      bar({
+        scenarios: [
+          { scenarioId: 1, pathGroup: null },
+          { scenarioId: 2, pathGroup: null, isOptional: true },
+        ],
+        statusByScenarioId: { 1: 'completed' },
+      }),
+    );
+    expect(screen.getByText('1 of 1 scenarios successful')).toBeTruthy();
+    expect(sendButton().disabled).toBe(false);
+  });
+
   it('disables it when the run has no scenarios', () => {
     render(bar({ scenarios: [], statusByScenarioId: {} }));
     expect(sendButton().disabled).toBe(true);

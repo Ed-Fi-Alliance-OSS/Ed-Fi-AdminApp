@@ -273,6 +273,7 @@ describe('CatalogService', () => {
           pathChoice: 2,
           needs,
           provides: ['y'],
+          isOptional: false,
         }),
       ]);
       expect(createdOf(StepCatalog)).toEqual([
@@ -291,6 +292,24 @@ describe('CatalogService', () => {
       ]);
     });
 
+    it('marks a scenario whose steps are all optional', async () => {
+      writeScenario(mtssRoot, 'v5', 'M1', {
+        '01 - a.bru': stepBru('a'),
+        '02 - b.bru': stepBru('b'),
+        'scenario.config.json': JSON.stringify({
+          version: 1,
+          steps: {
+            '01 - a.bru': { optional: true },
+            '02 - b.bru': { optional: true },
+          },
+        }),
+      });
+
+      await service.sync('v2.1.0', [{ certificationType: 'MTSS', root: mtssRoot }]);
+
+      expect(createdOf(ScenarioCatalog)[0]).toMatchObject({ isOptional: true });
+    });
+
     it('SIS scenarios get defaults', async () => {
       writeScenario(sisRoot, 'v5', 'S1', { '01 - a.bru': stepBru('a') });
 
@@ -301,6 +320,7 @@ describe('CatalogService', () => {
         pathChoice: null,
         needs: null,
         provides: null,
+        isOptional: false,
       });
       expect(createdOf(StepCatalog)[0]).toMatchObject({
         isOptional: false,

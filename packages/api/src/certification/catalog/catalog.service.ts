@@ -10,7 +10,7 @@ import {
   StepCatalog,
   StepParameterCatalog,
 } from '@edanalytics/models-server';
-import { CertModel } from '@edanalytics/models';
+import { CertModel, isOptionalScenario } from '@edanalytics/models';
 import { CertificationCollection } from '../artifact/artifact.service';
 import { parseInputParams, parseQueryParams } from '../runner/bru-params';
 import { ScenarioConfig, ScenarioConfigError, readScenarioConfig } from './scenario-config';
@@ -39,6 +39,7 @@ interface ParsedScenario {
   displayOrder: number;
   pathGroup: string | null;
   pathChoice: number | null;
+  isOptional: boolean;
   needs: ScenarioConfig['needs'] | null;
   provides: string[] | null;
   steps: ParsedStep[];
@@ -204,6 +205,7 @@ export class CatalogService {
             displayOrder: scenario.displayOrder,
             pathGroup: scenario.pathGroup,
             pathChoice: scenario.pathChoice,
+            isOptional: scenario.isOptional,
             needs: scenario.needs,
             provides: scenario.provides,
             isEnabled: true,
@@ -285,6 +287,7 @@ export class CatalogService {
           displayOrder: meta.seq ?? scenarioIdx + 1,
           pathGroup: config.path?.group ?? null,
           pathChoice: config.path?.choice ?? null,
+          isOptional: isOptionalScenario(steps),
           needs: config.needs.length ? config.needs : null,
           provides: config.provides.length ? config.provides : null,
           steps,

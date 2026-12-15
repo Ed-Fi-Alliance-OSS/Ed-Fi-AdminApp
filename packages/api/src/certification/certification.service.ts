@@ -535,7 +535,7 @@ export class CertificationService {
       const enabledScenario = { isEnabled: true, domain: { isEnabled: true, catalogVersionId } };
       const scenarios = await em.getRepository(ScenarioCatalog).find({
         where: enabledScenario,
-        select: { scenarioId: true, pathGroup: true },
+        select: { scenarioId: true, pathGroup: true, isOptional: true },
       });
       const runScenarios = await em.getRepository(CertificationRunScenario).find({
         where: { certificationRunId, scenario: enabledScenario },

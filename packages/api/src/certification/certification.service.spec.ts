@@ -1427,7 +1427,7 @@ describe('CertificationService.sendToReview', () => {
     const enabledScenario = { isEnabled: true, domain: { isEnabled: true, catalogVersionId: 11 } };
     expect(scenarioFind).toHaveBeenCalledWith({
       where: enabledScenario,
-      select: { scenarioId: true, pathGroup: true },
+      select: { scenarioId: true, pathGroup: true, isOptional: true },
     });
     expect(runScenarioFind).toHaveBeenCalledWith({
       where: { certificationRunId: 7, scenario: enabledScenario },
@@ -1441,6 +1441,15 @@ describe('CertificationService.sendToReview', () => {
       { scenarioId: 1, status: 'completed' },
       { scenarioId: 2, status: 'completed' },
     ]);
+    await expect(service.sendToReview(run('DRAFT'), 4)).resolves.toBe('READY_FOR_REVIEW');
+  });
+
+  it('passes without an optional scenario that has no run row', async () => {
+    scenarioFind.mockResolvedValue([
+      { scenarioId: 1, pathGroup: null, isOptional: false },
+      { scenarioId: 2, pathGroup: null, isOptional: true },
+    ]);
+    runScenarioFind.mockResolvedValue([{ scenarioId: 1, status: 'completed' }]);
     await expect(service.sendToReview(run('DRAFT'), 4)).resolves.toBe('READY_FOR_REVIEW');
   });
 
