@@ -8,6 +8,7 @@ import {
   countReadyScenarios,
   deriveScenarioStatus,
   findMissingNeeds,
+  isOptionalScenario,
   notRequiredScenarioIds,
   notRequiredStepIds,
   pathTakenInstead,
@@ -584,5 +585,66 @@ describe('stepNameWithoutTokens', () => {
     expect(stepNameWithoutTokens(step('01 - 1st Student is valid'))).toBe(
       '01 - 1st Student is valid',
     );
+  });
+});
+
+const optionalOnPath = (stepId: number, pathChoice: number): ReadinessStep => ({
+  ...onPath(stepId, pathChoice),
+  isOptional: true,
+});
+const ALL_OPTIONAL: ReadinessStep[] = [
+  optional(1),
+  optional(2),
+  optionalOnPath(9, 2),
+  optionalOnPath(14, 1),
+  optionalOnPath(15, 2),
+];
+
+describe('isOptionalScenario', () => {
+  it('is true only when there are steps and all are optional', () => {
+    expect(isOptionalScenario(ALL_OPTIONAL)).toBe(true);
+    expect(isOptionalScenario([optional(1), core(2)])).toBe(false);
+    expect(isOptionalScenario([])).toBe(false);
+  });
+});
+
+describe('deriveScenarioStatus for a scenario with no required steps', () => {
+  it('is in progress after one passing step', () => {
+    expect(deriveScenarioStatus(ALL_OPTIONAL, [success(1)])).toBe('inprogress');
+  });
+  it('completes when every step of one path choice and the plain steps passed', () => {
+    expect(deriveScenarioStatus(ALL_OPTIONAL, [success(1), success(2), success(14)])).toBe(
+      'completed',
+    );
+  });
+  it('fails on a failed plain step', () => {
+    expect(deriveScenarioStatus(ALL_OPTIONAL, [success(1), failed(2)])).toBe('failed');
+  });
+  it('ignores a failure on the choice the path scenarios did not take', () => {
+    const taken = new Map([['staff-delivery', new Set([1])]]);
+    expect(
+      deriveScenarioStatus(ALL_OPTIONAL, [success(1), success(2), success(14), failed(9)], taken),
+    ).toBe('completed');
+  });
+});
+
+describe('notRequiredStepIds for a scenario with no required steps', () => {
+  it('returns the other choice once the path scenarios took PATH 1', () => {
+    const taken = new Map([['staff-delivery', new Set([1])]]);
+    expect(notRequiredStepIds(ALL_OPTIONAL, [], taken)).toEqual(new Set([9, 15]));
+  });
+});
+
+describe('countReadyScenarios with an optional scenario', () => {
+  it('leaves it out of both counts, whatever its status', () => {
+    const scenarios = [
+      { scenarioId: 1, pathGroup: null },
+      { scenarioId: 2, pathGroup: null, isOptional: true },
+    ];
+    expect(countReadyScenarios(scenarios, { 1: 'completed' })).toEqual({ successful: 1, total: 1 });
+    expect(countReadyScenarios(scenarios, { 1: 'completed', 2: 'failed' })).toEqual({
+      successful: 1,
+      total: 1,
+    });
   });
 });

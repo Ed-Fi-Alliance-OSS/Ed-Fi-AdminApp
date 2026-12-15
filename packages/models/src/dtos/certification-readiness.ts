@@ -20,6 +20,7 @@ export type ReadinessScenario = {
   pathGroup: string | null;
   pathChoice: number | null;
   needs: ScenarioNeed[];
+  isOptional?: boolean;
 };
 export type ScenarioProgress = { status?: CertScenarioStatus; capturedVarNames: readonly string[] };
 export type ProgressByScenarioId = Partial<Record<number, ScenarioProgress>>;
@@ -35,10 +36,19 @@ export const statusByScenarioIdOf = (
     ),
   );
 
-type GroupedScenario = Pick<ReadinessScenario, 'scenarioId'> & { pathGroup?: string | null };
+type GroupedScenario = Pick<ReadinessScenario, 'scenarioId'> & {
+  pathGroup?: string | null;
+  isOptional?: boolean;
+};
 
 const PATH_TOKEN = /\[PATH\s*\d+\]/i;
 const OPTIONAL_TOKEN = /\[optional\]/i;
+
+export const isOptionalScenario = (steps: Pick<ReadinessStep, 'isOptional'>[]): boolean =>
+  steps.length > 0 && steps.every((step) => step.isOptional);
+
+const asRequired = (steps: ReadinessStep[]): ReadinessStep[] =>
+  isOptionalScenario(steps) ? steps.map((step) => ({ ...step, isOptional: false })) : steps;
 
 const trimStartSeparator = (text: string): string => {
   const trimmed = text.trimStart();
@@ -127,10 +137,11 @@ export const deriveScenarioStatus = (
   runs: ReadinessStepRun[],
   takenScenarioChoices: TakenPathChoices = new Map(),
 ): CertScenarioStatus => {
+  const requiredSteps = asRequired(steps);
   const passed = stepIdsWithStatus(runs, CERT_STEP_STATUS.success);
   const failed = stepIdsWithStatus(runs, CERT_STEP_STATUS.failed);
-  const coreSteps = steps.filter((step) => !step.isOptional && step.pathGroup == null);
-  const groups = [...pathChoicesByGroup(steps)].map(([group, choices]) =>
+  const coreSteps = requiredSteps.filter((step) => !step.isOptional && step.pathGroup == null);
+  const groups = [...pathChoicesByGroup(requiredSteps)].map(([group, choices]) =>
     choicesInPlay(choices, takenScenarioChoices.get(group)),
   );
   const groupDone = (choices: ReadinessStep[][]) => choices.some((choice) => allIn(choice, passed));
@@ -152,7 +163,7 @@ export const notRequiredStepIds = (
 ): Set<number> => {
   const passed = stepIdsWithStatus(runs, CERT_STEP_STATUS.success);
   const ids = new Set<number>();
-  for (const [group, choices] of pathChoicesByGroup(steps)) {
+  for (const [group, choices] of pathChoicesByGroup(asRequired(steps))) {
     const taken = takenChoices(choices, passed, takenScenarioChoices.get(group));
     if (taken.length === 0) continue;
     for (const choice of choices)
@@ -161,13 +172,16 @@ export const notRequiredStepIds = (
   return ids;
 };
 
-const readinessUnits = (scenarios: GroupedScenario[]): GroupedScenario[][] => [
-  ...scenarios.filter((scenario) => scenario.pathGroup == null).map((scenario) => [scenario]),
-  ...groupBy(
-    scenarios.filter((scenario) => scenario.pathGroup != null),
-    (scenario) => scenario.pathGroup,
-  ).values(),
-];
+const readinessUnits = (scenarios: GroupedScenario[]): GroupedScenario[][] => {
+  const counted = scenarios.filter((scenario) => !scenario.isOptional);
+  return [
+    ...counted.filter((scenario) => scenario.pathGroup == null).map((scenario) => [scenario]),
+    ...groupBy(
+      counted.filter((scenario) => scenario.pathGroup != null),
+      (scenario) => scenario.pathGroup,
+    ).values(),
+  ];
+};
 
 const isCompleted = (
   scenario: GroupedScenario,
