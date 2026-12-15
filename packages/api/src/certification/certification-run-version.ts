@@ -21,33 +21,31 @@ export const moveOpenRunsToActiveVersion = async (
   });
   if (!active) return [];
 
-  const notOnActive = Not(active.catalogVersionId);
   const runs = await em.getRepository(CertificationRun).find({
-    select: { certificationRunId: true, status: true },
+    select: { certificationRunId: true, status: true, catalogVersionId: true },
     where: {
       ...(certificationRunId === undefined ? {} : { certificationRunId }),
       status: In(MOVABLE_STATUSES),
-      catalogVersionId: notOnActive,
+      catalogVersionId: Not(active.catalogVersionId),
       catalogVersion: scope,
     },
     order: { certificationRunId: 'ASC' },
   });
-  if (runs.length === 0) return [];
 
-  const runIds = runs.map((run) => run.certificationRunId);
   const now = new Date();
-  await em
-    .getRepository(CertificationRun)
-    .update(
+  const movedIds: number[] = [];
+  for (const run of runs) {
+    // Guarded like transitionRun: a run changed since the read is left alone and gets no entry.
+    const moved = await em.getRepository(CertificationRun).update(
       {
-        certificationRunId: In(runIds),
-        status: In(MOVABLE_STATUSES),
-        catalogVersionId: notOnActive,
+        certificationRunId: run.certificationRunId,
+        status: run.status,
+        catalogVersionId: run.catalogVersionId,
       },
       { catalogVersionId: active.catalogVersionId, updatedAt: now },
     );
-  await em.getRepository(CertificationRunEvent).insert(
-    runs.map((run) => ({
+    if (moved.affected !== 1) continue;
+    await em.getRepository(CertificationRunEvent).insert({
       certificationRunId: run.certificationRunId,
       event: CERT_RUN_EVENT.VERSION_CHANGED,
       fromStatus: run.status,
@@ -56,7 +54,8 @@ export const moveOpenRunsToActiveVersion = async (
       userId: null,
       certificationRunCommentId: null,
       createdAt: now,
-    })),
-  );
-  return runIds;
+    });
+    movedIds.push(run.certificationRunId);
+  }
+  return movedIds;
 };

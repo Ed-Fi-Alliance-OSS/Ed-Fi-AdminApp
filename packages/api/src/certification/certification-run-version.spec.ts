@@ -20,10 +20,10 @@ describe('moveOpenRunsToActiveVersion', () => {
   beforeEach(() => {
     findOne = jest.fn().mockResolvedValue({ catalogVersionId: ACTIVE_ID });
     find = jest.fn().mockResolvedValue([
-      { certificationRunId: 3, status: 'DRAFT' },
-      { certificationRunId: 5, status: 'CHANGES_REQUESTED' },
+      { certificationRunId: 3, status: 'DRAFT', catalogVersionId: 4 },
+      { certificationRunId: 5, status: 'CHANGES_REQUESTED', catalogVersionId: 4 },
     ]);
-    update = jest.fn().mockResolvedValue({ affected: 2 });
+    update = jest.fn().mockResolvedValue({ affected: 1 });
     insert = jest.fn().mockResolvedValue({});
     em = {
       getRepository: jest.fn((entity) => {
@@ -42,14 +42,17 @@ describe('moveOpenRunsToActiveVersion', () => {
     });
   });
 
-  it('moves DRAFT and CHANGES_REQUESTED runs of the scope to the active version', async () => {
+  it('moves each DRAFT and CHANGES_REQUESTED run, guarded by the status and version it was read with', async () => {
     await expect(moveOpenRunsToActiveVersion(em as never, SIS_V5)).resolves.toEqual([3, 5]);
-    expect(update).toHaveBeenCalledWith(
-      {
-        certificationRunId: In([3, 5]),
-        status: In(['DRAFT', 'CHANGES_REQUESTED']),
-        catalogVersionId: Not(ACTIVE_ID),
-      },
+    expect(update).toHaveBeenCalledTimes(2);
+    expect(update).toHaveBeenNthCalledWith(
+      1,
+      { certificationRunId: 3, status: 'DRAFT', catalogVersionId: 4 },
+      { catalogVersionId: ACTIVE_ID, updatedAt: expect.any(Date) },
+    );
+    expect(update).toHaveBeenNthCalledWith(
+      2,
+      { certificationRunId: 5, status: 'CHANGES_REQUESTED', catalogVersionId: 4 },
       { catalogVersionId: ACTIVE_ID, updatedAt: expect.any(Date) },
     );
   });
@@ -57,35 +60,39 @@ describe('moveOpenRunsToActiveVersion', () => {
   it('records one system VERSION_CHANGED event per moved run, keeping its status', async () => {
     await moveOpenRunsToActiveVersion(em as never, SIS_V5);
     const [, changes] = update.mock.calls[0];
-    expect(insert).toHaveBeenCalledWith([
-      {
-        certificationRunId: 3,
-        event: 'VERSION_CHANGED',
-        fromStatus: 'DRAFT',
-        toStatus: 'DRAFT',
-        catalogVersionId: ACTIVE_ID,
-        userId: null,
-        certificationRunCommentId: null,
-        createdAt: changes.updatedAt,
-      },
-      {
+    expect(insert).toHaveBeenCalledTimes(2);
+    expect(insert).toHaveBeenNthCalledWith(1, {
+      certificationRunId: 3,
+      event: 'VERSION_CHANGED',
+      fromStatus: 'DRAFT',
+      toStatus: 'DRAFT',
+      catalogVersionId: ACTIVE_ID,
+      userId: null,
+      certificationRunCommentId: null,
+      createdAt: changes.updatedAt,
+    });
+    expect(insert).toHaveBeenNthCalledWith(
+      2,
+      expect.objectContaining({
         certificationRunId: 5,
-        event: 'VERSION_CHANGED',
         fromStatus: 'CHANGES_REQUESTED',
         toStatus: 'CHANGES_REQUESTED',
-        catalogVersionId: ACTIVE_ID,
-        userId: null,
-        certificationRunCommentId: null,
-        createdAt: changes.updatedAt,
-      },
-    ]);
+      }),
+    );
     expect(update.mock.invocationCallOrder[0]).toBeLessThan(insert.mock.invocationCallOrder[0]);
+  });
+
+  it('skips a run that changed after it was read, recording nothing for it', async () => {
+    update.mockResolvedValueOnce({ affected: 0 }).mockResolvedValueOnce({ affected: 1 });
+    await expect(moveOpenRunsToActiveVersion(em as never, SIS_V5)).resolves.toEqual([5]);
+    expect(insert).toHaveBeenCalledTimes(1);
+    expect(insert).toHaveBeenCalledWith(expect.objectContaining({ certificationRunId: 5 }));
   });
 
   it('selects only open runs of the same type and data standard not on the active version', async () => {
     await moveOpenRunsToActiveVersion(em as never, SIS_V5);
     expect(find).toHaveBeenCalledWith({
-      select: { certificationRunId: true, status: true },
+      select: { certificationRunId: true, status: true, catalogVersionId: true },
       where: {
         status: In(['DRAFT', 'CHANGES_REQUESTED']),
         catalogVersionId: Not(ACTIVE_ID),
