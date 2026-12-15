@@ -382,6 +382,34 @@ describe('CatalogService', () => {
     });
   });
 
+  describe('syncState', () => {
+    it('is syncing until a sync finishes', () => {
+      expect(service.syncState).toBe('syncing');
+    });
+
+    it('is synced after a sync, even one that skipped collections', async () => {
+      jest.spyOn(Logger.prototype, 'warn').mockImplementation();
+      mockedFs.existsSync.mockReturnValue(false);
+
+      await service.sync('v2.1.0', [{ certificationType: 'SIS', root: '/missing-root' }]);
+
+      expect(service.syncState).toBe('synced');
+    });
+
+    it('is failed, and rethrows, when a sync throws', async () => {
+      mockedFs.existsSync.mockReturnValue(true);
+      mockedFs.readdirSync.mockReturnValue([dirent('v5')] as unknown as ReturnType<
+        typeof fs.readdirSync
+      >);
+      jest.spyOn(asInternal(service), 'syncVersion').mockRejectedValue(new Error('db down'));
+
+      await expect(
+        service.sync('v2.1.0', [{ certificationType: 'SIS', root: '/root' }]),
+      ).rejects.toThrow('db down');
+      expect(service.syncState).toBe('failed');
+    });
+  });
+
   it('sync should skip when artifact version is missing', async () => {
     const warnSpy = jest.spyOn(Logger.prototype, 'warn').mockImplementation();
 

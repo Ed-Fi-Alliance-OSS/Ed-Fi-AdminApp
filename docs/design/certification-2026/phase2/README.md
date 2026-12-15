@@ -508,6 +508,8 @@ __Recommendations:__
 - Block all certification execution requests (return `503 Service Unavailable`) when `isRuntimeReady` is `false`, regardless of warning mode.
 - Document and enforce this constraint via an environment-level guard in the controller before queuing any run.
 
+__Status: mitigated (AC-495).__ Step runs and run starts return `503 Service Unavailable` until the certification runtime state is `ready`, regardless of `CERT_BRUNO_ON_DOWNLOAD_ERROR`. The message says whether the scenarios are still loading, failed to download or verify, or failed to load into the catalog, and `Retry-After` is only sent while they are loading. A cached runtime is reused only when both its ref and the checksum it was verified against match the configuration, so changing `CERT_BRUNO_SRC_CHECKSUM` forces a re-download, and a missing checksum leaves the runtime failed. `warning` is documented as development-only, and the production config template uses `error`.
+
 ---
 
 ### 7.6 Broken Access Control – Missing Authorization on Certification Endpoints

@@ -25,6 +25,8 @@ import {
   transitionRun,
 } from './certification.service';
 import { In } from 'typeorm';
+import { ArtifactRuntimeState } from './artifact/artifact.service';
+import { CertificationRuntimeFailedException } from './runtime-unavailable';
 import { runBrunoCli } from './runner/bruno-cli';
 import { readBrunoReport, INCOMPLETE_RUN_MESSAGE } from './runner/bruno-report';
 import { createRunWorkspace, readStepInputNames } from './runner/run-workspace';
@@ -105,7 +107,7 @@ describe('CertificationService.runStep', () => {
   let em: Record<string, Record<string, jest.Mock>>;
   let dataSource: { transaction: jest.Mock };
   let artifactService: {
-    isRunTimeReady: boolean;
+    runtimeState: ArtifactRuntimeState;
     currentRef: string;
     collectionRoot: jest.Mock;
     brunoCliPath: string;
@@ -186,7 +188,7 @@ describe('CertificationService.runStep', () => {
       ),
     };
     artifactService = {
-      isRunTimeReady: true,
+      runtimeState: 'ready',
       currentRef: 'v2.1.0',
       collectionRoot: jest.fn((model: string) => (model === 'MTSS' ? '/mtss' : '/sis')),
       brunoCliPath: '/sis/bru.js',
@@ -537,14 +539,26 @@ describe('CertificationService.runStep', () => {
     ).resolves.toMatchObject({ status: 'success' });
   });
 
-  it('returns 503 while the runtime is not ready', async () => {
-    artifactService.isRunTimeReady = false;
-    await expect(run()).rejects.toBeInstanceOf(ServiceUnavailableException);
+  it('refuses with the loading 503 while the runtime is loading, without running anything', async () => {
+    artifactService.runtimeState = 'loading';
+    const result = run();
+    await expect(result).rejects.toBeInstanceOf(ServiceUnavailableException);
+    await expect(result).rejects.not.toBeInstanceOf(CertificationRuntimeFailedException);
+    await expect(result).rejects.toThrow(CERT_RUN_MESSAGES.runtimeLoading);
+    expect(runBrunoCli).not.toHaveBeenCalled();
   });
 
-  it('returns 503 when the Bruno CLI file is missing, without running anything', async () => {
+  it('refuses with the failed 503 once the runtime has failed, without running anything', async () => {
+    artifactService.runtimeState = 'failed';
+    const result = run();
+    await expect(result).rejects.toBeInstanceOf(CertificationRuntimeFailedException);
+    await expect(result).rejects.toThrow(CERT_RUN_MESSAGES.runtimeFailed);
+    expect(runBrunoCli).not.toHaveBeenCalled();
+  });
+
+  it('refuses with the failed 503 when the Bruno CLI file is missing, without running anything', async () => {
     cliExists = false;
-    await expect(run()).rejects.toBeInstanceOf(ServiceUnavailableException);
+    await expect(run()).rejects.toBeInstanceOf(CertificationRuntimeFailedException);
     expect(runBrunoCli).not.toHaveBeenCalled();
     expect(createRunWorkspace).not.toHaveBeenCalled();
   });
@@ -560,7 +574,7 @@ describe('CertificationService.runStep', () => {
   });
 
   it('refuses a run of a model that cannot run yet with 409, not 503, while the runtime is not ready', async () => {
-    artifactService.isRunTimeReady = false;
+    artifactService.runtimeState = 'failed';
     await expect(
       run({ certificationRun: makeRun({ certificationModel: 'ASSESSMENTS' }) }),
     ).rejects.toBeInstanceOf(ConflictException);

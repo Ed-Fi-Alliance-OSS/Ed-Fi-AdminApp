@@ -69,10 +69,11 @@ import { CapturedVars, sanitizeCapturedVars } from './runner/captured-vars';
 import { pickNeededVars, restoredStepVars, withoutUnchangedInjected } from './runner/needed-vars';
 import { createRunWorkspace, readStepInputNames } from './runner/run-workspace';
 import { validateStepInputs } from './runner/step-inputs';
+import { CERT_RUNTIME_MESSAGES, runtimeUnavailableError } from './runtime-unavailable';
 
 export const CERT_RUN_MESSAGES = {
-  runtimeNotReady:
-    "Certification isn't available yet because its test scenarios are still loading. Try again in a minute.",
+  runtimeLoading: CERT_RUNTIME_MESSAGES.loading,
+  runtimeFailed: CERT_RUNTIME_MESSAGES.failed,
   unsupportedVersion: "This Ed-Fi Data Standard version isn't supported yet. Supported: v5.",
   busyScenario: 'Another step of this scenario is running. Wait for it to finish, then try again.',
   atCapacity: 'Too many certification steps are running right now. Try again in a minute.',
@@ -325,9 +326,9 @@ export class CertificationService {
         CERT_RUN_MESSAGES.modelNotRunnable(certificationRun.certificationModel),
       );
     }
-    if (!this.artifactService.isRunTimeReady || !fs.existsSync(this.artifactService.brunoCliPath)) {
-      throw new ServiceUnavailableException(CERT_RUN_MESSAGES.runtimeNotReady);
-    }
+    const runtimeState = this.artifactService.runtimeState;
+    if (runtimeState !== 'ready') throw runtimeUnavailableError(runtimeState);
+    if (!fs.existsSync(this.artifactService.brunoCliPath)) throw runtimeUnavailableError('failed');
     const sisVersion = certificationRun.catalogVersion?.dataStandardVersion;
     if (!sisVersion || !isSupportedSisVersion(sisVersion)) {
       throw new ValidationHttpException(CERT_RUN_MESSAGES.unsupportedVersion);

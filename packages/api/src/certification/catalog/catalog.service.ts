@@ -56,9 +56,16 @@ interface BruMeta {
   seq: number | null;
 }
 
+export type CatalogSyncState = 'syncing' | 'synced' | 'failed';
+
 @Injectable()
 export class CatalogService {
   private readonly logger = new Logger(CatalogService.name);
+  private state: CatalogSyncState = 'syncing';
+
+  get syncState(): CatalogSyncState {
+    return this.state;
+  }
 
   constructor(
     @InjectRepository(CatalogVersion)
@@ -72,6 +79,20 @@ export class CatalogService {
    * Returns the collections and versions it had to skip, e.g. ['MTSS v5'].
    */
   async sync(
+    artifactVersion: string | undefined,
+    collections: CertificationCollection[],
+  ): Promise<string[]> {
+    try {
+      const skipped = await this.syncCollections(artifactVersion, collections);
+      this.state = 'synced';
+      return skipped;
+    } catch (error) {
+      this.state = 'failed';
+      throw error;
+    }
+  }
+
+  private async syncCollections(
     artifactVersion: string | undefined,
     collections: CertificationCollection[],
   ): Promise<string[]> {
