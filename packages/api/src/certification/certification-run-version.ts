@@ -16,8 +16,10 @@ export const moveOpenRunsToActiveVersion = async (
   scope: CatalogScope,
   certificationRunId?: number,
 ): Promise<number[]> => {
+  // Locked so a version load committing meanwhile can't leave this mover targeting the old version.
   const active = await em.getRepository(CatalogVersion).findOne({
     where: { ...scope, isActive: true },
+    lock: { mode: 'pessimistic_write' },
   });
   if (!active) return [];
 

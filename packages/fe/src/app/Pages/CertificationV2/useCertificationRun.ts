@@ -30,6 +30,8 @@ export const useCertificationRun = (teamId: number, runId: number | undefined) =
       methods.getOne(`teams/${teamId}/certification/runs/${runId}`, CertificationRunDto),
     enabled,
     throwOnError: true,
+    // Request changes or a version load can move the run to another catalog version.
+    refetchOnMount: 'always',
   });
   // A disabled query reports isPending forever, so only count it when it can run.
   return { run: enabled ? runQuery.data : undefined, isPending: enabled && runQuery.isPending };

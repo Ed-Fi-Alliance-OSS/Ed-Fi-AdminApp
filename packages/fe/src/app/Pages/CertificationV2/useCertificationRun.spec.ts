@@ -65,6 +65,13 @@ describe('useCertificationRun', () => {
     expect(lastQuery().throwOnError).toBe(true);
   });
 
+  it('always refetches on mount, so a run moved to another version shows it', () => {
+    (useQuery as jest.Mock).mockReturnValue({ isPending: true });
+    renderHook(() => useCertificationRun(2, 7));
+
+    expect(lastQuery().refetchOnMount).toBe('always');
+  });
+
   it('asks for nothing when the address has no valid run ID', () => {
     (useQuery as jest.Mock).mockReturnValue({ isPending: true });
     const { result } = renderHook(() => useCertificationRun(2, undefined));

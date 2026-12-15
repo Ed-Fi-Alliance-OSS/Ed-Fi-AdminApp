@@ -604,6 +604,7 @@ export class CertificationService {
       await transitionRun(em, certificationRunId, from, CERT_RUN_STATUS.WITHDRAWN, {
         actorId,
         catalogVersionId,
+        guardCatalogVersion: true,
         commentId: comment.certificationRunCommentId,
       });
       await em

@@ -1591,7 +1591,7 @@ describe('CertificationService.withdraw', () => {
       text: 'No longer certifying',
     });
     expect(runUpdate).toHaveBeenCalledWith(
-      { certificationRunId: 7, status: from },
+      { certificationRunId: 7, status: from, catalogVersionId: 11 },
       expect.objectContaining({ status: 'WITHDRAWN' }),
     );
     expect(eventInsert).toHaveBeenCalledWith(
@@ -1636,6 +1636,15 @@ describe('CertificationService.withdraw', () => {
     runUpdate.mockResolvedValue({ affected: 0 });
     await expect(service.withdraw(run('DRAFT'), 4, 'x')).rejects.toMatchObject({ status: 409 });
     expect(runRow.status).toBe('DRAFT');
+    expect(eventInsert).not.toHaveBeenCalled();
+    expect(snapshotUpdate).not.toHaveBeenCalled();
+  });
+
+  it('refuses a run moved to another catalog version after it was read', async () => {
+    runUpdate.mockImplementation(async (where: { catalogVersionId?: number }) => ({
+      affected: where.catalogVersionId === 11 ? 0 : 1,
+    }));
+    await expect(service.withdraw(run('DRAFT'), 4, 'x')).rejects.toMatchObject({ status: 409 });
     expect(eventInsert).not.toHaveBeenCalled();
     expect(snapshotUpdate).not.toHaveBeenCalled();
   });
