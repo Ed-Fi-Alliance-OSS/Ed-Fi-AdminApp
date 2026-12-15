@@ -37,7 +37,7 @@ const baseProps: BarProps = {
   odsId: 4,
   runId: 7,
   status: 'DRAFT',
-  scenarios: [1, 2, 3].map((scenarioId) => ({ scenarioId, pathGroup: null })),
+  scenarios: [1, 2, 3].map((scenarioId) => ({ scenarioId, pathGroup: null, isOptional: false })),
   statusByScenarioId: allCompleted,
   isStatusUnknown: false,
 };
@@ -121,7 +121,7 @@ describe('CertificationRunReviewBar', () => {
     render(
       bar({
         scenarios: [
-          { scenarioId: 1, pathGroup: null },
+          { scenarioId: 1, pathGroup: null, isOptional: false },
           { scenarioId: 2, pathGroup: null, isOptional: true },
         ],
         statusByScenarioId: { 1: 'completed' },
@@ -138,9 +138,9 @@ describe('CertificationRunReviewBar', () => {
 
   describe('with MTSS path groups', () => {
     const mtssScenarios = [
-      ...[1, 2, 3, 4, 5].map((scenarioId) => ({ scenarioId, pathGroup: null })),
-      { scenarioId: 6, pathGroup: 'PATH' },
-      { scenarioId: 7, pathGroup: 'PATH' },
+      ...[1, 2, 3, 4, 5].map((scenarioId) => ({ scenarioId, pathGroup: null, isOptional: false })),
+      { scenarioId: 6, pathGroup: 'PATH', isOptional: false },
+      { scenarioId: 7, pathGroup: 'PATH', isOptional: false },
     ];
     const nonPathCompleted = {
       1: 'completed',

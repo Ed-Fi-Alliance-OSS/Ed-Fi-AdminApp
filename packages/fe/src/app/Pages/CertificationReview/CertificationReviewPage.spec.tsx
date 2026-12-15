@@ -116,6 +116,7 @@ const review = (
       name: 'Enroll a student',
       pathGroup: null,
       pathChoice: null,
+      isOptional: false,
       status: 'completed',
       steps: [
         {
@@ -151,6 +152,7 @@ const review = (
       name: 'Hire a teacher',
       pathGroup: null,
       pathChoice: null,
+      isOptional: false,
       status: null,
       steps: [],
     },
@@ -305,6 +307,7 @@ describe('CertificationReviewPage', () => {
       name,
       pathGroup: null,
       pathChoice: null,
+      isOptional: false,
       status: null,
       steps: [],
       ...fields,

@@ -310,6 +310,32 @@ describe('CatalogService', () => {
       expect(createdOf(ScenarioCatalog)[0]).toMatchObject({ isOptional: true });
     });
 
+    it('leaves a scenario with a required step unmarked', async () => {
+      writeScenario(mtssRoot, 'v5', 'M1', {
+        '01 - a.bru': stepBru('a'),
+        '02 - b.bru': stepBru('b'),
+        'scenario.config.json': JSON.stringify({
+          version: 1,
+          steps: { '01 - a.bru': { optional: true } },
+        }),
+      });
+
+      await service.sync('v2.1.0', [{ certificationType: 'MTSS', root: mtssRoot }]);
+
+      expect(createdOf(ScenarioCatalog)[0]).toMatchObject({ isOptional: false });
+    });
+
+    it('leaves a scenario with no steps unmarked', async () => {
+      writeScenario(mtssRoot, 'v5', 'M1', {
+        'scenario.config.json': JSON.stringify({ version: 1 }),
+      });
+
+      await service.sync('v2.1.0', [{ certificationType: 'MTSS', root: mtssRoot }]);
+
+      expect(createdOf(ScenarioCatalog)[0]).toMatchObject({ isOptional: false });
+      expect(createdOf(StepCatalog)).toEqual([]);
+    });
+
     it('SIS scenarios get defaults', async () => {
       writeScenario(sisRoot, 'v5', 'S1', { '01 - a.bru': stepBru('a') });
 

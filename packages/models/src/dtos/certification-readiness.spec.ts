@@ -164,6 +164,7 @@ const scenario = (
   pathGroup: pathChoice === null ? null : 'staff-delivery',
   pathChoice,
   needs,
+  isOptional: false,
 });
 
 const MTSS: ReadinessScenario[] = [
@@ -209,7 +210,11 @@ describe('countReadyScenarios', () => {
   });
 
   it('counts each SIS scenario as its own unit', () => {
-    const sis = [1, 2, 3, 4].map((scenarioId) => ({ scenarioId, pathGroup: null }));
+    const sis = [1, 2, 3, 4].map((scenarioId) => ({
+      scenarioId,
+      pathGroup: null,
+      isOptional: false,
+    }));
     const statuses: Partial<Record<number, CertScenarioStatus>> = {
       1: 'completed',
       2: 'completed',
@@ -220,7 +225,7 @@ describe('countReadyScenarios', () => {
   });
 
   it('counts scenarios missing from the map as not successful', () => {
-    const sis = [1, 2].map((scenarioId) => ({ scenarioId, pathGroup: null }));
+    const sis = [1, 2].map((scenarioId) => ({ scenarioId, pathGroup: null, isOptional: false }));
     expect(countReadyScenarios(sis, { 1: 'completed' })).toEqual({ successful: 1, total: 2 });
   });
 });
@@ -228,8 +233,8 @@ describe('countReadyScenarios', () => {
 describe('a scenario whose pathGroup is undefined', () => {
   it('is its own readiness unit, like one with a null pathGroup', () => {
     const scenarios = [
-      { scenarioId: 1, pathGroup: undefined },
-      { scenarioId: 2, pathGroup: undefined },
+      { scenarioId: 1, pathGroup: undefined, isOptional: false },
+      { scenarioId: 2, pathGroup: undefined, isOptional: false },
     ];
     expect(countReadyScenarios(scenarios, { 1: 'completed' })).toEqual({ successful: 1, total: 2 });
     expect(notRequiredScenarioIds(scenarios, { 1: 'completed' })).toEqual(new Set());
@@ -609,6 +614,9 @@ describe('isOptionalScenario', () => {
 });
 
 describe('deriveScenarioStatus for a scenario with no required steps', () => {
+  it('is not completed with no runs', () => {
+    expect(deriveScenarioStatus(ALL_OPTIONAL, [])).toBe('inprogress');
+  });
   it('is in progress after one passing step', () => {
     expect(deriveScenarioStatus(ALL_OPTIONAL, [success(1)])).toBe('inprogress');
   });
@@ -657,7 +665,7 @@ describe('notRequiredStepIds for a scenario with no required steps', () => {
 describe('countReadyScenarios with an optional scenario', () => {
   it('leaves it out of both counts, whatever its status', () => {
     const scenarios = [
-      { scenarioId: 1, pathGroup: null },
+      { scenarioId: 1, pathGroup: null, isOptional: false },
       { scenarioId: 2, pathGroup: null, isOptional: true },
     ];
     expect(countReadyScenarios(scenarios, { 1: 'completed' })).toEqual({ successful: 1, total: 1 });

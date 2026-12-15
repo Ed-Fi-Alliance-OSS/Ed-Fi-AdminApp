@@ -8,6 +8,7 @@ import {
   NOT_REQUIRED_DISPLAY,
   OPTIONAL_STEP_FAILED_DISPLAY,
   STEP_NOT_FOUND_MESSAGE,
+  stepFailureIsOptional,
   stepRowDisplay,
   STEP_STATUS_DISPLAY,
   toDisplayStatus,
@@ -83,6 +84,21 @@ describe('stepRowDisplay', () => {
     expect(stepRowDisplay('failed', { isOptional: true, isNotRequired: true })).toBe(
       NOT_REQUIRED_DISPLAY,
     );
+  });
+});
+
+describe('stepFailureIsOptional', () => {
+  const optional = { isOptional: true };
+  const required = { isOptional: false };
+
+  it('is true for an optional step next to a required one', () => {
+    expect(stepFailureIsOptional(optional, [optional, required])).toBe(true);
+  });
+  it('is false when every step of the scenario is optional, since they all decide its result', () => {
+    expect(stepFailureIsOptional(optional, [optional, optional])).toBe(false);
+  });
+  it('is false for a required step', () => {
+    expect(stepFailureIsOptional(required, [optional, required])).toBe(false);
   });
 });
 

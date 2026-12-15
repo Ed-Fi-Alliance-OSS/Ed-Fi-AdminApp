@@ -57,6 +57,7 @@ import {
 } from './certificationCatalog';
 import {
   classifyRunError,
+  stepFailureIsOptional,
   stepRowDisplay,
   toDisplayStatus,
   toParameterValues,
@@ -379,7 +380,7 @@ export const CertificationPageExecution = () => {
                   isRunningStep(row.stepId),
                 );
                 const display = stepRowDisplay(status, {
-                  isOptional: row.isOptional,
+                  isOptional: stepFailureIsOptional(row, scenarioRows),
                   isNotRequired: notRequiredIds.has(row.stepId),
                 });
                 return (
@@ -509,7 +510,7 @@ export const CertificationPageExecution = () => {
                 <CertificationStepResult
                   run={selectedRun}
                   isRunning={isRunningStep(validatedStep.stepId)}
-                  isOptional={validatedStep.isOptional}
+                  isOptional={stepFailureIsOptional(validatedStep, scenarioRows)}
                 />
               </Box>
             </SimpleGrid>

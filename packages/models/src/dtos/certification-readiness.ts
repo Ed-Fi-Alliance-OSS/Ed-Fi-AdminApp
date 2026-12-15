@@ -20,7 +20,7 @@ export type ReadinessScenario = {
   pathGroup: string | null;
   pathChoice: number | null;
   needs: ScenarioNeed[];
-  isOptional?: boolean;
+  isOptional: boolean;
 };
 export type ScenarioProgress = { status?: CertScenarioStatus; capturedVarNames: readonly string[] };
 export type ProgressByScenarioId = Partial<Record<number, ScenarioProgress>>;
@@ -38,7 +38,7 @@ export const statusByScenarioIdOf = (
 
 type GroupedScenario = Pick<ReadinessScenario, 'scenarioId'> & {
   pathGroup?: string | null;
-  isOptional?: boolean;
+  isOptional: boolean;
 };
 
 const PATH_TOKEN = /\[PATH\s*\d+\]/i;
@@ -184,7 +184,7 @@ const readinessUnits = (scenarios: GroupedScenario[]): GroupedScenario[][] => {
 };
 
 const isCompleted = (
-  scenario: GroupedScenario,
+  scenario: Pick<GroupedScenario, 'scenarioId'>,
   statusByScenarioId: Partial<Record<number, CertScenarioStatus>>,
 ) => statusByScenarioId[scenario.scenarioId] === CERT_SCENARIO_STATUS.completed;
 
@@ -239,7 +239,10 @@ export const pathTakenInstead = (
   step: ReadinessStep,
   scenarioSteps: ReadinessStep[],
   stepRuns: ReadinessStepRun[],
-  catalogScenarios: Pick<ReadinessScenario, 'scenarioId' | 'pathGroup' | 'pathChoice'>[],
+  catalogScenarios: Pick<
+    ReadinessScenario,
+    'scenarioId' | 'pathGroup' | 'pathChoice' | 'isOptional'
+  >[],
   statusByScenarioId: Partial<Record<number, CertScenarioStatus>>,
 ): number | undefined => {
   const taken = takenScenarioPathChoices(catalogScenarios, statusByScenarioId);
