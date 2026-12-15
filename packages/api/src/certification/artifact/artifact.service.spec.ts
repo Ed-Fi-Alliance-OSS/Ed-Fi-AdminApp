@@ -298,11 +298,16 @@ describe('ArtifactService: ensureRuntimeReady ref-check', () => {
     }
   });
 
-  it('skips download when persisted ref matches target download ref and node_modules exists', async () => {
-    // Set up the runtime folder with matching .ref and node_modules
+  const writeCache = (ref: string, checksum?: string) => {
     fs.mkdirSync(path.join(runtimeRoot, 'node_modules'), { recursive: true });
-    fs.writeFileSync(path.join(runtimeRoot, '.ref'), 'v2.1.0', 'utf8');
-    // targetDownloadRef is 'v2.1.0' (tag, no commit set)
+    fs.writeFileSync(path.join(runtimeRoot, '.ref'), ref, 'utf8');
+    if (checksum !== undefined) {
+      fs.writeFileSync(path.join(runtimeRoot, '.checksum'), checksum, 'utf8');
+    }
+  };
+
+  it('skips download when the persisted ref and checksum match and node_modules exists', async () => {
+    writeCache('v2.1.0', 'aabbcc');
 
     const ensureRuntime = jest.spyOn(asInternal(svc), 'ensureRuntime');
 
@@ -310,6 +315,38 @@ describe('ArtifactService: ensureRuntimeReady ref-check', () => {
 
     expect(ensureRuntime).not.toHaveBeenCalled();
     expect(svc.runtimeState).toBe('ready');
+  });
+
+  it('re-downloads when the configured checksum changed but the ref did not', async () => {
+    writeCache('v2.1.0', 'ddeeff');
+    const ensureRuntime = jest.spyOn(asInternal(svc), 'ensureRuntime').mockResolvedValue(undefined);
+
+    await svc.ensureRuntimeReady();
+
+    expect(ensureRuntime).toHaveBeenCalledTimes(1);
+  });
+
+  it('re-downloads a cache written before the checksum was persisted', async () => {
+    writeCache('v2.1.0');
+    const ensureRuntime = jest.spyOn(asInternal(svc), 'ensureRuntime').mockResolvedValue(undefined);
+
+    await svc.ensureRuntimeReady();
+
+    expect(ensureRuntime).toHaveBeenCalledTimes(1);
+  });
+
+  it('is failed, without fetching, for a cached runtime when no checksum is configured in warning mode', async () => {
+    Object.assign(process.env, { CERT_BRUNO_ON_DOWNLOAD_ERROR: 'warning' });
+    delete process.env.CERT_BRUNO_SRC_CHECKSUM;
+    const warnSvc = new ArtifactService();
+    asInternal(warnSvc).runtimeRoot = runtimeRoot;
+    writeCache('v2.1.0', '');
+    global.fetch = jest.fn();
+
+    await warnSvc.ensureRuntimeReady();
+
+    expect(warnSvc.runtimeState).toBe('failed');
+    expect(global.fetch).not.toHaveBeenCalled();
   });
 
   it('triggers download when persisted ref differs from target download ref', async () => {
@@ -429,6 +466,7 @@ describe('ArtifactService: runtimeState', () => {
     await svc.ensureRuntimeReady();
 
     expect(svc.runtimeState).toBe('ready');
+    expect(fs.readFileSync(path.join(runtimeRoot, '.checksum'), 'utf8')).toBe('aabbcc');
   });
 });
 
@@ -845,6 +883,7 @@ describe('ArtifactService: combined artifact and collections', () => {
   const cacheRuntime = () => {
     fs.mkdirSync(path.join(tmpRoot, 'node_modules'));
     fs.writeFileSync(path.join(tmpRoot, '.ref'), 'v2.2.0', 'utf8');
+    fs.writeFileSync(path.join(tmpRoot, '.checksum'), correctHash, 'utf8');
   };
 
   it('restores the persisted collections when the cached runtime is reused', async () => {

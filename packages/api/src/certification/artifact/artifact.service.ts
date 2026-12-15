@@ -151,12 +151,10 @@ export class ArtifactService implements BeforeApplicationShutdown {
       return;
     }
 
-    const persistedRef = this.readPersistedRef();
-    const nodeModulesDir = path.join(this.runtimeRoot, 'node_modules');
-
-    if (persistedRef && persistedRef === this.targetDownloadRef && fs.existsSync(nodeModulesDir)) {
-      // The persisted ref matches the target download ref, and node_modules exists, so we can skip re-downloading and re-installing.
-      this.logger.log(`Bruno runtime up-to-date (ref: ${persistedRef}), skipping download.`);
+    if (this.hasVerifiedCache()) {
+      this.logger.log(
+        `Bruno runtime up-to-date (ref: ${this.targetDownloadRef}), skipping download.`,
+      );
       this.downloadedCollections = this.readPersistedCollections();
       this.state = 'ready';
       return;
@@ -187,6 +185,7 @@ export class ArtifactService implements BeforeApplicationShutdown {
     this.writePersistedCollections();
     this.ensureEnvironmentFiles();
     this.writePersistedRef();
+    this.writePersistedChecksum();
     this.state = 'ready';
     this.logger.log('Bruno runtime ready');
   }
@@ -408,14 +407,29 @@ export class ArtifactService implements BeforeApplicationShutdown {
     }
   }
 
+  // A cache hit needs the ref and the checksum it was verified against, so changing either re-downloads.
+  private hasVerifiedCache(): boolean {
+    return (
+      !!this.targetDownloadRef &&
+      !!this.expectedChecksum &&
+      this.readPersistedFile(this.refFilePath) === this.targetDownloadRef &&
+      this.readPersistedFile(this.checksumFilePath) === this.expectedChecksum &&
+      fs.existsSync(path.join(this.runtimeRoot, 'node_modules'))
+    );
+  }
+
   private get refFilePath(): string {
     return path.join(this.runtimeRoot, '.ref');
   }
 
-  private readPersistedRef(): string | undefined {
+  private get checksumFilePath(): string {
+    return path.join(this.runtimeRoot, '.checksum');
+  }
+
+  private readPersistedFile(filePath: string): string | undefined {
     try {
-      if (fs.existsSync(this.refFilePath)) {
-        return fs.readFileSync(this.refFilePath, 'utf8').trim();
+      if (fs.existsSync(filePath)) {
+        return fs.readFileSync(filePath, 'utf8').trim();
       }
     } catch (_) {
       // ignore — treat as missing
@@ -480,6 +494,14 @@ export class ArtifactService implements BeforeApplicationShutdown {
       fs.writeFileSync(this.refFilePath, this.targetDownloadRef ?? '', 'utf8');
     } catch (err) {
       this.logger.warn(`Failed to write .ref file: ${err}`);
+    }
+  }
+
+  private writePersistedChecksum(): void {
+    try {
+      fs.writeFileSync(this.checksumFilePath, this.expectedChecksum ?? '', 'utf8');
+    } catch (err) {
+      this.logger.warn(`Failed to write .checksum file: ${err}`);
     }
   }
 }
