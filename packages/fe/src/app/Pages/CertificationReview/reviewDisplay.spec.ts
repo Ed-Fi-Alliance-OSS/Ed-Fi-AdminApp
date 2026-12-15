@@ -49,6 +49,7 @@ const scenario = (
     pathGroup: null,
     pathChoice: null,
     status: null,
+    isOptional: false,
     steps: [],
     ...fields,
   }) as CertificationReviewScenarioDto;

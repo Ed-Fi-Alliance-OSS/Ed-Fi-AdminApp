@@ -628,6 +628,25 @@ describe('deriveScenarioStatus for a scenario with no required steps', () => {
   });
 });
 
+describe('pathTakenInstead for a scenario with no required steps', () => {
+  const recoveryLikeScenario = { scenarioId: 99, pathGroup: null, pathChoice: null };
+
+  it('locks the untaken path choice steps once a path scenario took PATH 1', () => {
+    const statuses = { 5: 'completed' } as const;
+    const lockOf = (stepId: number) =>
+      pathTakenInstead(
+        recoveryLikeScenario,
+        ALL_OPTIONAL.find((step) => step.stepId === stepId) as ReadinessStep,
+        ALL_OPTIONAL,
+        [],
+        MTSS,
+        statuses,
+      );
+    expect(lockOf(9)).toBe(1);
+    expect(lockOf(14)).toBeUndefined();
+  });
+});
+
 describe('notRequiredStepIds for a scenario with no required steps', () => {
   it('returns the other choice once the path scenarios took PATH 1', () => {
     const taken = new Map([['staff-delivery', new Set([1])]]);

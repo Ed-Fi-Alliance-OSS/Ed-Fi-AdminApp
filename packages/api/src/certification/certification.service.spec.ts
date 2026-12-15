@@ -882,6 +882,7 @@ describe('CertificationService.runStep', () => {
           pathGroup: true,
           pathChoice: true,
           needs: true,
+          isOptional: true,
         },
       });
       expect(runScenarioRepository.find).toHaveBeenCalledWith({

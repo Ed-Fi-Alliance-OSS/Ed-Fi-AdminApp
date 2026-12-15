@@ -17,7 +17,7 @@ describe('AddScenarioCatalogIsOptional1794000000010 (mssql)', () => {
     expect(statements[0]).toContain('CONSTRAINT [DF_cert_scenario_catalog_isOptional] DEFAULT 0');
     expect(statements[1]).toContain('UPDATE [cert].[scenario_catalog]');
     expect(statements[1]).toContain('SET [isOptional] = 1');
-    expect(statements[1]).toContain('EXISTS');
+    expect(statements[1]).toContain('WHERE EXISTS');
     expect(statements[1]).toContain('NOT EXISTS');
     expect(statements[1]).toContain('[cert].[step_catalog]');
     expect(statements[1]).toContain('[isEnabled] = 1');

@@ -2,7 +2,6 @@ import {
   CertificationReviewScenarioDto,
   CertificationReviewStepDto,
   CertScenarioStatus,
-  isOptionalScenario,
   notRequiredScenarioIds,
   notRequiredStepIds,
   takenScenarioPathChoices,
@@ -66,9 +65,8 @@ export const countPassedSteps = (
   scenarios: CertificationReviewScenarioDto[],
 ): { passed: number; total: number } => {
   const notRequired = reviewNotRequiredStepIds(scenario, scenarios);
-  const optionalScenario = isOptionalScenario(scenario.steps);
   const required = scenario.steps.filter(
-    (step) => (optionalScenario || !step.isOptional) && !notRequired.has(step.stepId),
+    (step) => (scenario.isOptional || !step.isOptional) && !notRequired.has(step.stepId),
   );
   return {
     passed: required.filter((step) => step.result?.status === 'success').length,

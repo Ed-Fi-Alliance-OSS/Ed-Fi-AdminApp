@@ -148,7 +148,14 @@ const stepSegments = (step: StepCatalog): string[] => [
 const toReadinessScenario = (
   scenario: Pick<
     ScenarioCatalog,
-    'scenarioId' | 'name' | 'displayName' | 'displayOrder' | 'pathGroup' | 'pathChoice' | 'needs'
+    | 'scenarioId'
+    | 'name'
+    | 'displayName'
+    | 'displayOrder'
+    | 'pathGroup'
+    | 'pathChoice'
+    | 'needs'
+    | 'isOptional'
   >,
 ): ReadinessScenario => ({
   scenarioId: scenario.scenarioId,
@@ -158,6 +165,7 @@ const toReadinessScenario = (
   pathGroup: scenario.pathGroup,
   pathChoice: scenario.pathChoice,
   needs: scenario.needs ?? [],
+  isOptional: scenario.isOptional,
 });
 
 /** Columns every run status change must write; statusChangedAt drives the dashboard's waiting time. */
@@ -430,6 +438,7 @@ export class CertificationService {
           pathGroup: true,
           pathChoice: true,
           needs: true,
+          isOptional: true,
         },
       })
     ).map(toReadinessScenario);

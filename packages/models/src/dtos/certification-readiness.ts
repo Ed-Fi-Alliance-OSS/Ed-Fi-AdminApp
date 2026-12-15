@@ -249,7 +249,7 @@ export const pathTakenInstead = (
   )
     return firstChoice(taken.get(scenario.pathGroup) ?? []);
   if (step.pathGroup == null) return undefined;
-  const choices = pathChoicesByGroup(scenarioSteps).get(step.pathGroup) ?? [];
+  const choices = pathChoicesByGroup(asRequired(scenarioSteps)).get(step.pathGroup) ?? [];
   const passed = stepIdsWithStatus(stepRuns, CERT_STEP_STATUS.success);
   const takenHere = takenChoices(choices, passed, taken.get(step.pathGroup)).map(
     (choice) => choice[0].pathChoice,
