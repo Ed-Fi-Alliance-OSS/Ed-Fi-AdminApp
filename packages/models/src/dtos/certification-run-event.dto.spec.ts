@@ -64,6 +64,7 @@ describe('toCertificationRunEventPageDto', () => {
           createdAt: '2026-01-01T00:00:00.000Z',
           actorName: 'Ana',
           comment: null,
+          artifactVersion: null,
         },
       ],
       total: 1,
@@ -71,5 +72,40 @@ describe('toCertificationRunEventPageDto', () => {
     expect(page.items[0]).toBeInstanceOf(CertificationRunEventDto);
     expect(page.items[0].comment).toBeNull();
     expect(page.total).toBe(1);
+  });
+});
+
+describe('VERSION_CHANGED', () => {
+  it('is never the event of a status transition', () => {
+    for (const [from, targets] of Object.entries(CERT_RUN_TRANSITIONS)) {
+      for (const to of targets) {
+        expect(certRunEventFor(from as CertRunStatus, to)).not.toBe(CERT_RUN_EVENT.VERSION_CHANGED);
+      }
+    }
+  });
+
+  it('has a fallback label for an unknown version', () => {
+    expect(CERT_RUN_EVENT_LABELS[CERT_RUN_EVENT.VERSION_CHANGED]).toBe(
+      'Moved to a new certification version',
+    );
+  });
+
+  it('keeps the artifact version of a version-change entry', () => {
+    const page = toCertificationRunEventPageDto({
+      items: [
+        {
+          eventId: 2,
+          event: CERT_RUN_EVENT.VERSION_CHANGED,
+          fromStatus: CERT_RUN_STATUS.DRAFT,
+          toStatus: CERT_RUN_STATUS.DRAFT,
+          createdAt: '2026-01-02T00:00:00.000Z',
+          actorName: 'System',
+          comment: null,
+          artifactVersion: 'v2.2.0',
+        },
+      ],
+      total: 1,
+    });
+    expect(page.items[0].artifactVersion).toBe('v2.2.0');
   });
 });
