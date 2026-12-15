@@ -35,10 +35,11 @@ describe('moveOpenRunsToActiveVersion', () => {
     };
   });
 
-  it('looks up the active version of the certification type and data standard', async () => {
+  it('looks up and locks the active version of the certification type and data standard', async () => {
     await moveOpenRunsToActiveVersion(em as never, SIS_V5);
     expect(findOne).toHaveBeenCalledWith({
       where: { certificationType: 'SIS', dataStandardVersion: 'v5', isActive: true },
+      lock: { mode: 'pessimistic_write' },
     });
   });
 
