@@ -557,6 +557,21 @@ describe('CatalogService', () => {
     expect(logSpy).toHaveBeenCalledWith('Moved 1 open SIS v4 run(s) to the active version');
   });
 
+  it('syncVersion on an already synced version logs a failed move and carries on', async () => {
+    catalogVersionRepo.findOne.mockResolvedValue({ catalogVersionId: 99 });
+    moveOpenRuns.mockRejectedValueOnce(new Error('deadlock victim'));
+    jest.spyOn(Logger.prototype, 'log').mockImplementation();
+    const warnSpy = jest.spyOn(Logger.prototype, 'warn').mockImplementation();
+
+    await expect(
+      asInternal(service).syncVersion('v2.1.0', 'SIS', 'v4', '/root/v4'),
+    ).resolves.toBeUndefined();
+
+    expect(warnSpy).toHaveBeenCalledWith(
+      'Could not move open SIS v4 runs to the active version: deadlock victim',
+    );
+  });
+
   it("syncVersion moves open runs in the new version's transaction, after saving it", async () => {
     catalogVersionRepo.findOne.mockResolvedValue(null);
     jest.spyOn(asInternal(service), 'parseDomains').mockReturnValue([]);

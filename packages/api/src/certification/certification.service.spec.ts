@@ -1192,6 +1192,27 @@ describe('transitionRun', () => {
     expect(changes.statusChangedAt).toBe(changes.updatedAt);
   });
 
+  it('also guards on the catalog version when asked to', async () => {
+    await transitionRun(em as never, 7, 'DRAFT', 'READY_FOR_REVIEW', {
+      ...actor,
+      guardCatalogVersion: true,
+    });
+    expect(update.mock.calls[0][0]).toEqual({
+      certificationRunId: 7,
+      status: 'DRAFT',
+      catalogVersionId: 3,
+    });
+  });
+
+  it('skips the catalog version guard for a run without one', async () => {
+    await transitionRun(em as never, 7, 'DRAFT', 'READY_FOR_REVIEW', {
+      actorId: 11,
+      catalogVersionId: null,
+      guardCatalogVersion: true,
+    });
+    expect(update.mock.calls[0][0]).toEqual({ certificationRunId: 7, status: 'DRAFT' });
+  });
+
   it('writes one event after the guarded update', async () => {
     await transitionRun(em as never, 7, 'IN_REVIEW', 'APPROVED', { ...actor, commentId: 5 });
     const [, changes] = update.mock.calls[0];
@@ -1342,7 +1363,7 @@ describe('CertificationService.sendToReview', () => {
   ] as const)('moves a %s run to %s when every scenario is completed', async (from, to) => {
     await expect(service.sendToReview(run(from), 4)).resolves.toBe(to);
     expect(runUpdate).toHaveBeenCalledWith(
-      { certificationRunId: 7, status: from },
+      { certificationRunId: 7, status: from, catalogVersionId: 11 },
       {
         status: to,
         updatedAt: expect.any(Date),
@@ -1375,6 +1396,18 @@ describe('CertificationService.sendToReview', () => {
       status: 409,
       message: CERT_RUN_MESSAGES.invalidTransition,
     });
+    expect(scenarioFind).not.toHaveBeenCalled();
+  });
+
+  it('refuses a run moved to another catalog version after it was read', async () => {
+    runUpdate.mockImplementation(async (where: { catalogVersionId?: number }) => ({
+      affected: where.catalogVersionId === 11 ? 0 : 1,
+    }));
+    await expect(service.sendToReview(run('DRAFT'), 4)).rejects.toMatchObject({
+      status: 409,
+      message: CERT_RUN_MESSAGES.invalidTransition,
+    });
+    expect(eventInsert).not.toHaveBeenCalled();
     expect(scenarioFind).not.toHaveBeenCalled();
   });
 
