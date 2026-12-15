@@ -545,6 +545,104 @@ describe('ArtifactService: interrupted install recovery', () => {
 });
 
 // ---------------------------------------------------------------------------
+// Zip Slip protection
+// ---------------------------------------------------------------------------
+
+describe('ArtifactService: Zip Slip protection', () => {
+  let runtimeRoot: string;
+  let svc: ArtifactService;
+
+  // addFile() normalizes names, so hostile names are assigned after adding a placeholder.
+  const zipWith = (names: string[]): Buffer => {
+    const zip = new AdmZip();
+    zip.addFile('bruno/package.json', Buffer.from('{}'));
+    zip.addFile('bruno/package-lock.json', Buffer.from('{}'));
+    names.forEach((name, i) => {
+      const placeholder = `placeholder-${i}`;
+      zip.addFile(placeholder, Buffer.from('pwned'));
+      const entry = zip.getEntry(placeholder);
+      if (!entry) throw new Error(`missing ${placeholder}`);
+      entry.entryName = name;
+    });
+    return zip.toBuffer();
+  };
+
+  const createService = (checksum: string): ArtifactService => {
+    Object.assign(process.env, {
+      ...VALID_ENV,
+      CERT_BRUNO_SRC_REF: 'v2.2.0',
+      CERT_BRUNO_SRC_CHECKSUM: checksum,
+    });
+    const created = new ArtifactService();
+    asInternal(created).runtimeRoot = runtimeRoot;
+    return created;
+  };
+
+  beforeEach(() => {
+    runtimeRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'artifact-zip-slip-'));
+    fs.writeFileSync(path.join(runtimeRoot, '.ref'), 'old');
+    svc = createService(VALID_ENV.CERT_BRUNO_SRC_CHECKSUM as string);
+    mockResolveNpmCommand.mockReturnValue({ command: process.execPath, prefixArgs: [] });
+    mockRunProcess.mockReset();
+    mockRunProcess.mockResolvedValue({ kind: 'exited', code: 0, stderrTail: '' });
+  });
+
+  afterEach(() => {
+    fs.rmSync(runtimeRoot, { recursive: true, force: true });
+  });
+
+  it.each([
+    'bruno/../../evil.txt',
+    '../evil.txt',
+    'bruno\\..\\..\\evil.txt',
+    '/evil.txt',
+    'C:/evil.txt',
+    'C:evil.txt',
+    '\\\\server\\share\\evil.txt',
+    'bruno/../../',
+    'bruno/a/../../../evil.txt',
+    '\\\\?\\C:\\evil.txt',
+  ])('rejects %s and leaves the existing runtime untouched', async (name) => {
+    await expect(asInternal(svc).extractArtifact(zipWith([name]))).rejects.toThrow(
+      `Zip Slip detected in certification artifact: ${name}`,
+    );
+    expect(fs.readFileSync(path.join(runtimeRoot, '.ref'), 'utf8')).toBe('old');
+  });
+
+  it('allows an internal .. that stays inside the archive', async () => {
+    await asInternal(svc).extractArtifact(zipWith(['bruno/a/../inner.txt']));
+    expect(fs.existsSync(path.join(runtimeRoot, 'inner.txt'))).toBe(true);
+  });
+
+  it('allows names that merely start with dots', async () => {
+    await asInternal(svc).extractArtifact(zipWith(['bruno/..hidden', 'bruno/..foo/x.txt']));
+    expect(fs.existsSync(path.join(runtimeRoot, '..hidden'))).toBe(true);
+    expect(fs.existsSync(path.join(runtimeRoot, '..foo', 'x.txt'))).toBe(true);
+  });
+
+  it('leaves the runtime not ready and skips npm ci', async () => {
+    const zipBuffer = zipWith(['bruno/../../evil.txt']);
+    const hash = sha256(zipBuffer);
+    svc = createService(hash);
+    global.fetch = jest
+      .fn()
+      .mockResolvedValueOnce({
+        ok: true,
+        json: async () => ({ zipFileName: 'certification-v2.2.0.zip', sha256: hash }),
+      })
+      .mockResolvedValueOnce({
+        ok: true,
+        arrayBuffer: async () => new Uint8Array(zipBuffer).buffer,
+      });
+
+    await expect(svc.ensureRuntimeReady()).rejects.toThrow(/Zip Slip detected/);
+    expect(svc.isRunTimeReady).toBe(false);
+    expect(mockRunProcess).not.toHaveBeenCalled();
+    expect(fs.readFileSync(path.join(runtimeRoot, '.ref'), 'utf8')).toBe('old');
+  });
+});
+
+// ---------------------------------------------------------------------------
 // Combined artifact and collections
 // ---------------------------------------------------------------------------
 

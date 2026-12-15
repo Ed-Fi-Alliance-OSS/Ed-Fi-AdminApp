@@ -20,6 +20,23 @@ const NPM_CI_TIMEOUT_MS = 10 * 60 * 1000;
 // npm prints its error code first and the debug-log path last; keep both ends.
 const NPM_CI_STDERR_HEAD_CHARS = 2048;
 const NPM_CI_STDERR_TAIL_CHARS = 2048;
+const WINDOWS_DRIVE_PREFIX = /^[A-Za-z]:/;
+
+function escapesExtractionDir(entryName: string): boolean {
+  const posixName = entryName.replace(/\\/g, '/');
+  if (posixName.startsWith('/') || WINDOWS_DRIVE_PREFIX.test(posixName)) {
+    return true;
+  }
+  const normalized = path.posix.normalize(posixName);
+  return normalized === '..' || normalized.startsWith('../');
+}
+
+function assertNoZipSlip(entryNames: string[]): void {
+  const escaping = entryNames.find(escapesExtractionDir);
+  if (escaping !== undefined) {
+    throw new Error(`Zip Slip detected in certification artifact: ${escaping}`);
+  }
+}
 
 @Injectable()
 export class ArtifactService implements BeforeApplicationShutdown {
@@ -342,6 +359,7 @@ export class ArtifactService implements BeforeApplicationShutdown {
 
     try {
       const zip = new AdmZip(zipBuffer);
+      assertNoZipSlip(zip.getEntries().map((entry) => entry.entryName));
       zip.extractAllTo(tmpDir, /* overwrite */ true);
 
       // The ZIP contains a top-level bruno/ directory — locate it
