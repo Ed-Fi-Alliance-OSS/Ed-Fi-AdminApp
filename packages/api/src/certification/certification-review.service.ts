@@ -17,6 +17,7 @@ import {
   toCertificationReviewStatusDto,
 } from '@edanalytics/models';
 import {
+  CatalogVersion,
   CertificationRun,
   CertificationRunComment,
   CertificationRunScenario,
@@ -30,6 +31,7 @@ import { ConflictException, Injectable, NotFoundException } from '@nestjs/common
 import { InjectRepository } from '@nestjs/typeorm';
 import { DataSource, EntityManager, Repository } from 'typeorm';
 import { ValidationHttpException } from '../utils';
+import { moveOpenRunsToActiveVersion } from './certification-run-version';
 import { CertificationStepRunsService, toSavedStepRunDto } from './certification-step-runs.service';
 import { CERT_RUN_MESSAGES, transitionRun } from './certification.service';
 
@@ -56,6 +58,14 @@ const isScenarioStatus = (value: unknown): value is CertScenarioStatus =>
 
 /** The catalog's name for an item, as the vendor pages show it. */
 const nameOf = (displayName: string | null, name: string) => displayName?.trim() || name;
+
+const moveToActiveVersion = async (em: EntityManager, runId: number, catalogVersionId: number) => {
+  const scope = await em.getRepository(CatalogVersion).findOne({
+    select: { certificationType: true, dataStandardVersion: true },
+    where: { catalogVersionId },
+  });
+  if (scope) await moveOpenRunsToActiveVersion(em, scope, runId);
+};
 
 /**
  * Global admins' side of certification (AC-660): pick a run up, read its results, and decide
@@ -128,6 +138,9 @@ export class CertificationReviewService {
         catalogVersionId,
         commentId: comment.certificationRunCommentId,
       });
+      if (decision === CERT_REVIEW_DECISION.CHANGES_REQUESTED && catalogVersionId !== null) {
+        await moveToActiveVersion(em, runId, catalogVersionId);
+      }
       if (
         decision === CERT_REVIEW_DECISION.APPROVED ||
         decision === CERT_REVIEW_DECISION.REJECTED
