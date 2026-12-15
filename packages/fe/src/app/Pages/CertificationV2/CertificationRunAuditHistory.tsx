@@ -15,8 +15,13 @@ import {
   Thead,
   Tr,
 } from '@chakra-ui/react';
-import { CERT_RUN_EVENT_LABELS, CertificationRunEventDto } from '@edanalytics/models';
+import {
+  CERT_RUN_EVENT,
+  CERT_RUN_EVENT_LABELS,
+  CertificationRunEventDto,
+} from '@edanalytics/models';
 import { useState } from 'react';
+import { formatArtifactVersion } from './certificationCatalog';
 import { CertificationRunStatusBadge } from './CertificationRunStatusBadge';
 import { CollapsibleSection } from './CollapsibleSection';
 import { useCertificationRunEvents } from './useCertificationRunEvents';
@@ -27,7 +32,9 @@ const formatDate = (iso: string) =>
   new Date(iso).toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' });
 
 const eventLabel = (entry: CertificationRunEventDto) =>
-  CERT_RUN_EVENT_LABELS[entry.event] ?? entry.event;
+  entry.event === CERT_RUN_EVENT.VERSION_CHANGED && entry.artifactVersion
+    ? `Moved to Certification ${formatArtifactVersion(entry.artifactVersion)}`
+    : (CERT_RUN_EVENT_LABELS[entry.event] ?? entry.event);
 
 /** The reviewer's full comment on one entry; it can be up to 4000 characters. */
 const CommentModal = ({

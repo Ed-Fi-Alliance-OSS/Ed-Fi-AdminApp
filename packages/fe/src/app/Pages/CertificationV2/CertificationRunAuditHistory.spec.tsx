@@ -22,6 +22,7 @@ const entry = (over: Partial<CertificationRunEventDto>): CertificationRunEventDt
   createdAt: CREATED_AT,
   actorName: 'Ann Vendor',
   comment: null,
+  artifactVersion: null,
   ...over,
 });
 
@@ -81,6 +82,31 @@ describe('CertificationRunAuditHistory', () => {
     expect(within(items[0]).queryByRole('button', { name: 'View comment' })).toBeNull();
     expect(items[0].textContent).toContain('—');
     expect(screen.getAllByText(DATE)[0].getAttribute('datetime')).toBe(CREATED_AT);
+  });
+
+  it('names the certification version a run moved to, made by the system', () => {
+    renderCard({
+      events: [
+        entry({
+          event: 'VERSION_CHANGED',
+          fromStatus: 'DRAFT',
+          toStatus: 'DRAFT',
+          actorName: 'System',
+          artifactVersion: 'v2.2.0',
+        }),
+      ],
+    });
+
+    const [row] = dataRows();
+    expect(row.textContent).toContain('Moved to Certification 2.2.0');
+    expect(row.textContent).toContain('System');
+    expect(row.textContent).toContain(DATE);
+  });
+
+  it('falls back to a generic label when the moved-to version is unknown', () => {
+    renderCard({ events: [entry({ event: 'VERSION_CHANGED', artifactVersion: null })] });
+
+    expect(dataRows()[0].textContent).toContain('Moved to a new certification version');
   });
 
   it('collapses and expands', async () => {
