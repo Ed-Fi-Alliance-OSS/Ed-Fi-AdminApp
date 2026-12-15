@@ -179,6 +179,8 @@ export type TransitionRunOptions = {
   actorId: number;
   /** The run's catalog version, kept on the history entry. */
   catalogVersionId: number | null;
+  /** Also refuse the change when the run is no longer on `catalogVersionId`. */
+  guardCatalogVersion?: boolean;
   /** The reviewer's comment the change carries, if any. */
   commentId?: number;
   /** Columns written with the status. */
@@ -203,11 +205,15 @@ export const transitionRun = async (
   if (!canTransitionRun(from, to)) {
     throw new ConflictException(CERT_RUN_MESSAGES.invalidTransition);
   }
-  const { actorId, catalogVersionId, commentId, extra = {} } = options;
+  const { actorId, catalogVersionId, commentId, guardCatalogVersion, extra = {} } = options;
   const now = extra.statusChangedAt ?? new Date();
+  const guard =
+    guardCatalogVersion && catalogVersionId !== null
+      ? { certificationRunId, status: from, catalogVersionId }
+      : { certificationRunId, status: from };
   const moved = await em
     .getRepository(CertificationRun)
-    .update({ certificationRunId, status: from }, { ...statusChange(to, now), ...extra });
+    .update(guard, { ...statusChange(to, now), ...extra });
   if (moved.affected !== 1) throw new ConflictException(CERT_RUN_MESSAGES.invalidTransition);
   await em.getRepository(CertificationRunEvent).insert({
     certificationRunId,
@@ -539,9 +545,11 @@ export class CertificationService {
     return this.dataSource.transaction(async (em) => {
       // submittedAt is the same instant as statusChangedAt; statusChangedAt moves again at pick-up.
       const submittedAt = new Date();
+      // The scenarios are counted on catalogVersionId, so a run moved since it was read is refused.
       await transitionRun(em, certificationRunId, from, to, {
         actorId,
         catalogVersionId,
+        guardCatalogVersion: true,
         extra: { statusChangedAt: submittedAt, submittedAt },
       });
 

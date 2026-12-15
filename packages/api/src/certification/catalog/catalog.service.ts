@@ -141,6 +141,20 @@ export class CatalogService {
   // Private — per-version sync
   // ---------------------------------------------------------------------------
 
+  // Best effort: a failure must not stop other catalogs loading, and the next start retries it.
+  private async catchUpOpenRuns(scope: CatalogScope): Promise<void> {
+    try {
+      const moved = await this.dataSource.transaction((manager) =>
+        moveOpenRunsToActiveVersion(manager, scope),
+      );
+      this.logMoved(scope, moved);
+    } catch (error) {
+      this.logger.warn(
+        `Could not move open ${scope.certificationType} ${scope.dataStandardVersion} runs to the active version: ${error instanceof Error ? error.message : String(error)}`,
+      );
+    }
+  }
+
   private async syncVersion(
     artifactVersion: string,
     certificationType: CertModel,
@@ -155,11 +169,7 @@ export class CatalogService {
       this.logger.log(
         `Catalog already synced for ${certificationType} ${artifactVersion}/${dataStandardVersion}, skipping`,
       );
-      // Catches up open runs an earlier start left behind, e.g. loaded before runs could move.
-      const moved = await this.dataSource.transaction((manager) =>
-        moveOpenRunsToActiveVersion(manager, { certificationType, dataStandardVersion }),
-      );
-      this.logMoved({ certificationType, dataStandardVersion }, moved);
+      await this.catchUpOpenRuns({ certificationType, dataStandardVersion });
       return;
     }
 
