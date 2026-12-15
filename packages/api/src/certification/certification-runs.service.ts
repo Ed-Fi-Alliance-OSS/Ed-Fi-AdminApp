@@ -95,11 +95,17 @@ export class CertificationRunsService {
     runId: number,
     page: { offset: number; limit: number },
   ): Promise<CertificationRunEventPageDto> {
-    // Entries have no FK to user, so the user is joined by condition and may be missing.
+    // Entries have no FK to user or catalog version, so both are joined by condition and may be missing.
     const [events, total] = await this.eventRepository
       .createQueryBuilder('event')
       .leftJoinAndMapOne('event.user', User, 'user', 'user.id = event.userId')
       .leftJoinAndMapOne('event.comment', 'event.comment', 'comment')
+      .leftJoinAndMapOne(
+        'event.catalogVersion',
+        CatalogVersion,
+        'catalogVersion',
+        'catalogVersion.catalogVersionId = event.catalogVersionId',
+      )
       .where('event.certificationRunId = :runId', { runId })
       // Ids are in order: a run's transitions are serialized by the guarded status update.
       .orderBy('event.certificationRunEventId', 'DESC')
@@ -110,7 +116,10 @@ export class CertificationRunsService {
     return toCertificationRunEventPageDto({
       total,
       items: events.map((event) => {
-        const { user } = event as CertificationRunEvent & { user?: User | null };
+        const { user, catalogVersion } = event as CertificationRunEvent & {
+          user?: User | null;
+          catalogVersion?: CatalogVersion | null;
+        };
         return {
           eventId: event.certificationRunEventId,
           event: event.event,
@@ -122,6 +131,7 @@ export class CertificationRunsService {
               ? CERT_SYSTEM_ACTOR_NAME
               : (user?.displayName ?? CERT_FORMER_USER_NAME),
           comment: event.comment?.text ?? null,
+          artifactVersion: catalogVersion?.artifactVersion ?? null,
         };
       }),
     });
