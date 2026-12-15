@@ -672,15 +672,19 @@ describe('CertificationScenariosPage', () => {
         ).toBeTruthy();
       });
 
-      it('is left out of an Approved run', () => {
-        outdatedCatalog();
-        withStatus('APPROVED');
-        (useAuthorize as jest.Mock).mockReturnValue(true);
-        render(<CertificationScenariosPage />);
+      it.each(['IN_REVIEW', 'APPROVED', 'REJECTED'])(
+        'is not shown, nor the warning, on a %s run, which keeps its version',
+        (status) => {
+          outdatedCatalog();
+          withStatus(status);
+          (useAuthorize as jest.Mock).mockReturnValue(true);
+          render(<CertificationScenariosPage />);
 
-        expect(screen.getByText(CERT_RUN_CATALOG_OUTDATED)).toBeTruthy();
-        expect(screen.queryByText(/Withdraw it to start/)).toBeNull();
-      });
+          expect(screen.getByText('Certification 2.1.0')).toBeTruthy();
+          expect(screen.queryByText(new RegExp(CERT_RUN_CATALOG_OUTDATED))).toBeNull();
+          expect(screen.queryByText(/Withdraw it to start/)).toBeNull();
+        },
+      );
 
       it('is left out when the user cannot run certification on the data store', () => {
         outdatedCatalog();

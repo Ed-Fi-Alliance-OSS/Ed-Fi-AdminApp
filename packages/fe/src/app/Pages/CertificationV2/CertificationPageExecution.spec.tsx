@@ -1091,6 +1091,17 @@ describe('CertificationPageExecution', () => {
       fireEvent.click(screen.getAllByRole('button', { name: 'Open' })[stepIndex]);
     };
 
+    it.each(['IN_REVIEW', 'APPROVED'])(
+      'does not warn about an outdated catalog on a %s run, which keeps its version',
+      (status) => {
+        mockRunState(false, { runId: 7, status, canExecuteSteps: false });
+        renderOutdatedSis(1);
+
+        expect(executeButton().disabled).toBe(true);
+        expect(screen.queryByText(new RegExp(CERT_RUN_CATALOG_OUTDATED))).toBeNull();
+      },
+    );
+
     it('disables Execute step for an SIS run whose catalog is outdated, and alerts why', () => {
       renderOutdatedSis(1);
 
@@ -1117,9 +1128,9 @@ describe('CertificationPageExecution', () => {
       );
     });
 
-    it('leaves the withdraw hint out of an outdated run that cannot be withdrawn', () => {
-      (useAuthorize as jest.Mock).mockReturnValue(true);
-      mockRunState(false, { runId: 7, status: 'APPROVED', canExecuteSteps: false });
+    it('leaves the withdraw hint out when the user cannot withdraw the run', () => {
+      (useAuthorize as jest.Mock).mockReturnValue(false);
+      mockRunState(true, { runId: 7, status: 'DRAFT', canExecuteSteps: true });
       renderOutdatedSis(1);
 
       expect(screen.getByRole('alert').textContent).toBe(CERT_RUN_CATALOG_OUTDATED);
