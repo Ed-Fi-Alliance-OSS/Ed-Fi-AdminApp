@@ -12,6 +12,7 @@ import {
 } from '@edanalytics/models-server';
 import { CertModel, isOptionalScenario } from '@edanalytics/models';
 import { CertificationCollection } from '../artifact/artifact.service';
+import { CatalogScope, moveOpenRunsToActiveVersion } from '../certification-run-version';
 import { parseInputParams, parseQueryParams } from '../runner/bru-params';
 import { ScenarioConfig, ScenarioConfigError, readScenarioConfig } from './scenario-config';
 
@@ -154,6 +155,11 @@ export class CatalogService {
       this.logger.log(
         `Catalog already synced for ${certificationType} ${artifactVersion}/${dataStandardVersion}, skipping`,
       );
+      // Catches up open runs an earlier start left behind, e.g. loaded before runs could move.
+      const moved = await this.dataSource.transaction((manager) =>
+        moveOpenRunsToActiveVersion(manager, { certificationType, dataStandardVersion }),
+      );
+      this.logMoved({ certificationType, dataStandardVersion }, moved);
       return;
     }
 
@@ -163,7 +169,7 @@ export class CatalogService {
     const domains = this.parseDomains(versionRoot);
     this.warnOnUnmatchedNames(`${certificationType} ${dataStandardVersion}`, domains);
 
-    await this.dataSource.transaction(async (manager) => {
+    const moved = await this.dataSource.transaction(async (manager) => {
       await manager
         .createQueryBuilder()
         .update(CatalogVersion)
@@ -240,10 +246,23 @@ export class CatalogService {
           }
         }
       }
+
+      return moveOpenRunsToActiveVersion(manager, {
+        certificationType,
+        dataStandardVersion,
+      });
     });
+    this.logMoved({ certificationType, dataStandardVersion }, moved);
 
     this.logger.log(
       `Catalog sync complete for ${certificationType} ${artifactVersion}/${dataStandardVersion}: ${domains.length} domains`,
+    );
+  }
+
+  private logMoved({ certificationType, dataStandardVersion }: CatalogScope, moved: number[]) {
+    if (moved.length === 0) return;
+    this.logger.log(
+      `Moved ${moved.length} open ${certificationType} ${dataStandardVersion} run(s) to the active version`,
     );
   }
 
