@@ -1,6 +1,11 @@
 import 'reflect-metadata';
 import { ConflictException, NotFoundException, ServiceUnavailableException } from '@nestjs/common';
-import { CertificationRun, CertificationRunEvent, User } from '@edanalytics/models-server';
+import {
+  CatalogVersion,
+  CertificationRun,
+  CertificationRunEvent,
+  User,
+} from '@edanalytics/models-server';
 import { In, IsNull, Not } from 'typeorm';
 import { ValidationHttpException } from '../utils';
 import { CertificationRunsService } from './certification-runs.service';
@@ -339,6 +344,23 @@ describe('CertificationRunsService', () => {
     it('returns an empty list when the run has no comments with text', async () => {
       commentRepository.find.mockResolvedValue([]);
       await expect(service.findRunComments(7)).resolves.toEqual([]);
+    });
+  });
+
+  describe('toDto', () => {
+    it('maps a run with no catalog version to null version fields', () => {
+      const dto = service.toDto({
+        certificationRunId: 7,
+        edfiTenantId: 10,
+        odsId: 5,
+        certificationModel: 'SIS',
+        status: 'DRAFT',
+        catalogVersionId: null,
+        catalogVersion: null,
+        ods: { displayName: 'ods-five' },
+        edfiTenant: { displayName: 'tenant1', sbEnvironment: { id: 1, displayName: 'Env One' } },
+      });
+      expect(dto).toMatchObject({ catalogVersionId: null, dataStandardVersion: null });
     });
   });
 
@@ -748,6 +770,28 @@ describe('CertificationRunsService', () => {
         toStatus: 'READY_FOR_REVIEW',
         createdAt: at.toISOString(),
       });
+    });
+
+    it("joins the event's catalog version by id", async () => {
+      await service.findRunEvents(7, { offset: 0, limit: 50 });
+      expect(eventQuery.leftJoinAndMapOne).toHaveBeenCalledWith(
+        'event.catalogVersion',
+        CatalogVersion,
+        'catalogVersion',
+        'catalogVersion.catalogVersionId = event.catalogVersionId',
+      );
+    });
+
+    it("returns the event's artifact version, or null when it has no catalog version", async () => {
+      const page = await read([
+        stored({
+          certificationRunEventId: 1,
+          event: 'VERSION_CHANGED',
+          catalogVersion: { artifactVersion: 'v2.2.0' },
+        }),
+        stored({ certificationRunEventId: 2, catalogVersion: null }),
+      ]);
+      expect(page.items.map((item) => item.artifactVersion)).toEqual(['v2.2.0', null]);
     });
 
     it('names the user', async () => {
