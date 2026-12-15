@@ -39,6 +39,7 @@ import { DataSource, In, IsNull, Not, Repository } from 'typeorm';
 import { checkId } from '../auth/helpers/where-ids';
 import { ValidationHttpException } from '../utils';
 import { ArtifactService } from './artifact/artifact.service';
+import { CatalogService } from './catalog/catalog.service';
 import {
   CertificationScenarioProgressService,
   ScenarioProgress,
@@ -46,6 +47,7 @@ import {
 import { CERT_RUN_MESSAGES, openRunWhere } from './certification.service';
 import {
   CertificationRuntimeFailedException,
+  catalogUnavailableError,
   runtimeUnavailableError,
 } from './runtime-unavailable';
 
@@ -73,6 +75,7 @@ export interface FindTeamRunParams {
 export class CertificationRunsService {
   constructor(
     private readonly artifactService: ArtifactService,
+    private readonly catalogService: CatalogService,
     @InjectRepository(CertificationRun)
     private readonly runRepository: Repository<CertificationRun>,
     @InjectRepository(Ods)
@@ -204,7 +207,7 @@ export class CertificationRunsService {
         message: CERT_RUN_MESSAGES.unsupportedModel,
       });
     }
-    return runtimeUnavailableError(this.artifactService.runtimeState);
+    return catalogUnavailableError(this.catalogService.syncState);
   }
 
   /**

@@ -7,7 +7,8 @@ import { CertificationRunsService } from './certification-runs.service';
 import { CertificationScenarioProgressService } from './certification-scenario-progress.service';
 import { CERT_RUN_MESSAGES } from './certification.service';
 import { ArtifactRuntimeState } from './artifact/artifact.service';
-import { CertificationRuntimeFailedException } from './runtime-unavailable';
+import { CatalogSyncState } from './catalog/catalog.service';
+import { CERT_RUNTIME_MESSAGES, CertificationRuntimeFailedException } from './runtime-unavailable';
 
 const sbEnvironment = { id: 1, displayName: 'Env One', odsDsVersion: '5.0.0' } as never;
 const edfiTenant = { id: 10, name: 'tenant1', displayName: 'tenant1', sbEnvironmentId: 1 } as never;
@@ -39,6 +40,7 @@ describe('CertificationRunsService', () => {
   let eventRepository: { createQueryBuilder: jest.Mock };
   let eventQuery: Record<string, jest.Mock>;
   let artifactService: { currentRef: string | undefined; runtimeState: ArtifactRuntimeState };
+  let catalogService: { syncState: CatalogSyncState };
   let eventInsert: jest.Mock;
   let dataSource: { transaction: jest.Mock };
   let service: CertificationRunsService;
@@ -88,8 +90,10 @@ describe('CertificationRunsService', () => {
     eventQuery.getManyAndCount = jest.fn().mockResolvedValue([[], 0]);
     eventRepository = { createQueryBuilder: jest.fn().mockReturnValue(eventQuery) };
     artifactService = { currentRef: 'v2.1.0', runtimeState: 'ready' };
+    catalogService = { syncState: 'synced' };
     service = new CertificationRunsService(
       artifactService as never,
+      catalogService as never,
       runRepository as never,
       odsRepository as never,
       catalogVersionRepository as never,
@@ -543,8 +547,9 @@ describe('CertificationRunsService', () => {
       expect(runRepository.save).not.toHaveBeenCalled();
     });
 
-    it('answers the loading 503 and creates nothing while the catalog of a ready runtime is not loaded', async () => {
+    it('answers the loading 503 and creates nothing while the catalog of a ready runtime is syncing', async () => {
       catalogVersionRepository.findOne.mockResolvedValue(null);
+      catalogService.syncState = 'syncing';
 
       const result = create();
       await expect(result).rejects.toThrow(ServiceUnavailableException);
@@ -552,6 +557,19 @@ describe('CertificationRunsService', () => {
       await expect(result).rejects.toThrow(CERT_RUN_MESSAGES.runtimeLoading);
       expect(runRepository.save).not.toHaveBeenCalled();
     });
+
+    it.each(['failed', 'synced'] as const)(
+      'answers the catalog-failed 503 and creates nothing when the catalog sync %s without a catalog',
+      async (syncState) => {
+        catalogVersionRepository.findOne.mockResolvedValue(null);
+        catalogService.syncState = syncState;
+
+        const result = create();
+        await expect(result).rejects.toBeInstanceOf(CertificationRuntimeFailedException);
+        await expect(result).rejects.toThrow(CERT_RUNTIME_MESSAGES.catalogFailed);
+        expect(runRepository.save).not.toHaveBeenCalled();
+      },
+    );
 
     it('answers the failed 503 and creates nothing when no catalog is loaded and the runtime failed', async () => {
       catalogVersionRepository.findOne.mockResolvedValue(null);
