@@ -424,7 +424,7 @@ If the `edfiadminapp-network` does not exist, it will be created automatically.
    - Stop local development services: `./stop.ps1 -LocalDev`
    - Stop main services: `./stop.ps1 -MainServices`
    - Stop all services: `./stop.ps1`
-   - To remove volumes, add `-V` (and optionally `-KeepKeycloakVolume` to preserve Keycloak data)
+   - To remove this stack's volumes (those labeled with its compose project, `edfiadminapp`), add `-V`; add `-KeepKeycloakVolume` to preserve the Keycloak volume. Volumes from other projects are never removed.
 
 > [!NOTE]
 > The scripts will automatically create the `edfiadminapp-network` if it does not exist.

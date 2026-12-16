@@ -98,8 +98,7 @@ To pin explicitly instead, set `DMS_IMAGE`, `CONFIGURATION_SERVICE_IMAGE` and/or
 - **"application exists but .credentials.json is missing"**: the secret can't be recovered.
   Run `./dms/stop-dms.ps1 -v`.
 - **"The application in .credentials.json no longer exists"** (warning): the database was reset
-  outside `stop-dms.ps1 -v`, for example by `docker system prune` or `compose/stop.ps1 -V`. The
-  latter removes **every** Docker volume, including this stack's. The script creates a new
+  outside `stop-dms.ps1 -v`, for example by `docker system prune`. The script creates a new
   application and saves its new credentials. To start from scratch on purpose, use
   `./dms/stop-dms.ps1 -v`.
 - **A collection returns `[]` after a successful POST**: this is expected for student-related
