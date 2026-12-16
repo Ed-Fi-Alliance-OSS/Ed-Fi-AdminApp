@@ -11,6 +11,12 @@ updates:
     target-branch: main
     schedule:
       interval: weekly
+    open-pull-requests-limit: 5
+    # Majors are not grouped (one breaking change per PR), so give them a week
+    # for upstream fixes before the PR opens.
+    cooldown:
+      default-days: 3
+      semver-major-days: 7
     groups:
       # All nx/@nx/* packages must share one version, so bump them together in a
       # single PR (any update type). Must stay above the catch-all groups, because
@@ -54,3 +60,39 @@ updates:
       - dependency-name: 'semantic-release'
         update-types:
           - 'version-update:semver-major'
+
+  # Base images in the Dockerfiles. Compose images use ${VAR} tags from
+  # compose/.env.example, which Dependabot can't resolve.
+  - package-ecosystem: docker
+    directories:
+      - /packages/api
+      - /packages/fe
+      - /compose/DB-Ods
+    target-branch: main
+    schedule:
+      interval: weekly
+    open-pull-requests-limit: 2
+    groups:
+      docker-images:
+        patterns:
+          - '*'
+    ignore:
+      # Node follows .nvmrc and package.json engines.
+      - dependency-name: 'node'
+        update-types:
+          - 'version-update:semver-major'
+      # A Postgres major can't read data volumes from the previous major.
+      - dependency-name: 'postgres'
+        update-types:
+          - 'version-update:semver-major'
+
+  - package-ecosystem: github-actions
+    directory: /
+    target-branch: main
+    schedule:
+      interval: weekly
+    open-pull-requests-limit: 2
+    groups:
+      github-actions:
+        patterns:
+          - '*'
