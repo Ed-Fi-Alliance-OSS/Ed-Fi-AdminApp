@@ -3,7 +3,6 @@ import {
   CertificationStepParameterDto,
   CertScenarioStatus,
   CertStepStatus,
-  isOptionalScenario,
 } from '@edanalytics/models';
 import { isUserInputParameter } from './certificationCatalog';
 
@@ -48,11 +47,11 @@ export const OPTIONAL_STEP_FAILED_DISPLAY: StatusDisplay = {
 
 export const OPTIONAL_STEP_FAILED_NOTE = "Optional: this step doesn't affect the scenario result.";
 
-// When every step is optional, they all decide the scenario's result, as in the readiness rules.
-export const stepFailureIsOptional = (
+// Every step of an optional scenario decides its result, as in the readiness rules.
+export const isOptionalInScenario = (
   step: { isOptional: boolean },
-  scenarioSteps: { isOptional: boolean }[],
-): boolean => step.isOptional && !isOptionalScenario(scenarioSteps);
+  scenario: { isOptional: boolean },
+): boolean => step.isOptional && !scenario.isOptional;
 
 export const stepRowDisplay = (
   status: StepDisplayStatus,

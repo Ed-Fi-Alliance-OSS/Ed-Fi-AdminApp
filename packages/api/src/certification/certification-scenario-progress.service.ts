@@ -11,7 +11,6 @@ import { Repository } from 'typeorm';
 /** What a raw `COUNT(*)` or ID column holds: pgsql returns strings, mssql numbers. */
 type DbCount = number | string;
 const toCount = (value: DbCount) => Number(value);
-/** Flags come back as booleans from pgsql and as 0/1 from mssql. */
 const toFlag = (value: boolean | number) => value === true || value === 1;
 
 type GroupedScenario = Parameters<typeof countReadyScenarios>[0][number];

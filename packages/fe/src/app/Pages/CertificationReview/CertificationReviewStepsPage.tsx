@@ -23,7 +23,7 @@ import { CertificationStepName } from '../CertificationV2/CertificationStepName'
 import { CertificationStepResponseDetails } from '../CertificationV2/CertificationStepResponseDetails';
 import { CertificationStepResult } from '../CertificationV2/CertificationStepResult';
 import {
-  stepFailureIsOptional,
+  isOptionalInScenario,
   stepRowDisplay,
   toDisplayStatus,
 } from '../CertificationV2/certificationStepResults';
@@ -157,7 +157,7 @@ export const CertificationReviewStepsPage = () => {
             const display = stepRowDisplay(
               status,
               {
-                isOptional: stepFailureIsOptional(step, scenario.steps),
+                isOptional: isOptionalInScenario(step, scenario),
                 isNotRequired: notRequiredIds.has(step.stepId),
               },
               REVIEW_STEP_STATUS_DISPLAY,
@@ -165,7 +165,10 @@ export const CertificationReviewStepsPage = () => {
             return (
               <Tr key={step.stepId}>
                 <Td>
-                  <CertificationStepName {...step} />
+                  <CertificationStepName
+                    {...step}
+                    showOptionalBadge={isOptionalInScenario(step, scenario)}
+                  />
                 </Td>
                 <Td>
                   <CertificationStatusIndicator
@@ -203,7 +206,7 @@ export const CertificationReviewStepsPage = () => {
             <CertificationStepResult
               run={openResult}
               isRunning={false}
-              isOptional={stepFailureIsOptional(openStep, scenario.steps)}
+              isOptional={isOptionalInScenario(openStep, scenario)}
               notRunMessage="This step wasn't run."
             />
           </Box>

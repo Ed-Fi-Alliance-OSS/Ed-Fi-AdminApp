@@ -54,6 +54,7 @@ export const reviewNotRequiredStepIds = (
   scenarios: CertificationReviewScenarioDto[],
 ): Set<number> =>
   notRequiredStepIds(
+    scenario,
     scenario.steps,
     stepRunsOf(scenario.steps),
     takenScenarioPathChoices(scenarios, statusByScenarioIdOf(scenarios)),

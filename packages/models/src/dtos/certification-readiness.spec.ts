@@ -34,6 +34,8 @@ const onPath = (stepId: number, pathChoice: number): ReadinessStep => ({
   pathGroup: 'staff-delivery',
   pathChoice,
 });
+const REQUIRED_SCENARIO = { isOptional: false };
+const OPTIONAL_SCENARIO = { isOptional: true };
 const success = (stepId: number) => ({ stepId, status: 'success' });
 const failed = (stepId: number) => ({ stepId, status: 'failed' });
 
@@ -48,22 +50,32 @@ const RECOVERY_STEPS: ReadinessStep[] = [
 
 describe('deriveScenarioStatus', () => {
   it('keeps the SIS rule for all-core steps', () => {
-    expect(deriveScenarioStatus([core(1), core(2)], [success(1)])).toBe('inprogress');
-    expect(deriveScenarioStatus([core(1), core(2)], [success(1), failed(2)])).toBe('failed');
-    expect(deriveScenarioStatus([core(1), core(2)], [success(1), success(2)])).toBe('completed');
+    expect(deriveScenarioStatus(REQUIRED_SCENARIO, [core(1), core(2)], [success(1)])).toBe(
+      'inprogress',
+    );
+    expect(
+      deriveScenarioStatus(REQUIRED_SCENARIO, [core(1), core(2)], [success(1), failed(2)]),
+    ).toBe('failed');
+    expect(
+      deriveScenarioStatus(REQUIRED_SCENARIO, [core(1), core(2)], [success(1), success(2)]),
+    ).toBe('completed');
   });
 
   it('ignores the runs of steps it was not given, such as disabled ones', () => {
-    expect(deriveScenarioStatus([core(1)], [success(1), failed(2)])).toBe('completed');
+    expect(deriveScenarioStatus(REQUIRED_SCENARIO, [core(1)], [success(1), failed(2)])).toBe(
+      'completed',
+    );
   });
 
   it('ignores a failed optional step', () => {
-    expect(deriveScenarioStatus([core(1), optional(2)], [success(1), failed(2)])).toBe('completed');
+    expect(
+      deriveScenarioStatus(REQUIRED_SCENARIO, [core(1), optional(2)], [success(1), failed(2)]),
+    ).toBe('completed');
   });
 
   it('completes when one path choice fully passed despite a failed step on the other', () => {
     expect(
-      deriveScenarioStatus(RECOVERY_STEPS, [
+      deriveScenarioStatus(REQUIRED_SCENARIO, RECOVERY_STEPS, [
         success(1),
         success(10),
         success(8),
@@ -75,72 +87,104 @@ describe('deriveScenarioStatus', () => {
 
   it('fails when no path choice is complete and a path step failed', () => {
     expect(
-      deriveScenarioStatus(RECOVERY_STEPS, [success(1), success(10), success(8), failed(13)]),
+      deriveScenarioStatus(REQUIRED_SCENARIO, RECOVERY_STEPS, [
+        success(1),
+        success(10),
+        success(8),
+        failed(13),
+      ]),
     ).toBe('failed');
   });
 
   it('is in progress when core passed but no path step ran', () => {
-    expect(deriveScenarioStatus(RECOVERY_STEPS, [success(1), success(10)])).toBe('inprogress');
+    expect(deriveScenarioStatus(REQUIRED_SCENARIO, RECOVERY_STEPS, [success(1), success(10)])).toBe(
+      'inprogress',
+    );
   });
 
   it('fails on a failed core step even when a path choice is complete', () => {
     expect(
-      deriveScenarioStatus(RECOVERY_STEPS, [failed(1), success(10), success(8), success(14)]),
+      deriveScenarioStatus(REQUIRED_SCENARIO, RECOVERY_STEPS, [
+        failed(1),
+        success(10),
+        success(8),
+        success(14),
+      ]),
     ).toBe('failed');
   });
 
   it('requires the completed path scenario choice, even when the other choice passed here', () => {
     const taken = new Map([['staff-delivery', new Set([1])]]);
     const otherChoicePassed = [success(1), success(10), success(8), success(14)];
-    expect(deriveScenarioStatus(RECOVERY_STEPS, otherChoicePassed, taken)).toBe('inprogress');
-    expect(deriveScenarioStatus(RECOVERY_STEPS, [...otherChoicePassed, success(13)], taken)).toBe(
-      'completed',
+    expect(deriveScenarioStatus(REQUIRED_SCENARIO, RECOVERY_STEPS, otherChoicePassed, taken)).toBe(
+      'inprogress',
     );
+    expect(
+      deriveScenarioStatus(
+        REQUIRED_SCENARIO,
+        RECOVERY_STEPS,
+        [...otherChoicePassed, success(13)],
+        taken,
+      ),
+    ).toBe('completed');
   });
 
   it('ignores a failed step of the choice the path scenarios did not take', () => {
     const taken = new Map([['staff-delivery', new Set([1])]]);
-    expect(deriveScenarioStatus(RECOVERY_STEPS, [success(1), success(10), failed(8)], taken)).toBe(
-      'inprogress',
-    );
+    expect(
+      deriveScenarioStatus(
+        REQUIRED_SCENARIO,
+        RECOVERY_STEPS,
+        [success(1), success(10), failed(8)],
+        taken,
+      ),
+    ).toBe('inprogress');
   });
 
   it('passes a path choice whose only failed step is optional', () => {
     const steps = [core(1), onPath(8, 2), { ...onPath(9, 2), isOptional: true }, onPath(13, 1)];
-    expect(deriveScenarioStatus(steps, [success(1), success(8), failed(9)])).toBe('completed');
+    expect(
+      deriveScenarioStatus(REQUIRED_SCENARIO, steps, [success(1), success(8), failed(9)]),
+    ).toBe('completed');
   });
 });
 
 describe('notRequiredStepIds', () => {
   it('returns the other choice steps once PATH 2 fully passed', () => {
-    expect(notRequiredStepIds(RECOVERY_STEPS, [success(8), success(14)])).toEqual(new Set([13]));
+    expect(
+      notRequiredStepIds(REQUIRED_SCENARIO, RECOVERY_STEPS, [success(8), success(14)]),
+    ).toEqual(new Set([13]));
   });
 
   it('is empty when no choice fully passed', () => {
-    expect(notRequiredStepIds(RECOVERY_STEPS, [success(8), failed(13)])).toEqual(new Set());
-  });
-
-  it('is empty when both choices fully passed', () => {
-    expect(notRequiredStepIds(RECOVERY_STEPS, [success(8), success(13), success(14)])).toEqual(
+    expect(notRequiredStepIds(REQUIRED_SCENARIO, RECOVERY_STEPS, [success(8), failed(13)])).toEqual(
       new Set(),
     );
   });
 
-  it('returns the steps of the other choice once that scenario-level choice was taken', () => {
-    const taken = new Map([['staff-delivery', new Set([1])]]);
-    expect(notRequiredStepIds(RECOVERY_STEPS, [success(1)], taken)).toEqual(new Set([8, 14]));
+  it('is empty when both choices fully passed', () => {
+    expect(
+      notRequiredStepIds(REQUIRED_SCENARIO, RECOVERY_STEPS, [success(8), success(13), success(14)]),
+    ).toEqual(new Set());
   });
 
-  it('follows the completed path scenario over a choice passed in this scenario', () => {
+  it('returns the steps of the other choice once that scenario-level choice was taken', () => {
     const taken = new Map([['staff-delivery', new Set([1])]]);
-    expect(notRequiredStepIds(RECOVERY_STEPS, [success(8), success(14)], taken)).toEqual(
+    expect(notRequiredStepIds(REQUIRED_SCENARIO, RECOVERY_STEPS, [success(1)], taken)).toEqual(
       new Set([8, 14]),
     );
   });
 
+  it('follows the completed path scenario over a choice passed in this scenario', () => {
+    const taken = new Map([['staff-delivery', new Set([1])]]);
+    expect(
+      notRequiredStepIds(REQUIRED_SCENARIO, RECOVERY_STEPS, [success(8), success(14)], taken),
+    ).toEqual(new Set([8, 14]));
+  });
+
   it('is empty when both scenario-level choices were taken', () => {
     const taken = new Map([['staff-delivery', new Set([1, 2])]]);
-    expect(notRequiredStepIds(RECOVERY_STEPS, [], taken)).toEqual(new Set());
+    expect(notRequiredStepIds(REQUIRED_SCENARIO, RECOVERY_STEPS, [], taken)).toEqual(new Set());
   });
 });
 
@@ -478,7 +522,7 @@ describe('pathTakenInstead', () => {
   });
 
   it('locks nothing for SIS scenarios and steps', () => {
-    const sis = { scenarioId: 100, pathGroup: null };
+    const sis = { scenarioId: 100, pathGroup: null, isOptional: false };
     expect(pathTakenInstead(sis, core(1), [core(1)], [failed(1)], [], {})).toBeUndefined();
   });
 });
@@ -615,29 +659,41 @@ describe('isOptionalScenario', () => {
 
 describe('deriveScenarioStatus for a scenario with no required steps', () => {
   it('is not completed with no runs', () => {
-    expect(deriveScenarioStatus(ALL_OPTIONAL, [])).toBe('inprogress');
+    expect(deriveScenarioStatus(OPTIONAL_SCENARIO, ALL_OPTIONAL, [])).toBe('inprogress');
   });
   it('is in progress after one passing step', () => {
-    expect(deriveScenarioStatus(ALL_OPTIONAL, [success(1)])).toBe('inprogress');
+    expect(deriveScenarioStatus(OPTIONAL_SCENARIO, ALL_OPTIONAL, [success(1)])).toBe('inprogress');
   });
   it('completes when every step of one path choice and the plain steps passed', () => {
-    expect(deriveScenarioStatus(ALL_OPTIONAL, [success(1), success(2), success(14)])).toBe(
-      'completed',
-    );
+    expect(
+      deriveScenarioStatus(OPTIONAL_SCENARIO, ALL_OPTIONAL, [success(1), success(2), success(14)]),
+    ).toBe('completed');
   });
   it('fails on a failed plain step', () => {
-    expect(deriveScenarioStatus(ALL_OPTIONAL, [success(1), failed(2)])).toBe('failed');
+    expect(deriveScenarioStatus(OPTIONAL_SCENARIO, ALL_OPTIONAL, [success(1), failed(2)])).toBe(
+      'failed',
+    );
   });
   it('ignores a failure on the choice the path scenarios did not take', () => {
     const taken = new Map([['staff-delivery', new Set([1])]]);
     expect(
-      deriveScenarioStatus(ALL_OPTIONAL, [success(1), success(2), success(14), failed(9)], taken),
+      deriveScenarioStatus(
+        OPTIONAL_SCENARIO,
+        ALL_OPTIONAL,
+        [success(1), success(2), success(14), failed(9)],
+        taken,
+      ),
     ).toBe('completed');
   });
 });
 
 describe('pathTakenInstead for a scenario with no required steps', () => {
-  const recoveryLikeScenario = { scenarioId: 99, pathGroup: null, pathChoice: null };
+  const recoveryLikeScenario = {
+    scenarioId: 99,
+    pathGroup: null,
+    pathChoice: null,
+    isOptional: true,
+  };
 
   it('locks the untaken path choice steps once a path scenario took PATH 1', () => {
     const statuses = { 5: 'completed' } as const;
@@ -658,7 +714,9 @@ describe('pathTakenInstead for a scenario with no required steps', () => {
 describe('notRequiredStepIds for a scenario with no required steps', () => {
   it('returns the other choice once the path scenarios took PATH 1', () => {
     const taken = new Map([['staff-delivery', new Set([1])]]);
-    expect(notRequiredStepIds(ALL_OPTIONAL, [], taken)).toEqual(new Set([9, 15]));
+    expect(notRequiredStepIds(OPTIONAL_SCENARIO, ALL_OPTIONAL, [], taken)).toEqual(
+      new Set([9, 15]),
+    );
   });
 });
 
@@ -673,5 +731,45 @@ describe('countReadyScenarios with an optional scenario', () => {
       successful: 1,
       total: 1,
     });
+  });
+});
+
+describe("the scenario's stored isOptional flag decides, not its steps", () => {
+  it('treats every step as required in an optional scenario that also lists a required step', () => {
+    const steps = [...ALL_OPTIONAL, core(20)];
+    expect(deriveScenarioStatus(OPTIONAL_SCENARIO, steps, [success(20), failed(1)])).toBe('failed');
+  });
+
+  it('leaves optional steps optional in a required scenario whose steps are all optional', () => {
+    expect(deriveScenarioStatus(REQUIRED_SCENARIO, ALL_OPTIONAL, [failed(1)])).toBe('completed');
+  });
+
+  it('marks the untaken choice not required only when the scenario is optional', () => {
+    const taken = new Map([['staff-delivery', new Set([1])]]);
+    expect(notRequiredStepIds(REQUIRED_SCENARIO, ALL_OPTIONAL, [], taken)).toEqual(new Set());
+  });
+
+  it('locks the untaken choice in pathTakenInstead only when the scenario is optional', () => {
+    const step = ALL_OPTIONAL.find((candidate) => candidate.stepId === 9) as ReadinessStep;
+    const scenario = { scenarioId: 99, pathGroup: null };
+    const lockFor = (isOptional: boolean) =>
+      pathTakenInstead({ ...scenario, isOptional }, step, ALL_OPTIONAL, [], MTSS, {
+        5: 'completed',
+      });
+    expect(lockFor(true)).toBe(1);
+    expect(lockFor(false)).toBeUndefined();
+  });
+});
+
+describe('takenScenarioPathChoices with an optional path scenario', () => {
+  it('never lets a completed optional scenario lock the path', () => {
+    const scenarios = [
+      { scenarioId: 1, pathGroup: 'g', pathChoice: 1, isOptional: true },
+      { scenarioId: 2, pathGroup: 'g', pathChoice: 2, isOptional: false },
+    ];
+    expect(takenScenarioPathChoices(scenarios, { 1: 'completed' })).toEqual(new Map());
+    expect(takenScenarioPathChoices(scenarios, { 1: 'completed', 2: 'completed' })).toEqual(
+      new Map([['g', new Set([2])]]),
+    );
   });
 });

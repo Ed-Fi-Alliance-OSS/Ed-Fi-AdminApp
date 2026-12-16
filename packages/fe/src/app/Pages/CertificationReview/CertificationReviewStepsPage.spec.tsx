@@ -224,6 +224,29 @@ describe('CertificationReviewStepsPage', () => {
       expect(screen.getByText('Boom')).toBeTruthy();
       expect(screen.queryByText(OPTIONAL_STEP_FAILED_NOTE)).toBeNull();
     });
+
+    it('shows the per-step Optional badge only when the scenario has required steps', () => {
+      withOptionalSteps([5]);
+      const { unmount } = render(<CertificationReviewStepsPage />);
+      const steps = () => screen.getByRole('table', { name: 'Steps' });
+      expect(within(steps()).getAllByText('Optional')).toHaveLength(1);
+      unmount();
+
+      withOptionalSteps([5, 6, 8]);
+      render(<CertificationReviewStepsPage />);
+      expect(within(steps()).queryByText('Optional')).toBeNull();
+    });
+
+    it("follows the scenario's stored isOptional flag, not its steps", () => {
+      const [enroll, hire] = data.scenarios;
+      const steps = enroll.steps.map((step) => ({ ...step, isOptional: step.stepId === 5 }));
+      mockReviewRun.mockReturnValue(
+        ready({ data: { ...data, scenarios: [{ ...enroll, isOptional: true, steps }, hire] } }),
+      );
+      render(<CertificationReviewStepsPage />);
+      openStep('Create the student');
+      expect(screen.queryByText(OPTIONAL_STEP_FAILED_NOTE)).toBeNull();
+    });
   });
 
   it('says a never-run step was not run', () => {

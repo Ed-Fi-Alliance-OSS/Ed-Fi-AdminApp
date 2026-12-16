@@ -239,7 +239,7 @@ const takenPathChoices = async (
       pathGroup: Not(IsNull()),
       domain: { isEnabled: true, catalogVersionId },
     },
-    select: { scenarioId: true, pathGroup: true, pathChoice: true },
+    select: { scenarioId: true, pathGroup: true, pathChoice: true, isOptional: true },
   });
   if (pathScenarios.length === 0) return new Map();
   const runScenarios = await em.getRepository(CertificationRunScenario).find({
@@ -261,14 +261,18 @@ const deriveStoredStatus = async (
   scenarioId: number,
   taken: TakenPathChoices,
 ): Promise<CertScenarioStatus> => {
-  const enabledSteps = await em.getRepository(StepCatalog).find({
-    where: { scenarioId, isEnabled: true },
-    select: { stepId: true, isOptional: true, pathGroup: true, pathChoice: true },
-  });
-  const runs = await em
-    .getRepository(ScenarioStep)
-    .find({ where: { certificationRunId, scenarioId } });
-  return deriveScenarioStatus(enabledSteps, runs, taken);
+  const [scenario, enabledSteps, runs] = await Promise.all([
+    em.getRepository(ScenarioCatalog).findOneOrFail({
+      where: { scenarioId },
+      select: { scenarioId: true, isOptional: true },
+    }),
+    em.getRepository(StepCatalog).find({
+      where: { scenarioId, isEnabled: true },
+      select: { stepId: true, isOptional: true, pathGroup: true, pathChoice: true },
+    }),
+    em.getRepository(ScenarioStep).find({ where: { certificationRunId, scenarioId } }),
+  ]);
+  return deriveScenarioStatus(scenario, enabledSteps, runs, taken);
 };
 
 // A path scenario's result decides which choice the shared scenarios' path steps must pass.

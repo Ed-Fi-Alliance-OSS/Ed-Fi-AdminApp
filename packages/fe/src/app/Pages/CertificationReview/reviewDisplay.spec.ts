@@ -151,6 +151,15 @@ describe('reviewNotRequiredStepIds', () => {
     const plain = scenario(1, 'Staff', { steps: [step(1, null)] });
     expect(reviewNotRequiredStepIds(plain, [plain])).toEqual(new Set());
   });
+
+  it("follows the scenario's stored isOptional flag when a disabled required step is listed too", () => {
+    const optionalOnPath = (stepId: number, pathChoice: number) =>
+      step(stepId, null, { isOptional: true, ...onPath(pathChoice) });
+    const steps = [step(1, null), optionalOnPath(2, 1), optionalOnPath(3, 2)];
+    const optionalScenario = scenario(9, 'Intervention', { isOptional: true, steps });
+    const scenarios = [pathOne('completed'), optionalScenario];
+    expect(reviewNotRequiredStepIds(optionalScenario, scenarios)).toEqual(new Set([3]));
+  });
 });
 
 describe('reviewDomainNames', () => {

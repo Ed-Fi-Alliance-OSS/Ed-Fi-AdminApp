@@ -76,7 +76,7 @@ const finishAlong = (choice: number) => {
         continue;
       const runs = toRun.map((step) => ({ stepId: step.stepId, status: 'success' }));
       const taken = takenScenarioPathChoices(scenarios, status);
-      status[scenario.scenarioId] = deriveScenarioStatus(steps, runs, taken);
+      status[scenario.scenarioId] = deriveScenarioStatus(scenario, steps, runs, taken);
       // The configs don't say which step captures what, so only completion meets a need here.
       progress[scenario.scenarioId] = { status: status[scenario.scenarioId], capturedVarNames: [] };
       ranSomething = true;
@@ -115,6 +115,7 @@ describe('the real MTSS v5 scenario configs', () => {
 
     expect(
       deriveScenarioStatus(
+        recovery,
         stepsOf(recovery.scenarioId),
         runs,
         takenScenarioPathChoices(scenarios, status),
