@@ -52,32 +52,40 @@ $adminAppServicesFile = Join-Path $PSScriptRoot "adminapp-services.yml"
 $envFile = Join-Path $PSScriptRoot ".env"
 
 $files = @(
-    "-f", $edfiServicesFile,
-    "-f", $nginxServicesFile,
-    "-f", $adminAppServicesFile
+  "-f", $edfiServicesFile,
+  "-f", $nginxServicesFile,
+  "-f", $adminAppServicesFile
 )
 
 $configJson = docker compose $files --env-file $envFile --profile "*" config --format json
 if ($LASTEXITCODE -ne 0) {
-    Write-Host "ERROR! Failed to read the compose configuration (config)." -ForegroundColor Red
-    exit 1
+  Write-Host "ERROR! Failed to read the compose configuration (config)." -ForegroundColor Red
+  exit 1
 }
 $config = $configJson | ConvertFrom-Json
 $projectName = $config.name
 if (-not $projectName) {
-    Write-Host "ERROR! Compose configuration has no project name (config)." -ForegroundColor Red
-    exit 1
+  Write-Host "ERROR! Compose configuration has no project name (config)." -ForegroundColor Red
+  exit 1
 }
 $keycloakVolume = $config.volumes.'vol-edfiadminapp-keycloak'.name
+if ($V -and $KeepKeycloakVolume -and -not $keycloakVolume) {
+  Write-Host "ERROR! Keycloak volume not found in the compose configuration; nothing was stopped." -ForegroundColor Red
+  exit 1
+}
 
 docker compose $files --env-file $envFile --profile "*" down
 if ($LASTEXITCODE -ne 0) {
-    Write-Host "ERROR! Services failed to stop (down)." -ForegroundColor Red
-    exit 1
+  Write-Host "ERROR! Services failed to stop (down)." -ForegroundColor Red
+  exit 1
 }
 
 if ($V) {
-    Remove-Volumes -ProjectName $projectName -KeepVolume ($KeepKeycloakVolume ? $keycloakVolume : $null)
+  $keepVolume = $null
+  if ($KeepKeycloakVolume) {
+    $keepVolume = $keycloakVolume
+  }
+  Remove-Volumes -ProjectName $projectName -KeepVolume $keepVolume
 }
 
 Write-Host "SUCCESS! Services stopped successfully." -ForegroundColor Green
