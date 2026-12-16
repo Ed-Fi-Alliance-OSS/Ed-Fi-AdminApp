@@ -27,18 +27,29 @@ jobs:
     with:
       config-file-path: ./.github/workflows/bidi-config.json
 
+  dependency_review:
+    name: Dependency Review
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    # Its own job so pull-requests: write (for the summary comment) stays off the CodeQL job.
+    permissions:
+      contents: read
+      pull-requests: write
+    steps:
+      - name: Dependency Review
+        uses: actions/dependency-review-action@a1d282b36b6f3519aa1f3fc636f609c47dddb294 # v5.0.0
+        with:
+          fail-on-severity: high
+          comment-summary-in-pr: always
+
   code_analysis:
-    name: Code Analysis (CodeQL & Dependency Review)
+    name: Code Analysis (CodeQL)
     runs-on: ubuntu-latest
     permissions:
       security-events: write
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-
-      - name: Dependency Review
-        if: github.event_name == 'pull_request'
-        uses: actions/dependency-review-action@a1d282b36b6f3519aa1f3fc636f609c47dddb294 # v5.0.0
 
       - name: Setup Node
         uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
@@ -158,8 +169,10 @@ jobs:
           failure-threshold: error
 
       # Authenticated pulls avoid Docker Hub anonymous rate limits (429 on base images).
-      # Non-fatal because credentials are unavailable for PRs from forks.
+      # Non-fatal because credentials are unavailable for PRs from forks. Skipped for
+      # Dependabot, whose secret store has no Docker Hub token (pulls are anonymous).
       - name: Log in to Docker Hub
+        if: github.actor != 'dependabot[bot]'
         continue-on-error: true
         uses: docker/login-action@dbcb813823bdd20940b903addbd779551569679f # v4.6.0
         with:
