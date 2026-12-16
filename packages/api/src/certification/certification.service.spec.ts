@@ -172,7 +172,13 @@ describe('CertificationService.runStep', () => {
         save: jest.fn(),
         find: jest.fn().mockResolvedValue([]),
       },
-      [ScenarioCatalog.name]: { find: jest.fn().mockResolvedValue([]) },
+      [ScenarioCatalog.name]: {
+        find: jest.fn().mockResolvedValue([]),
+        findOneOrFail: jest.fn(async ({ where }) => ({
+          scenarioId: where.scenarioId,
+          isOptional: false,
+        })),
+      },
       [CertificationRun.name]: { update: jest.fn().mockResolvedValue({ affected: 1 }) },
       [StepCatalog.name]: {
         find: jest
@@ -326,7 +332,9 @@ describe('CertificationService.runStep', () => {
     await run();
 
     expect(em.ScenarioCatalog.find).toHaveBeenCalledWith(
-      expect.objectContaining({ select: { scenarioId: true, pathGroup: true, pathChoice: true } }),
+      expect.objectContaining({
+        select: { scenarioId: true, pathGroup: true, pathChoice: true, isOptional: true },
+      }),
     );
     expect(em.CertificationRunScenario.find).not.toHaveBeenCalled();
   });
@@ -364,6 +372,25 @@ describe('CertificationService.runStep', () => {
     expect(em.CertificationRunScenario.save).toHaveBeenCalledWith(
       expect.objectContaining({ status: 'completed' }),
     );
+  });
+
+  it("decides the scenario status by the scenario's stored isOptional flag", async () => {
+    em.ScenarioCatalog.findOneOrFail.mockResolvedValue({ scenarioId: 20, isOptional: true });
+    em.StepCatalog.find.mockResolvedValue([
+      { stepId: 101, isOptional: true, pathGroup: null, pathChoice: null },
+      { stepId: 102, isOptional: true, pathGroup: null, pathChoice: null },
+    ]);
+    em.ScenarioStep.find.mockResolvedValue([
+      { stepId: 101, status: 'success' },
+      { stepId: 102, status: 'failed' },
+    ]);
+
+    await expect(run()).resolves.toMatchObject({ scenarioStatus: 'failed' });
+
+    expect(em.ScenarioCatalog.findOneOrFail).toHaveBeenCalledWith({
+      where: { scenarioId: 20 },
+      select: { scenarioId: true, isOptional: true },
+    });
   });
 
   it('saves a failing result with its errors, replacing the previous row', async () => {
@@ -882,6 +909,7 @@ describe('CertificationService.runStep', () => {
           pathGroup: true,
           pathChoice: true,
           needs: true,
+          isOptional: true,
         },
       });
       expect(runScenarioRepository.find).toHaveBeenCalledWith({
@@ -1427,7 +1455,7 @@ describe('CertificationService.sendToReview', () => {
     const enabledScenario = { isEnabled: true, domain: { isEnabled: true, catalogVersionId: 11 } };
     expect(scenarioFind).toHaveBeenCalledWith({
       where: enabledScenario,
-      select: { scenarioId: true, pathGroup: true },
+      select: { scenarioId: true, pathGroup: true, isOptional: true },
     });
     expect(runScenarioFind).toHaveBeenCalledWith({
       where: { certificationRunId: 7, scenario: enabledScenario },
@@ -1441,6 +1469,15 @@ describe('CertificationService.sendToReview', () => {
       { scenarioId: 1, status: 'completed' },
       { scenarioId: 2, status: 'completed' },
     ]);
+    await expect(service.sendToReview(run('DRAFT'), 4)).resolves.toBe('READY_FOR_REVIEW');
+  });
+
+  it('passes without an optional scenario that has no run row', async () => {
+    scenarioFind.mockResolvedValue([
+      { scenarioId: 1, pathGroup: null, isOptional: false },
+      { scenarioId: 2, pathGroup: null, isOptional: true },
+    ]);
+    runScenarioFind.mockResolvedValue([{ scenarioId: 1, status: 'completed' }]);
     await expect(service.sendToReview(run('DRAFT'), 4)).resolves.toBe('READY_FOR_REVIEW');
   });
 
