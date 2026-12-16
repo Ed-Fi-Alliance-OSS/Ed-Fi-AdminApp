@@ -53,8 +53,10 @@ jobs:
 
       # Authenticated pulls avoid Docker Hub anonymous rate limits. The token is passed only to
       # this step (not job-wide) so later steps and PR-controlled code never see it. The step is
-      # non-fatal because credentials are unavailable for PRs from forks.
+      # non-fatal because credentials are unavailable for PRs from forks. Skipped for Dependabot,
+      # whose secret store has no Docker Hub token (pulls are anonymous).
       - name: Log in to Docker Hub
+        if: github.actor != 'dependabot[bot]'
         continue-on-error: true
         uses: docker/login-action@dbcb813823bdd20940b903addbd779551569679f # v4.6.0
         with:
