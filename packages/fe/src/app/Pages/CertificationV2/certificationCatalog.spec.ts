@@ -4,6 +4,7 @@ import {
   CERTIFICATION_TYPE_LABEL,
   displayNameOf,
   formatArtifactVersion,
+  isStuckOnOldVersion,
   isUserInputParameter,
   parameterFieldOf,
   pathLabelOf,
@@ -156,5 +157,30 @@ describe('CERTIFICATION_TYPE_LABEL', () => {
       MTSS: 'MTSS / Interventions',
       ASSESSMENTS: 'Assessments',
     });
+  });
+});
+
+describe('isStuckOnOldVersion', () => {
+  it.each(['DRAFT', 'CHANGES_REQUESTED'] as const)('is true for an outdated %s run', (status) => {
+    expect(isStuckOnOldVersion(true, status)).toBe(true);
+  });
+
+  it.each([
+    'READY_FOR_REVIEW',
+    'READY_FOR_REVIEW_WITH_CHANGES',
+    'IN_REVIEW',
+    'APPROVED',
+    'REJECTED',
+    'WITHDRAWN',
+  ] as const)('is false for an outdated %s run', (status) => {
+    expect(isStuckOnOldVersion(true, status)).toBe(false);
+  });
+
+  it('is false for a run on the current version', () => {
+    expect(isStuckOnOldVersion(false, 'DRAFT')).toBe(false);
+  });
+
+  it('is false while the run status is unknown', () => {
+    expect(isStuckOnOldVersion(true, undefined)).toBe(false);
   });
 });

@@ -1,8 +1,10 @@
 import {
   CertModel,
+  CertRunStatus,
   CertificationCatalogVersionDto,
   CertificationStepDto,
   CertificationStepParameterDto,
+  canExecuteSteps,
 } from '@edanalytics/models';
 
 /**
@@ -41,6 +43,12 @@ export const selectCatalogVersion = (
           version.certificationType === certificationType &&
           version.dataStandardVersion.toLowerCase() === dataStandardVersion.toLowerCase(),
       );
+
+// Open runs move to the new version when it loads, so one still on an old version couldn't move.
+export const isStuckOnOldVersion = (
+  isCatalogOutdated: boolean,
+  status: CertRunStatus | undefined,
+): boolean => isCatalogOutdated && status !== undefined && canExecuteSteps(status);
 
 /** "v2.1.0" -> "2.1.0", as in "Certification 2.1.0". */
 export const formatArtifactVersion = (artifactVersion: string) =>

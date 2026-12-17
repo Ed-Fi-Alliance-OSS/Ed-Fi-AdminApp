@@ -54,6 +54,7 @@ import {
   isUserInputParameter,
   parameterFieldOf,
   stepNameOf,
+  isStuckOnOldVersion,
 } from './certificationCatalog';
 import {
   classifyRunError,
@@ -177,12 +178,8 @@ export const CertificationPageExecution = () => {
       }
     },
   });
-  const canWithdraw = useCanWithdrawCertificationRun(
-    teamId,
-    edfiTenantId,
-    odsId,
-    scenarioStatuses.run?.status ?? certificationRun?.status,
-  );
+  const runStatus = scenarioStatuses.run?.status ?? certificationRun?.status;
+  const canWithdraw = useCanWithdrawCertificationRun(teamId, edfiTenantId, odsId, runStatus);
   const isAuthenticated = isAuthValidFor(auth, edfiTenantId, odsId);
   // No step can run while the run is in or awaiting review, so there is nothing to sign in for.
   const stepsBlocked = !scenarioStatuses.canExecuteSteps;
@@ -285,7 +282,7 @@ export const CertificationPageExecution = () => {
   const stepNotice = stepNoticeStateOf({
     runModel,
     isModelRunnable,
-    isCatalogOutdated: catalog.isCatalogOutdated,
+    isCatalogOutdated: isStuckOnOldVersion(catalog.isCatalogOutdated, runStatus),
     takenPathChoice,
     missingNeeds,
     hasParameters: parameterDefinitions.length > 0,
