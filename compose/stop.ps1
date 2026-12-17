@@ -57,24 +57,37 @@ $files = @(
   "-f", $adminAppServicesFile
 )
 
-$configJson = docker compose $files --env-file $envFile --profile "*" config --format json
-if ($LASTEXITCODE -ne 0) {
-  Write-Host "ERROR! Failed to read the compose configuration (config)." -ForegroundColor Red
-  exit 1
-}
-$config = $configJson | ConvertFrom-Json
-$projectName = $config.name
-if (-not $projectName) {
-  Write-Host "ERROR! Compose configuration has no project name (config)." -ForegroundColor Red
-  exit 1
-}
-$keycloakVolume = $config.volumes.'vol-edfiadminapp-keycloak'.name
-if ($V -and $KeepKeycloakVolume -and -not $keycloakVolume) {
-  Write-Host "ERROR! Keycloak volume not found in the compose configuration; nothing was stopped." -ForegroundColor Red
-  exit 1
+$projectName = $null
+$keycloakVolume = $null
+$downArgs = @()
+if ($V) {
+  $configJson = docker compose $files --env-file $envFile --profile "*" config --format json
+  if ($LASTEXITCODE -ne 0) {
+    Write-Host "ERROR! Failed to read the compose configuration (config)." -ForegroundColor Red
+    exit 1
+  }
+  try {
+    $config = $configJson | ConvertFrom-Json -ErrorAction Stop
+  }
+  catch {
+    Write-Host "ERROR! Failed to parse the compose configuration (config)." -ForegroundColor Red
+    exit 1
+  }
+  $projectName = $config.name
+  if (-not $projectName) {
+    Write-Host "ERROR! Compose configuration has no project name (config)." -ForegroundColor Red
+    exit 1
+  }
+  $keycloakVolume = $config.volumes.'vol-edfiadminapp-keycloak'.name
+  if ($KeepKeycloakVolume -and -not $keycloakVolume) {
+    Write-Host "ERROR! Keycloak volume not found in the compose configuration; nothing was stopped." -ForegroundColor Red
+    exit 1
+  }
+  # A renamed or removed service's container would keep its volume in use and break the reset.
+  $downArgs += "--remove-orphans"
 }
 
-docker compose $files --env-file $envFile --profile "*" down
+docker compose $files --env-file $envFile --profile "*" down @downArgs
 if ($LASTEXITCODE -ne 0) {
   Write-Host "ERROR! Services failed to stop (down)." -ForegroundColor Red
   exit 1
