@@ -8,17 +8,17 @@
 #>
 
 param(
-    # Drops existing volumes
-    [Switch] $V,
+  # Removes this compose project's volumes
+  [Switch] $V,
 
-    # Keep Keycloak volume
-    [Switch] $KeepKeycloakVolume,
+  # Keep Keycloak volume
+  [Switch] $KeepKeycloakVolume,
 
-    # Stop only local-dev services
-    [Switch] $LocalDev,
+  # Stop only local-dev services
+  [Switch] $LocalDev,
 
-    # Stop only main services
-    [Switch] $MainServices
+  # Stop only main services
+  [Switch] $MainServices
 )
 
 function Remove-Volumes {
