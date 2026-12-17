@@ -94,7 +94,7 @@ try {
 
   if (-not $SkipInstall) {
     Invoke-LogGroup 'npm ci' {
-      Invoke-Native npm @('ci', '--legacy-peer-deps', '--prefer-offline', '--no-audit', '--progress=false')
+      Invoke-Native npm @('ci', '--prefer-offline', '--no-audit', '--progress=false')
     }
   }
   Invoke-LogGroup 'Build API' { Invoke-Native npm @('run', 'build:api') }

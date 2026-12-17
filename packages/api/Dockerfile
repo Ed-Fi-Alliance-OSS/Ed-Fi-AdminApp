@@ -16,14 +16,14 @@ WORKDIR /app
 RUN apk add --no-cache --virtual .build-deps python3~=3.14 make~=4.4 g++~=15
 
 # Copy package files first for better caching
-COPY package*.json ./
+COPY package*.json .npmrc ./
 COPY nx.json ./
 COPY tsconfig*.json ./
 
 # Install all dependencies with cache mount for faster builds
 RUN --mount=type=cache,target=/root/.npm \
     --mount=type=cache,target=/root/.cache/nx \
-    npm ci --legacy-peer-deps --prefer-offline --no-audit --progress=false
+    npm ci --prefer-offline --no-audit --progress=false
 
 # Copy source code (filtered by .dockerignore)
 COPY packages/ ./packages/
@@ -52,12 +52,12 @@ RUN apk update && \
 WORKDIR /app
 
 # Copy package.json for npm prune
-COPY package*.json ./
+COPY package*.json .npmrc ./
 COPY packages/api/package.json ./packages/api/package.json
 
 # Copy all node_modules from build stage and prune dev dependencies
 COPY --from=build /app/node_modules ./node_modules
-RUN npm prune --omit=dev --legacy-peer-deps --no-audit --no-fund
+RUN npm prune --omit=dev --no-audit --no-fund
 
 # Copy built application from build stage
 COPY --from=build --chown=adminapp:nodejs /app/dist/packages/api ./dist/packages/api

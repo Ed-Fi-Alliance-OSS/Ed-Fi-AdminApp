@@ -21,14 +21,14 @@ ENV NX_VERBOSE_LOGGING=true \
     CYPRESS_INSTALL_BINARY=0
 
 # Copy only manifest + workspace config for efficient layer caching
-COPY package*.json ./
+COPY package*.json .npmrc ./
 COPY nx.json ./
 COPY tsconfig*.json ./
 
 # Install all dependencies with cache mount for faster builds
 RUN --mount=type=cache,target=/root/.npm \
     --mount=type=cache,target=/root/.cache/nx \
-    npm ci --legacy-peer-deps --prefer-offline --no-audit --progress=false
+    npm ci --prefer-offline --no-audit --progress=false
 
 # Copy only required package sources (adjust if FE imports others)
 COPY packages/fe ./packages/fe
