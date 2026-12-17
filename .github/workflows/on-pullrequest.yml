@@ -23,7 +23,7 @@ permissions: read-all
 jobs:
   scan-actions-bidi:
     name: Scan Actions, scan all files for BIDI Trojan Attacks
-    uses: ed-fi-alliance-oss/ed-fi-actions/.github/workflows/repository-scanner.yml@main
+    uses: ed-fi-alliance-oss/ed-fi-actions/.github/workflows/repository-scanner.yml@119926d2b120dc83148a74492b181005f752b687 # main 2026-12-11
     with:
       config-file-path: ./.github/workflows/bidi-config.json
 

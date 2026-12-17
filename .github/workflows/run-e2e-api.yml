@@ -35,7 +35,7 @@ jobs:
 
       - name: Install Bruno CLI
         run: |
-          npm install -g @usebruno/cli
+          npm install -g @usebruno/cli@4.4.0
 
       - name: Create .crt file for localhost
         run: |

@@ -42,7 +42,7 @@ jobs:
           $apiPrefix = "v"
 
           # Install the MinVer CLI tool
-          &dotnet tool install --global minver-cli
+          &dotnet tool install --global minver-cli --version 8.0.0
 
           "admin-app=$($apiPrefix)$(minver -t $apiPrefix)" >> $env:GITHUB_OUTPUT
 
