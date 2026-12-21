@@ -12,6 +12,7 @@ import {
   ScenarioStep,
   ScenarioStepError,
   StepCatalog,
+  StepRunLog,
 } from '@edanalytics/models-server';
 import { Module } from '@nestjs/common';
 import { TypeOrmModule } from '@nestjs/typeorm';
@@ -56,6 +57,7 @@ import { CertificationTeamDashboardService } from './certification-team-dashboar
       CertificationRunScenario,
       ScenarioStep,
       ScenarioStepError,
+      StepRunLog,
       CatalogVersion,
     ]),
   ],
