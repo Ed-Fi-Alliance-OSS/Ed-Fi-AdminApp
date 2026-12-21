@@ -103,6 +103,8 @@ export const useCertificationCatalog = ({
     queryFn: () => methods.getMany(`${baseUrl}/catalog-versions`, CertificationCatalogVersionDto),
     enabled: isSupported,
     throwOnError: true,
+    // A version load moves runs to a version a cached list doesn't have yet.
+    refetchOnMount: 'always',
   });
   // A disabled query keeps its cached data, so a list cached while the environment was
   // supported must not select a catalog now.

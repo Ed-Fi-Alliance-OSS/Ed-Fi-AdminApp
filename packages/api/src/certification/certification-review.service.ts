@@ -17,6 +17,7 @@ import {
   toCertificationReviewStatusDto,
 } from '@edanalytics/models';
 import {
+  CatalogVersion,
   CertificationRun,
   CertificationRunComment,
   CertificationRunScenario,
@@ -26,10 +27,11 @@ import {
   ScenarioStepError,
   StepCatalog,
 } from '@edanalytics/models-server';
-import { ConflictException, Injectable, NotFoundException } from '@nestjs/common';
+import { ConflictException, Injectable, Logger, NotFoundException } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { DataSource, EntityManager, Repository } from 'typeorm';
 import { ValidationHttpException } from '../utils';
+import { moveOpenRunsToActiveVersion } from './certification-run-version';
 import { CertificationStepRunsService, toSavedStepRunDto } from './certification-step-runs.service';
 import { CERT_RUN_MESSAGES, transitionRun } from './certification.service';
 
@@ -64,6 +66,8 @@ const nameOf = (displayName: string | null, name: string) => displayName?.trim()
  */
 @Injectable()
 export class CertificationReviewService {
+  private readonly logger = new Logger(CertificationReviewService.name);
+
   constructor(
     private readonly stepRunsService: CertificationStepRunsService,
     @InjectRepository(CertificationRun)
@@ -137,7 +141,28 @@ export class CertificationReviewService {
           .update({ certificationRunId: runId }, { responseSnapshot: null });
       }
     });
+    if (decision === CERT_REVIEW_DECISION.CHANGES_REQUESTED && catalogVersionId !== null) {
+      await this.moveToActiveVersion(runId, catalogVersionId);
+    }
     return toCertificationReviewStatusDto({ runId, status: to });
+  }
+
+  // After the decision commits, so a version load running at the same time sees the run
+  // reopened; best effort, since the next start moves any open run left behind.
+  private async moveToActiveVersion(runId: number, catalogVersionId: number) {
+    try {
+      await this.dataSource.transaction(async (em) => {
+        const scope = await em.getRepository(CatalogVersion).findOne({
+          select: { certificationType: true, dataStandardVersion: true },
+          where: { catalogVersionId },
+        });
+        if (scope) await moveOpenRunsToActiveVersion(em, scope, runId);
+      });
+    } catch (error) {
+      this.logger.warn(
+        `Could not move run ${runId} to the active version: ${error instanceof Error ? error.message : String(error)}`,
+      );
+    }
   }
 
   /** A readable run with its scenarios, steps and saved results. */

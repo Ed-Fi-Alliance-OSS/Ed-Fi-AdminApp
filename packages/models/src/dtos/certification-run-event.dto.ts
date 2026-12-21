@@ -13,6 +13,7 @@ export const CERT_RUN_EVENT = {
   APPROVED: 'APPROVED',
   REJECTED: 'REJECTED',
   WITHDRAWN: 'WITHDRAWN',
+  VERSION_CHANGED: 'VERSION_CHANGED',
 } as const;
 export type CertRunEvent = (typeof CERT_RUN_EVENT)[keyof typeof CERT_RUN_EVENT];
 
@@ -26,6 +27,7 @@ export const CERT_RUN_EVENT_LABELS: Record<CertRunEvent, string> = {
   [CERT_RUN_EVENT.APPROVED]: 'Approved',
   [CERT_RUN_EVENT.REJECTED]: 'Rejected',
   [CERT_RUN_EVENT.WITHDRAWN]: 'Withdrawn',
+  [CERT_RUN_EVENT.VERSION_CHANGED]: 'Moved to a new certification version',
 };
 
 /** The event a status change records; throws when the change is not an allowed transition. */
@@ -83,6 +85,10 @@ export class CertificationRunEventDto {
   /** The reviewer's comment, when the event carried one. */
   @Expose()
   comment: string | null;
+
+  /** The artifact version of the event's catalog version, e.g. `v2.2.0`. */
+  @Expose()
+  artifactVersion: string | null;
 }
 
 export const toCertificationRunEventDto = makeSerializer<

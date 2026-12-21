@@ -1,15 +1,25 @@
 import 'reflect-metadata';
 import { CERT_REVIEW_MESSAGES } from '@edanalytics/models';
 import {
+  CatalogVersion,
   CertificationRun,
   CertificationRunComment,
   CertificationRunEvent,
   ScenarioStep,
 } from '@edanalytics/models-server';
-import { NotFoundException } from '@nestjs/common';
+import { Logger, NotFoundException } from '@nestjs/common';
 import { ValidationHttpException } from '../utils';
 import { CertificationReviewService } from './certification-review.service';
+import { moveOpenRunsToActiveVersion } from './certification-run-version';
 import { CERT_RUN_MESSAGES } from './certification.service';
+
+jest.mock('./certification-run-version', () => ({
+  moveOpenRunsToActiveVersion: jest.fn().mockResolvedValue([]),
+}));
+
+const moveOpenRuns = moveOpenRunsToActiveVersion as jest.MockedFunction<
+  typeof moveOpenRunsToActiveVersion
+>;
 
 type Deps = Partial<{
   stepRunsService: unknown;
@@ -56,11 +66,15 @@ const makeTransactionalDb = (initialStatus: string) => {
     return {};
   });
   const snapshotUpdate = jest.fn().mockResolvedValue({ affected: 2 });
+  const catalogVersionFindOne = jest
+    .fn()
+    .mockResolvedValue({ certificationType: 'SIS', dataStandardVersion: 'v5' });
   const em: Record<string, Record<string, jest.Mock>> = {
     [CertificationRun.name]: { update: runUpdate },
     [CertificationRunComment.name]: { create: jest.fn((value) => value), save: commentSave },
     [ScenarioStep.name]: { update: snapshotUpdate },
     [CertificationRunEvent.name]: { insert: eventInsert },
+    [CatalogVersion.name]: { findOne: catalogVersionFindOne },
   };
   const dataSource = {
     transaction: jest.fn(async (work) => {
@@ -79,7 +93,15 @@ const makeTransactionalDb = (initialStatus: string) => {
       }
     }),
   };
-  return { state, runUpdate, commentSave, eventInsert, snapshotUpdate, dataSource };
+  return {
+    state,
+    runUpdate,
+    commentSave,
+    eventInsert,
+    snapshotUpdate,
+    catalogVersionFindOne,
+    dataSource,
+  };
 };
 
 /** A read-only transaction: its repositories are the injected ones, and it says when it's open. */
@@ -179,6 +201,7 @@ describe('CertificationReviewService.decide', () => {
   let service: CertificationReviewService;
 
   beforeEach(() => {
+    moveOpenRuns.mockClear();
     db = makeTransactionalDb('IN_REVIEW');
     runRepository = {
       findOne: jest
@@ -285,6 +308,62 @@ describe('CertificationReviewService.decide', () => {
       NotFoundException,
     );
     expect(db.dataSource.transaction).not.toHaveBeenCalled();
+  });
+
+  it('moves a run whose changes were requested to the active version, once the decision commits', async () => {
+    await service.decide({ runId: 7, decision: 'CHANGES_REQUESTED', comment: 'Fix it', userId: 5 });
+    expect(db.dataSource.transaction).toHaveBeenCalledTimes(2);
+    expect(db.dataSource.transaction.mock.invocationCallOrder[1]).toBeLessThan(
+      moveOpenRuns.mock.invocationCallOrder[0],
+    );
+    expect(db.catalogVersionFindOne).toHaveBeenCalledWith({
+      select: { certificationType: true, dataStandardVersion: true },
+      where: { catalogVersionId: 3 },
+    });
+    expect(moveOpenRuns).toHaveBeenCalledWith(
+      expect.anything(),
+      { certificationType: 'SIS', dataStandardVersion: 'v5' },
+      7,
+    );
+    expect(db.eventInsert.mock.invocationCallOrder[0]).toBeLessThan(
+      moveOpenRuns.mock.invocationCallOrder[0],
+    );
+  });
+
+  it('keeps the requested changes and logs when moving the run fails', async () => {
+    moveOpenRuns.mockRejectedValueOnce(new Error('deadlock victim'));
+    const warnSpy = jest.spyOn(Logger.prototype, 'warn').mockImplementation();
+    await expect(
+      service.decide({ runId: 7, decision: 'CHANGES_REQUESTED', comment: 'Fix it', userId: 5 }),
+    ).resolves.toMatchObject({ status: 'CHANGES_REQUESTED' });
+    expect(db.state.status).toBe('CHANGES_REQUESTED');
+    expect(warnSpy).toHaveBeenCalledWith(
+      'Could not move run 7 to the active version: deadlock victim',
+    );
+    warnSpy.mockRestore();
+  });
+
+  it.each(['APPROVED', 'REJECTED'] as const)('never moves a run on %s', async (decision) => {
+    await service.decide({ runId: 7, decision, comment: 'Done', userId: 5 });
+    expect(moveOpenRuns).not.toHaveBeenCalled();
+  });
+
+  it('does not move a run that has no catalog version', async () => {
+    runRepository.findOne.mockResolvedValue({
+      certificationRunId: 7,
+      status: 'IN_REVIEW',
+      catalogVersionId: null,
+    });
+    await service.decide({ runId: 7, decision: 'CHANGES_REQUESTED', comment: 'Fix it', userId: 5 });
+    expect(moveOpenRuns).not.toHaveBeenCalled();
+  });
+
+  it('does not move a run when the change request is refused', async () => {
+    db.runUpdate.mockResolvedValue({ affected: 0 });
+    await expect(
+      service.decide({ runId: 7, decision: 'CHANGES_REQUESTED', comment: 'Fix it', userId: 5 }),
+    ).rejects.toMatchObject({ status: 409 });
+    expect(moveOpenRuns).not.toHaveBeenCalled();
   });
 
   it('returns 409 and keeps no comment or event when the run is no longer IN_REVIEW', async () => {

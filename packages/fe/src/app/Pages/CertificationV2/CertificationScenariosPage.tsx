@@ -45,6 +45,7 @@ import {
   displayNameOf,
   formatArtifactVersion,
   pathLabelOf,
+  isStuckOnOldVersion,
 } from './certificationCatalog';
 import { useCertificationCatalog } from './useCertificationCatalog';
 import { toRunId, useCertificationRun } from './useCertificationRun';
@@ -132,11 +133,12 @@ export const CertificationScenariosPage = () => {
     enabled: hasCatalog,
   });
 
+  const runStatus = scenarioStatuses.run?.status ?? run?.status;
   const canWithdraw = useCanWithdrawCertificationRun(
     teamId,
     run?.edfiTenantId,
     run?.odsId,
-    scenarioStatuses.run?.status ?? run?.status,
+    runStatus,
   );
   const isAuthenticated = isAuthValidFor(auth, run?.edfiTenantId, run?.odsId);
   const canRunSteps =
@@ -256,7 +258,7 @@ export const CertificationScenariosPage = () => {
                   Certification {formatArtifactVersion(catalog.catalogVersion.artifactVersion)}
                 </Text>
                 <Text>Data Standard {catalog.catalogVersion.dataStandardVersion}</Text>
-                {catalog.isCatalogOutdated && (
+                {isStuckOnOldVersion(catalog.isCatalogOutdated, runStatus) && (
                   <Alert status="warning" mt={2}>
                     <AlertIcon />
                     {canWithdraw

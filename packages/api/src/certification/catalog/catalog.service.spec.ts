@@ -11,6 +11,7 @@ import {
   StepParameterCatalog,
 } from '@edanalytics/models-server';
 import { CertModel } from '@edanalytics/models';
+import { moveOpenRunsToActiveVersion } from '../certification-run-version';
 import { CatalogService } from './catalog.service';
 import { ScenarioConfigError } from './scenario-config';
 
@@ -82,6 +83,14 @@ jest.mock('@edanalytics/models-server', () => {
   };
 });
 
+jest.mock('../certification-run-version', () => ({
+  moveOpenRunsToActiveVersion: jest.fn().mockResolvedValue([]),
+}));
+
+const moveOpenRuns = moveOpenRunsToActiveVersion as jest.MockedFunction<
+  typeof moveOpenRunsToActiveVersion
+>;
+
 jest.mock('fs', () => ({
   ...jest.requireActual('fs'),
   existsSync: jest.fn(),
@@ -141,9 +150,9 @@ describe('CatalogService', () => {
       return maybeObject ?? entityOrObject;
     });
 
-    dataSource.transaction.mockImplementation(async (cb: (m: typeof manager) => Promise<void>) => {
-      await cb(manager);
-    });
+    dataSource.transaction.mockImplementation((cb: (m: typeof manager) => Promise<unknown>) =>
+      cb(manager),
+    );
 
     service = new CatalogService(
       catalogVersionRepo as unknown as Repository<CatalogVersion>,
@@ -245,7 +254,11 @@ describe('CatalogService', () => {
           dataStandardVersion: 'v5',
         },
       });
-      expect(dataSource.transaction).not.toHaveBeenCalled();
+      expect(manager.save).not.toHaveBeenCalled();
+      expect(moveOpenRuns).toHaveBeenCalledWith(manager, {
+        certificationType: 'MTSS',
+        dataStandardVersion: 'v5',
+      });
     });
 
     it('stores scenario path, needs, provides and step optional/path', async () => {
@@ -371,7 +384,7 @@ describe('CatalogService', () => {
       ).resolves.toEqual(['MTSS v5']);
 
       expect(errorSpy).toHaveBeenCalledWith(expect.stringContaining('MTSS'));
-      expect(dataSource.transaction).toHaveBeenCalledTimes(1);
+      expect(dataSource.transaction).toHaveBeenCalledTimes(2);
       expect(createdOf(CatalogVersion)).toEqual([
         expect.objectContaining({ certificationType: 'SIS' }),
       ]);
@@ -525,8 +538,75 @@ describe('CatalogService', () => {
 
     await asInternal(service).syncVersion('v2.1.0', 'SIS', 'v4', '/root/v4');
 
-    expect(dataSource.transaction).not.toHaveBeenCalled();
+    expect(manager.save).not.toHaveBeenCalled();
     expect(logSpy).toHaveBeenCalledWith('Catalog already synced for SIS v2.1.0/v4, skipping');
+  });
+
+  it('syncVersion on an already synced version still moves open runs left on an older one', async () => {
+    catalogVersionRepo.findOne.mockResolvedValue({ catalogVersionId: 99 });
+    moveOpenRuns.mockResolvedValueOnce([4]);
+    const logSpy = jest.spyOn(Logger.prototype, 'log').mockImplementation();
+
+    await asInternal(service).syncVersion('v2.1.0', 'SIS', 'v4', '/root/v4');
+
+    expect(dataSource.transaction).toHaveBeenCalledTimes(1);
+    expect(moveOpenRuns).toHaveBeenCalledWith(manager, {
+      certificationType: 'SIS',
+      dataStandardVersion: 'v4',
+    });
+    expect(logSpy).toHaveBeenCalledWith('Moved 1 open SIS v4 run(s) to the active version');
+  });
+
+  it('syncVersion on an already synced version logs a failed move and carries on', async () => {
+    catalogVersionRepo.findOne.mockResolvedValue({ catalogVersionId: 99 });
+    moveOpenRuns.mockRejectedValueOnce(new Error('deadlock victim'));
+    jest.spyOn(Logger.prototype, 'log').mockImplementation();
+    const warnSpy = jest.spyOn(Logger.prototype, 'warn').mockImplementation();
+
+    await expect(
+      asInternal(service).syncVersion('v2.1.0', 'SIS', 'v4', '/root/v4'),
+    ).resolves.toBeUndefined();
+
+    expect(warnSpy).toHaveBeenCalledWith(
+      'Could not move open SIS v4 runs to the active version: deadlock victim',
+    );
+  });
+
+  it('syncVersion moves open runs in their own transaction once the new version commits', async () => {
+    catalogVersionRepo.findOne.mockResolvedValue(null);
+    jest.spyOn(asInternal(service), 'parseDomains').mockReturnValue([]);
+
+    await asInternal(service).syncVersion('v2.2.0', 'SIS', 'v5', '/root/v5');
+
+    expect(dataSource.transaction).toHaveBeenCalledTimes(2);
+    expect(moveOpenRuns).toHaveBeenCalledTimes(1);
+    expect(moveOpenRuns).toHaveBeenCalledWith(manager, {
+      certificationType: 'SIS',
+      dataStandardVersion: 'v5',
+    });
+    expect(manager.save.mock.invocationCallOrder[0]).toBeLessThan(
+      dataSource.transaction.mock.invocationCallOrder[1],
+    );
+    expect(dataSource.transaction.mock.invocationCallOrder[1]).toBeLessThan(
+      moveOpenRuns.mock.invocationCallOrder[0],
+    );
+  });
+
+  it('syncVersion keeps the new version and logs when moving the open runs fails', async () => {
+    catalogVersionRepo.findOne.mockResolvedValue(null);
+    jest.spyOn(asInternal(service), 'parseDomains').mockReturnValue([]);
+    jest.spyOn(Logger.prototype, 'log').mockImplementation();
+    const warnSpy = jest.spyOn(Logger.prototype, 'warn').mockImplementation();
+    moveOpenRuns.mockRejectedValueOnce(new Error('db down'));
+
+    await expect(
+      asInternal(service).syncVersion('v2.2.0', 'SIS', 'v5', '/root/v5'),
+    ).resolves.toBeUndefined();
+
+    expect(manager.save).toHaveBeenCalled();
+    expect(warnSpy).toHaveBeenCalledWith(
+      'Could not move open SIS v5 runs to the active version: db down',
+    );
   });
 
   it('syncVersion should deactivate active version of the same type with portable boolean parameter and persist catalog hierarchy', async () => {
@@ -565,7 +645,7 @@ describe('CatalogService', () => {
 
     await asInternal(service).syncVersion('v2.1.0', 'SIS', 'v4', '/root/v4');
 
-    expect(dataSource.transaction).toHaveBeenCalledTimes(1);
+    expect(dataSource.transaction).toHaveBeenCalledTimes(2);
     expect(qb.update).toHaveBeenCalledWith(CatalogVersion);
     expect(qb.set).toHaveBeenCalledWith({ isActive: false });
     expect(qb.where).toHaveBeenCalledWith(

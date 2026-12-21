@@ -23,7 +23,12 @@ type QueryState = { data?: unknown; isPending: boolean };
 
 /** The team, and the environment and tenant of the run being worked on. */
 const catalogArgs = { teamId: 2, sbEnvironmentId: 7, edfiTenantId: 10 };
-type QueryOptions = { queryKey: unknown[]; enabled?: boolean; queryFn?: () => unknown };
+type QueryOptions = {
+  queryKey: unknown[];
+  enabled?: boolean;
+  queryFn?: () => unknown;
+  refetchOnMount?: unknown;
+};
 
 const settled = (data: unknown): QueryState => ({ data, isPending: false });
 const loading: QueryState = { data: undefined, isPending: true };
@@ -232,6 +237,14 @@ describe('useCertificationCatalog', () => {
         .map(([options]) => options as QueryOptions)
         .find((options) => options.queryKey[0] === 'env' && options.enabled),
     ).toMatchObject({ queryKey: ['env', 7, 2] });
+  });
+
+  it('refetches the catalog versions on every mount, so a run moved to a new version finds it', () => {
+    mockQueries({ env: settled({ odsDsVersion: '5.2.0' }), versions: settled(versions) });
+
+    renderHook(() => useCertificationCatalog(catalogArgs));
+
+    expect(optionsFor('catalog-versions')?.refetchOnMount).toBe('always');
   });
 
   it('requests only the matched catalog version', () => {
