@@ -44,6 +44,8 @@ export const certificationQueryKeys = {
     [...certificationQueryKeys.all(teamId), 'run-events', runId] as const,
   stepRuns: (teamId: number, runId: number | undefined, scenarioId: number | undefined) =>
     [...certificationQueryKeys.all(teamId), 'step-runs', runId, scenarioId] as const,
+  stepLog: (teamId: number, runId: number | undefined, scenarioId: number | undefined) =>
+    [...certificationQueryKeys.all(teamId), 'step-log', runId, scenarioId] as const,
   scenarioStatuses: (teamId: number, runId: number | undefined) =>
     [...certificationQueryKeys.all(teamId), 'scenario-statuses', runId] as const,
   /** Includes the step execution time, so a re-run never shares a snapshot. */
