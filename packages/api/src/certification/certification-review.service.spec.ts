@@ -7,7 +7,7 @@ import {
   CertificationRunEvent,
   ScenarioStep,
 } from '@edanalytics/models-server';
-import { NotFoundException } from '@nestjs/common';
+import { Logger, NotFoundException } from '@nestjs/common';
 import { ValidationHttpException } from '../utils';
 import { CertificationReviewService } from './certification-review.service';
 import { moveOpenRunsToActiveVersion } from './certification-run-version';
@@ -310,8 +310,12 @@ describe('CertificationReviewService.decide', () => {
     expect(db.dataSource.transaction).not.toHaveBeenCalled();
   });
 
-  it('moves a run whose changes were requested to the active version, after recording the decision', async () => {
+  it('moves a run whose changes were requested to the active version, once the decision commits', async () => {
     await service.decide({ runId: 7, decision: 'CHANGES_REQUESTED', comment: 'Fix it', userId: 5 });
+    expect(db.dataSource.transaction).toHaveBeenCalledTimes(2);
+    expect(db.dataSource.transaction.mock.invocationCallOrder[1]).toBeLessThan(
+      moveOpenRuns.mock.invocationCallOrder[0],
+    );
     expect(db.catalogVersionFindOne).toHaveBeenCalledWith({
       select: { certificationType: true, dataStandardVersion: true },
       where: { catalogVersionId: 3 },
@@ -324,6 +328,19 @@ describe('CertificationReviewService.decide', () => {
     expect(db.eventInsert.mock.invocationCallOrder[0]).toBeLessThan(
       moveOpenRuns.mock.invocationCallOrder[0],
     );
+  });
+
+  it('keeps the requested changes and logs when moving the run fails', async () => {
+    moveOpenRuns.mockRejectedValueOnce(new Error('deadlock victim'));
+    const warnSpy = jest.spyOn(Logger.prototype, 'warn').mockImplementation();
+    await expect(
+      service.decide({ runId: 7, decision: 'CHANGES_REQUESTED', comment: 'Fix it', userId: 5 }),
+    ).resolves.toMatchObject({ status: 'CHANGES_REQUESTED' });
+    expect(db.state.status).toBe('CHANGES_REQUESTED');
+    expect(warnSpy).toHaveBeenCalledWith(
+      'Could not move run 7 to the active version: deadlock victim',
+    );
+    warnSpy.mockRestore();
   });
 
   it.each(['APPROVED', 'REJECTED'] as const)('never moves a run on %s', async (decision) => {

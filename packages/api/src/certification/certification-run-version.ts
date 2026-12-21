@@ -16,7 +16,9 @@ export const moveOpenRunsToActiveVersion = async (
   scope: CatalogScope,
   certificationRunId?: number,
 ): Promise<number[]> => {
-  // Locked so a version load committing meanwhile can't leave this mover targeting the old version.
+  // Locked so this can't move runs back to a version a concurrent load deactivates. A wait on
+  // that load finds no active version (PostgreSQL); callers run after their own commit, so the
+  // load's own move, which runs after its commit, still sees their runs.
   const active = await em.getRepository(CatalogVersion).findOne({
     where: { ...scope, isActive: true },
     lock: { mode: 'pessimistic_write' },

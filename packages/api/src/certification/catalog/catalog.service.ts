@@ -179,7 +179,7 @@ export class CatalogService {
     const domains = this.parseDomains(versionRoot);
     this.warnOnUnmatchedNames(`${certificationType} ${dataStandardVersion}`, domains);
 
-    const moved = await this.dataSource.transaction(async (manager) => {
+    await this.dataSource.transaction(async (manager) => {
       await manager
         .createQueryBuilder()
         .update(CatalogVersion)
@@ -256,13 +256,9 @@ export class CatalogService {
           }
         }
       }
-
-      return moveOpenRunsToActiveVersion(manager, {
-        certificationType,
-        dataStandardVersion,
-      });
     });
-    this.logMoved({ certificationType, dataStandardVersion }, moved);
+    // After the commit, so the long load never holds catalog and run locks together.
+    await this.catchUpOpenRuns({ certificationType, dataStandardVersion });
 
     this.logger.log(
       `Catalog sync complete for ${certificationType} ${artifactVersion}/${dataStandardVersion}: ${domains.length} domains`,
