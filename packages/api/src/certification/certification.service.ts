@@ -41,6 +41,7 @@ import {
   ScenarioStep,
   ScenarioStepError,
   StepCatalog,
+  StepRunLog,
 } from '@edanalytics/models-server';
 import {
   ConflictException,
@@ -98,6 +99,7 @@ export interface RunStepParams {
   stepId: number;
   token: string;
   inputs: Record<string, string>;
+  userId: number;
 }
 
 /** Matches the open run of one data store and Certification Model: at most one row (see the unique indexes). */
@@ -395,7 +397,14 @@ export class CertificationService {
         collectionRoot,
         injectedVars,
       });
-      return await this.saveResult(step, certificationRun, params.inputs, parsed, injectedVars);
+      return await this.saveResult(
+        step,
+        certificationRun,
+        params.inputs,
+        parsed,
+        injectedVars,
+        params.userId,
+      );
     } finally {
       slot.release();
     }
@@ -698,6 +707,7 @@ export class CertificationService {
     inputs: Record<string, string>,
     parsed: ParsedBrunoReport,
     injectedVars: CapturedVars,
+    userId: number,
   ): Promise<CertificationStepRunDto> {
     const { certificationRunId } = certificationRun;
     const { stepId, scenarioId } = step;
@@ -727,6 +737,16 @@ export class CertificationService {
           responseSnapshot: parsed.responseSnapshot,
         }),
       );
+
+      await em.getRepository(StepRunLog).insert({
+        certificationRunId,
+        scenarioId,
+        stepId,
+        status,
+        responseStatus: parsed.responseStatus,
+        ranAt,
+        userId,
+      });
 
       const errors = em.getRepository(ScenarioStepError);
       await errors.delete({ stepRunId: stepRun.stepRunId });

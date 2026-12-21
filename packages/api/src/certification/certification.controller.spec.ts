@@ -1,4 +1,9 @@
-import { ConflictException, NotFoundException, ServiceUnavailableException } from '@nestjs/common';
+import {
+  BadRequestException,
+  ConflictException,
+  NotFoundException,
+  ServiceUnavailableException,
+} from '@nestjs/common';
 import {
   HEADERS_METADATA,
   HTTP_CODE_METADATA,
@@ -81,6 +86,7 @@ describe('CertificationController', () => {
         body,
         validOdsIds,
         { setHeader: jest.fn() } as never,
+        { id: 9 } as never,
       );
 
       expectTeamRunLookup();
@@ -91,6 +97,7 @@ describe('CertificationController', () => {
         stepId: 101,
         token: 't',
         inputs: { studentUniqueId: 'S1' },
+        userId: 9,
       });
       expect(result).toEqual(saved);
     });
@@ -100,7 +107,17 @@ describe('CertificationController', () => {
       const service = { runStep: jest.fn() };
 
       await expect(
-        make(service).runStep(2, sbEnvironment, edfiTenant, 7, 101, body, validOdsIds, {} as never),
+        make(service).runStep(
+          2,
+          sbEnvironment,
+          edfiTenant,
+          7,
+          101,
+          body,
+          validOdsIds,
+          {} as never,
+          { id: 9 } as never,
+        ),
       ).rejects.toBeInstanceOf(NotFoundException);
       expect(service.runStep).not.toHaveBeenCalled();
     });
@@ -121,6 +138,7 @@ describe('CertificationController', () => {
           body,
           validOdsIds,
           res as never,
+          { id: 9 } as never,
         ),
       ).rejects.toBeInstanceOf(ServiceUnavailableException);
       expect(res.setHeader).toHaveBeenCalledWith('Retry-After', '30');
@@ -142,6 +160,7 @@ describe('CertificationController', () => {
           body,
           validOdsIds,
           res as never,
+          { id: 9 } as never,
         ),
       ).rejects.toBeInstanceOf(CertificationRuntimeFailedException);
       expect(res.setHeader).not.toHaveBeenCalled();
@@ -264,6 +283,58 @@ describe('CertificationController', () => {
         certificationRunId: 7,
         scenarioId: 52,
       });
+    });
+  });
+
+  describe('getStepLog', () => {
+    const page = { total: 0, items: [] };
+    const makeLogService = () => ({ findStepLog: jest.fn().mockResolvedValue(page) });
+
+    it("reads the scenario's log page from the team's run", async () => {
+      const logService = makeLogService();
+
+      await expect(
+        make({}, logService).getStepLog(2, edfiTenant, 7, 20, 50, 50, validOdsIds),
+      ).resolves.toEqual(page);
+      expectTeamRunLookup();
+      expect(logService.findStepLog).toHaveBeenCalledWith(
+        { certificationRunId: 7, scenarioId: 20 },
+        { offset: 50, limit: 50 },
+      );
+    });
+
+    it("is a 404 for a run that is not the team's, without reading the log", async () => {
+      runsService.findTeamRun.mockRejectedValue(new NotFoundException());
+      const logService = makeLogService();
+
+      await expect(
+        make({}, logService).getStepLog(2, edfiTenant, 7, 20, 0, 50, validOdsIds),
+      ).rejects.toThrow(NotFoundException);
+      expect(logService.findStepLog).not.toHaveBeenCalled();
+    });
+
+    it('rejects a negative offset before loading the run', async () => {
+      const logService = makeLogService();
+
+      await expect(
+        make({}, logService).getStepLog(2, edfiTenant, 7, 20, -1, 50, validOdsIds),
+      ).rejects.toThrow(new BadRequestException('offset must be 0 or more.'));
+      expect(runsService.findTeamRun).not.toHaveBeenCalled();
+      expect(logService.findStepLog).not.toHaveBeenCalled();
+    });
+
+    it.each([0, 201])('rejects a limit of %i before loading the run', async (limit) => {
+      const logService = makeLogService();
+
+      await expect(
+        make({}, logService).getStepLog(2, edfiTenant, 7, 20, 0, limit, validOdsIds),
+      ).rejects.toThrow(new BadRequestException('limit must be between 1 and 200.'));
+      expect(runsService.findTeamRun).not.toHaveBeenCalled();
+      expect(logService.findStepLog).not.toHaveBeenCalled();
+    });
+
+    it('requires certification:read on the run', () => {
+      expect(authorizeOf('getStepLog')).toEqual({ privilege: READ, subject });
     });
   });
 

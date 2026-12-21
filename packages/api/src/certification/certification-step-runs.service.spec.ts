@@ -1,5 +1,7 @@
 import 'reflect-metadata';
 import { NotFoundException } from '@nestjs/common';
+import { CERT_FORMER_USER_NAME } from '@edanalytics/models';
+import { User } from '@edanalytics/models-server';
 import { In } from 'typeorm';
 import { CertificationStepRunsService, toSavedStepRunDto } from './certification-step-runs.service';
 
@@ -7,6 +9,7 @@ type Deps = Partial<{
   runScenarioRepository: unknown;
   stepRunRepository: unknown;
   stepErrorRepository: unknown;
+  stepRunLogRepository: unknown;
 }>;
 
 // Named dependencies instead of positional arguments; unset ones are empty stubs.
@@ -15,6 +18,7 @@ const makeService = (deps: Deps) =>
     (deps.runScenarioRepository ?? {}) as never,
     (deps.stepRunRepository ?? {}) as never,
     (deps.stepErrorRepository ?? {}) as never,
+    (deps.stepRunLogRepository ?? {}) as never,
   );
 
 describe('CertificationStepRunsService.findStepRuns', () => {
@@ -309,5 +313,124 @@ describe('toSavedStepRunDto', () => {
       responseStatus: null,
       errors: [{ kind: 'exception', field: null, expected: null, observed: 'x', message: 'm' }],
     });
+  });
+});
+
+describe('CertificationStepRunsService.findStepLog', () => {
+  let builder: Record<string, jest.Mock>;
+  let stepRunLogRepository: { createQueryBuilder: jest.Mock };
+  let service: CertificationStepRunsService;
+
+  const row = (overrides: Record<string, unknown> = {}) => ({
+    stepRunLogId: 3,
+    stepId: 101,
+    status: 'failed',
+    responseStatus: 400,
+    ranAt: new Date('2026-12-21T15:00:00.000Z'),
+    userId: 9,
+    step: { stepName: 'createStudent', displayName: 'Create student' },
+    user: { displayName: 'Ann Vendor' },
+    ...overrides,
+  });
+
+  const readLog = (page: { offset: number; limit: number } = { offset: 50, limit: 50 }) =>
+    service.findStepLog({ certificationRunId: 7, scenarioId: 20 }, page);
+
+  beforeEach(() => {
+    builder = {};
+    for (const method of [
+      'leftJoinAndSelect',
+      'leftJoinAndMapOne',
+      'where',
+      'andWhere',
+      'orderBy',
+      'addOrderBy',
+      'offset',
+      'limit',
+    ]) {
+      builder[method] = jest.fn().mockReturnThis();
+    }
+    builder.getManyAndCount = jest.fn().mockResolvedValue([[row()], 120]);
+    stepRunLogRepository = { createQueryBuilder: jest.fn().mockReturnValue(builder) };
+    service = makeService({ stepRunLogRepository });
+  });
+
+  it('reads the given run and scenario only', async () => {
+    await readLog();
+
+    expect(stepRunLogRepository.createQueryBuilder).toHaveBeenCalledWith('log');
+    expect(builder.where).toHaveBeenCalledWith('log.certificationRunId = :certificationRunId', {
+      certificationRunId: 7,
+    });
+    expect(builder.andWhere).toHaveBeenCalledWith('log.scenarioId = :scenarioId', {
+      scenarioId: 20,
+    });
+  });
+
+  it('joins the step and the user, the user by condition since it has no FK', async () => {
+    await readLog();
+
+    expect(builder.leftJoinAndSelect).toHaveBeenCalledWith('log.step', 'step');
+    expect(builder.leftJoinAndMapOne).toHaveBeenCalledWith(
+      'log.user',
+      User,
+      'user',
+      'user.id = log.userId',
+    );
+  });
+
+  it('orders newest first, then by entry id', async () => {
+    await readLog();
+
+    expect(builder.orderBy).toHaveBeenCalledWith('log.ranAt', 'DESC');
+    expect(builder.addOrderBy).toHaveBeenCalledWith('log.stepRunLogId', 'DESC');
+  });
+
+  it('passes the page through', async () => {
+    await readLog({ offset: 50, limit: 50 });
+
+    expect(builder.offset).toHaveBeenCalledWith(50);
+    expect(builder.limit).toHaveBeenCalledWith(50);
+  });
+
+  it('maps each entry and returns the total of the whole log', async () => {
+    const result = await readLog();
+
+    expect(result).toEqual({
+      total: 120,
+      items: [
+        {
+          entryId: 3,
+          stepId: 101,
+          stepName: 'Create student',
+          status: 'failed',
+          responseStatus: 400,
+          ranAt: '2026-12-21T15:00:00.000Z',
+          ranBy: 'Ann Vendor',
+        },
+      ],
+    });
+  });
+
+  it.each([null, '   '])(
+    'falls back to the step name when displayName is %p',
+    async (displayName) => {
+      builder.getManyAndCount.mockResolvedValue([
+        [row({ step: { stepName: 'createStudent', displayName } })],
+        1,
+      ]);
+
+      const result = await readLog();
+
+      expect(result.items[0].stepName).toBe('createStudent');
+    },
+  );
+
+  it('names a missing user as a former user', async () => {
+    builder.getManyAndCount.mockResolvedValue([[row({ user: undefined, userId: 9 })], 1]);
+
+    const result = await readLog();
+
+    expect(result.items[0].ranBy).toBe(CERT_FORMER_USER_NAME);
   });
 });

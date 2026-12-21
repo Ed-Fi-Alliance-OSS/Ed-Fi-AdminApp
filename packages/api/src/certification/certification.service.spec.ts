@@ -16,6 +16,7 @@ import {
   ScenarioStep,
   ScenarioStepError,
   StepCatalog,
+  StepRunLog,
 } from '@edanalytics/models-server';
 import { CERT_NOT_ALL_SCENARIOS_COMPLETED, certStepNeedsMessage } from '@edanalytics/models';
 import {
@@ -125,6 +126,7 @@ describe('CertificationService.runStep', () => {
       stepId: 101,
       token: TOKEN,
       inputs: { studentUniqueId: 'S1' },
+      userId: 9,
       ...overrides,
     });
 
@@ -162,6 +164,7 @@ describe('CertificationService.runStep', () => {
         find: jest.fn().mockResolvedValue([{ stepId: 101, status: 'success' }]),
       },
       [ScenarioStepError.name]: { delete: jest.fn(), save: jest.fn() },
+      [StepRunLog.name]: { insert: jest.fn() },
       [CertificationRunScenario.name]: {
         findOne: jest.fn().mockResolvedValue({
           certificationRunId: 7,
@@ -573,6 +576,7 @@ describe('CertificationService.runStep', () => {
     await expect(result).rejects.not.toBeInstanceOf(CertificationRuntimeFailedException);
     await expect(result).rejects.toThrow(CERT_RUN_MESSAGES.runtimeLoading);
     expect(runBrunoCli).not.toHaveBeenCalled();
+    expect(em[StepRunLog.name].insert).not.toHaveBeenCalled();
   });
 
   it('refuses with the failed 503 once the runtime has failed, without running anything', async () => {
@@ -581,6 +585,7 @@ describe('CertificationService.runStep', () => {
     await expect(result).rejects.toBeInstanceOf(CertificationRuntimeFailedException);
     await expect(result).rejects.toThrow(CERT_RUN_MESSAGES.runtimeFailed);
     expect(runBrunoCli).not.toHaveBeenCalled();
+    expect(em[StepRunLog.name].insert).not.toHaveBeenCalled();
   });
 
   it('refuses with the failed 503 when the Bruno CLI file is missing, without running anything', async () => {
@@ -711,6 +716,7 @@ describe('CertificationService.runStep', () => {
     await new Promise((resolve) => setImmediate(resolve));
 
     await expect(run()).rejects.toBeInstanceOf(ConflictException);
+    expect(em[StepRunLog.name].insert).not.toHaveBeenCalled();
 
     finish({ exitCode: 0, timedOut: false, stderrTail: '' });
     await first;
@@ -787,6 +793,57 @@ describe('CertificationService.runStep', () => {
       expect.objectContaining({ capturedVars: { firstStudentUniqueId: 'old' } }),
     );
   });
+
+  it('logs the saved result with who ran it', async () => {
+    await run();
+
+    const savedStepRun = em.ScenarioStep.save.mock.calls[0][0];
+    expect(em[StepRunLog.name].insert).toHaveBeenCalledTimes(1);
+    expect(em[StepRunLog.name].insert).toHaveBeenCalledWith({
+      certificationRunId: 7,
+      scenarioId: 20,
+      stepId: 101,
+      status: 'success',
+      responseStatus: 200,
+      ranAt: expect.any(Date),
+      userId: 9,
+    });
+    expect(em[StepRunLog.name].insert.mock.calls[0][0].ranAt).toBe(savedStepRun.runAt);
+  });
+
+  it('logs a failed run too', async () => {
+    (readBrunoReport as jest.Mock).mockResolvedValue(fixture('partial-record'));
+
+    await run();
+
+    expect(em[StepRunLog.name].insert).toHaveBeenCalledWith(
+      expect.objectContaining({ status: 'failed' }),
+    );
+  });
+
+  it('logs nothing when the run was locked before the save', async () => {
+    em.CertificationRun.update.mockResolvedValue({ affected: 0 });
+
+    await expect(run()).rejects.toBeInstanceOf(ConflictException);
+
+    expect(em[StepRunLog.name].insert).not.toHaveBeenCalled();
+  });
+
+  it('logs nothing for a refused step', async () => {
+    await expect(run({ inputs: { notAnInput: 'x' } })).rejects.toMatchObject({ status: 400 });
+
+    expect(em[StepRunLog.name].insert).not.toHaveBeenCalled();
+  });
+
+  it('writes the entry through the transaction so a failure rolls it back', async () => {
+    (readBrunoReport as jest.Mock).mockResolvedValue(fixture('partial-record'));
+    em[ScenarioStepError.name].save.mockRejectedValue(new Error('database unavailable'));
+
+    await expect(run()).rejects.toThrow('database unavailable');
+
+    expect(em[StepRunLog.name].insert).toHaveBeenCalledTimes(1);
+  });
+
   describe('MTSS steps', () => {
     const MTSS_CATALOG_VERSION = {
       catalogVersionId: 3,
@@ -1531,6 +1588,7 @@ describe('CertificationService.withdraw', () => {
   let commentSave: jest.Mock;
   let commentCreate: jest.Mock;
   let snapshotUpdate: jest.Mock;
+  let getRepository: jest.Mock;
   let dataSource: { transaction: jest.Mock };
   let runRow: { status: string };
   let service: CertificationService;
@@ -1556,11 +1614,12 @@ describe('CertificationService.withdraw', () => {
       [CertificationRunComment.name]: { create: commentCreate, save: commentSave },
       [ScenarioStep.name]: { update: snapshotUpdate },
     };
+    getRepository = jest.fn((entity: { name: string }) => em[entity.name]);
     dataSource = {
       transaction: jest.fn(async (work) => {
         const before = { ...runRow };
         try {
-          return await work({ getRepository: (entity: { name: string }) => em[entity.name] });
+          return await work({ getRepository });
         } catch (error) {
           runRow = before;
           throw error;
@@ -1608,6 +1667,7 @@ describe('CertificationService.withdraw', () => {
       { certificationRunId: 7 },
       { responseSnapshot: null },
     );
+    expect(getRepository).not.toHaveBeenCalledWith(StepRunLog);
   });
 
   it.each([
