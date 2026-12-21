@@ -59,6 +59,7 @@ jest.mock('./useCertificationCatalog', () => ({
       'scenario-statuses',
       runId,
     ],
+    stepLog: (...args: unknown[]) => ['step-log', ...args],
   },
   useCertificationCatalog: jest.fn(),
   useCertificationSteps: jest.fn(),
@@ -81,6 +82,11 @@ jest.mock('./CertificationRunWithdrawAction', () => ({
 }));
 jest.mock('./CertificationAuthenticateForm', () => ({
   CertificationAuthenticateForm: () => <div data-testid="auth-form" />,
+}));
+jest.mock('./CertificationStepLog', () => ({
+  CertificationStepLog: (props: { scenarioId: number }) => (
+    <div data-testid="step-log">{props.scenarioId}</div>
+  ),
 }));
 
 const firstScenario = { scenarioId: 52 };
@@ -928,7 +934,7 @@ describe('CertificationPageExecution', () => {
       renderAuthenticated();
       select(1);
       fireEvent.click(executeButton());
-      handlers().onError(runState.error);
+      handlers().onError(runState.error, runState.mutate.mock.calls[0][0]);
 
       expect(refetch).toHaveBeenCalled();
       expect(within(rowOf('02 - 2nd Calendar is valid')).getByText('Not executed')).toBeTruthy();
@@ -974,6 +980,70 @@ describe('CertificationPageExecution', () => {
       expect((screen.getByLabelText('First begin date') as HTMLInputElement).value).toBe(
         '2026-08-01',
       );
+    });
+
+    it('shows the Step log for the selected scenario', () => {
+      renderAuthenticated();
+      expect(screen.getByTestId('step-log').textContent).toBe('52');
+      select(0);
+      expect(screen.getByTestId('step-log').textContent).toBe('52');
+    });
+
+    it('shows the Step log after the run was sent to review', () => {
+      mockRunState(false, { runId: 7, status: 'IN_REVIEW', canExecuteSteps: false });
+      renderAuthenticated();
+      expect(screen.getByTestId('step-log').textContent).toBe('52');
+    });
+
+    it('reloads the Step log after a step run', () => {
+      mockStepRuns({ 189: savedFailure });
+      renderAuthenticated();
+      select(0);
+      handlers().onSuccess(
+        {
+          stepId: 189,
+          status: 'success',
+          ranAt: '2026-10-16T10:00:00.000Z',
+          scenarioStatus: 'inprogress',
+          responseStatus: 200,
+          errors: [],
+        },
+        { teamId: 2, edfiTenantId: 10, runId: 7, stepId: 189, scenarioId: 52, body: {} },
+      );
+
+      expect(mockQueryClient.invalidateQueries).toHaveBeenCalledWith({
+        queryKey: ['step-log', 2, 7, 52],
+      });
+    });
+
+    it('reloads the Step log when the run result is unknown', () => {
+      renderAuthenticated();
+      select(0);
+      handlers().onError(new Error('timeout'), {
+        teamId: 2,
+        edfiTenantId: 10,
+        runId: 7,
+        stepId: 189,
+        scenarioId: 52,
+        body: {},
+      });
+
+      expect(mockQueryClient.invalidateQueries).toHaveBeenCalledWith({
+        queryKey: ['step-log', 2, 7, 52],
+      });
+    });
+
+    it('does not reload the Step log when the run is rejected with a 400', () => {
+      renderAuthenticated();
+      select(0);
+      handlers().onError(
+        { statusCode: 400, message: 'Bad Request' },
+        { teamId: 2, edfiTenantId: 10, runId: 7, stepId: 189, scenarioId: 52, body: {} },
+      );
+
+      expect(mockQueryClient.invalidateQueries).not.toHaveBeenCalledWith({
+        queryKey: ['step-log', 2, 7, 52],
+      });
     });
 
     it('has no leftover simulated results', () => {

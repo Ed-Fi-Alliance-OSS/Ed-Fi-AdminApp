@@ -44,6 +44,7 @@ import {
   CertificationStepNotice,
   stepNoticeStateOf,
 } from './CertificationStepNotice';
+import { CertificationStepLog } from './CertificationStepLog';
 import { CertificationStepResponseDetails } from './CertificationStepResponseDetails';
 import { teamSnapshotSource } from './useCertificationStepSnapshot';
 import { CertificationStepResult } from './CertificationStepResult';
@@ -162,12 +163,26 @@ export const CertificationPageExecution = () => {
       queryClient.invalidateQueries({
         queryKey: certificationQueryKeys.scenarioStatuses(variables.teamId, variables.runId),
       });
+      queryClient.invalidateQueries({
+        queryKey: certificationQueryKeys.stepLog(
+          variables.teamId,
+          variables.runId,
+          variables.scenarioId,
+        ),
+      });
     },
-    onError: (error: unknown) => {
+    onError: (error: unknown, variables: RunCertificationStepVariables) => {
       const kind = classifyRunError(error);
       if (kind.kind === 'unknown') {
         // A proxy timeout or dropped connection: the run may still have been saved.
         refetchStepRuns();
+        queryClient.invalidateQueries({
+          queryKey: certificationQueryKeys.stepLog(
+            variables.teamId,
+            variables.runId,
+            variables.scenarioId,
+          ),
+        });
       }
       if (kind.kind === 'unknown' || kind.statusCode === 409) {
         queryClient.invalidateQueries({
@@ -532,6 +547,15 @@ export const CertificationPageExecution = () => {
               Select Open on a row to load its dynamic parameters.
             </Text>
           )}
+
+          <Box mt={6}>
+            <CertificationStepLog
+              teamId={teamId}
+              edfiTenantId={edfiTenantId}
+              runId={runId}
+              scenarioId={selected.scenario.scenarioId}
+            />
+          </Box>
 
           <ButtonGroup mt={4} colorScheme="primary">
             <Button
