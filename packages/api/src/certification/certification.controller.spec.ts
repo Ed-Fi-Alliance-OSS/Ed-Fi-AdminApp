@@ -323,6 +323,16 @@ describe('CertificationController', () => {
       expect(logService.findStepLog).not.toHaveBeenCalled();
     });
 
+    it('rejects an offset too large to page to before loading the run', async () => {
+      const logService = makeLogService();
+
+      await expect(
+        make({}, logService).getStepLog(2, edfiTenant, 7, 20, 1e20, 50, validOdsIds),
+      ).rejects.toThrow(new BadRequestException('offset is too large.'));
+      expect(runsService.findTeamRun).not.toHaveBeenCalled();
+      expect(logService.findStepLog).not.toHaveBeenCalled();
+    });
+
     it.each([0, 201])('rejects a limit of %i before loading the run', async (limit) => {
       const logService = makeLogService();
 

@@ -319,6 +319,13 @@ describe('CertificationTeamRunsController', () => {
       expect(runsService.findRunEvents).not.toHaveBeenCalled();
     });
 
+    it('rejects an offset too large to page to', async () => {
+      await expect(controller.getEvents(2, 7, 1e20, 50, {})).rejects.toBeInstanceOf(
+        BadRequestException,
+      );
+      expect(runsService.findRunEvents).not.toHaveBeenCalled();
+    });
+
     it("checks certification:read on the run's own tenant", async () => {
       const tenantTenIds = new Set([5]);
       await controller.getEvents(2, 7, 0, 50, { [READ]: { 10: tenantTenIds, 11: true } } as never);

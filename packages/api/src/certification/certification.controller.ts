@@ -9,7 +9,6 @@ import {
 } from '@edanalytics/models';
 import { EdfiTenant, SbEnvironment } from '@edanalytics/models-server';
 import {
-  BadRequestException,
   Body,
   Controller,
   DefaultValuePipe,
@@ -39,6 +38,7 @@ import {
   CERT_TENANT_PATH,
   CERT_TENANT_SUBJECT,
 } from './certification-authorization';
+import { assertPage } from './assert-page';
 import { CertificationRunsService } from './certification-runs.service';
 import { CertificationStepRunsService } from './certification-step-runs.service';
 import { CertificationSupportInterceptor } from './certification-support.interceptor';
@@ -171,10 +171,7 @@ export class CertificationController {
     limit: number,
     @InjectFilter(CERT_READ) validOdsIds: Ids,
   ) {
-    if (offset < 0) throw new BadRequestException('offset must be 0 or more.');
-    if (limit < 1 || limit > CERT_STEP_LOG_MAX_LIMIT) {
-      throw new BadRequestException(`limit must be between 1 and ${CERT_STEP_LOG_MAX_LIMIT}.`);
-    }
+    assertPage(offset, limit, CERT_STEP_LOG_MAX_LIMIT);
     const { certificationRunId } = await this.findRun(teamId, edfiTenant, runId, validOdsIds);
     return this.stepRunsService.findStepLog({ certificationRunId, scenarioId }, { offset, limit });
   }

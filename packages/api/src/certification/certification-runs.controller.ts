@@ -8,7 +8,6 @@ import {
 } from '@edanalytics/models';
 import { EdfiTenant, SbEnvironment } from '@edanalytics/models-server';
 import {
-  BadRequestException,
   Body,
   Controller,
   DefaultValuePipe,
@@ -39,6 +38,7 @@ import {
   CERT_TENANT_PATH,
   CERT_TENANT_SUBJECT,
 } from './certification-authorization';
+import { assertPage } from './assert-page';
 import { CertificationRunsService } from './certification-runs.service';
 import { CertificationSupportInterceptor } from './certification-support.interceptor';
 import { setRetryAfterIfRecoverable } from './runtime-unavailable';
@@ -155,10 +155,7 @@ export class CertificationTeamRunsController {
     limit: number,
     @AuthCache() authorizationCache: AuthorizationCache,
   ) {
-    if (offset < 0) throw new BadRequestException('offset must be 0 or more.');
-    if (limit < 1 || limit > CERT_RUN_EVENTS_MAX_LIMIT) {
-      throw new BadRequestException(`limit must be between 1 and ${CERT_RUN_EVENTS_MAX_LIMIT}.`);
-    }
+    assertPage(offset, limit, CERT_RUN_EVENTS_MAX_LIMIT);
     const certificationRun = await this.findReadableRun(teamId, runId, authorizationCache);
     return this.runsService.findRunEvents(certificationRun.certificationRunId, { offset, limit });
   }
