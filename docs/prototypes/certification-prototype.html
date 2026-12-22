@@ -4576,7 +4576,7 @@ function startCertModal(appId){
         (D26). Ed-Fi provisions and operates the certification environment on the vendor's behalf, so a
         certification cannot be pointed at a self-hosted ODS/API instance (D6, FR4).</p></div>
   `, `<button class="btn ghost" data-act="cancel">Cancel</button>
-      <button class="btn" data-act="dostartcert" data-app="${appId}"${
+      <button class="btn" data-act="dostartcert" data-app="${esc(appId)}"${
         startable.length ? '' : ' disabled'}>Start certification</button>`);
 }
 
