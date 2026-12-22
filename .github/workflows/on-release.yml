@@ -1,0 +1,56 @@
+# SPDX-License-Identifier: Apache-2.0
+# Licensed to the Ed-Fi Alliance under one or more agreements.
+# The Ed-Fi Alliance licenses this file to you under the Apache License, Version 2.0.
+# See the LICENSE and NOTICES files in the project root for more information.
+
+name: On Release
+on:
+  release:
+    types:
+      - released
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  delete-pre-releases:
+    name: Delete Unnecessary Pre-Releases
+    if: github.event_name != 'release' || !github.event.release.prerelease
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - name: Checkout the repo
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Delete other pre-releases
+        shell: pwsh
+        run: |
+          $repo = "${{ github.repository }}"
+          $token = "${{ secrets.GITHUB_TOKEN }}"
+
+          $page = 1
+          $to_delete = @()
+          $gh_headers = @{
+              "Accept"        = "application/vnd.github+json"
+              "Authorization" = "Bearer $token"
+          }
+
+          Do {
+
+            $url = "https://api.github.com/repos/$repo/releases?per_page=100&page=$page"
+            $release_list = Invoke-RestMethod $url -Headers $gh_headers
+            $to_delete += $release_list | Where-Object { $_.tag_name -like "Pre-Release-*" -and $_.prerelease }
+
+            $page += 1
+          } While ($release_list.count -gt 0)
+
+          $deleted_count = 0
+          $to_delete | ForEach-Object {
+              "Deleting pre-release $($_.tag_name)" | Write-Output
+              Invoke-RestMethod -Method Delete -Uri $_.url -Headers $gh_headers
+              $deleted_count += 1
+          }
+          "Deleted $deleted_count pre-releases." | Write-Output

@@ -75,6 +75,10 @@ pwsh ./eng/release/tests/run-tests.ps1
 
 Attestations themselves are only created in GitHub Actions (`actions/attest` needs the workflow's OIDC token).
 
+#### Cleaning up pre-releases
+
+When a final release is published, `.github/workflows/on-release.yml` deletes GitHub pre-releases whose tags start with `Pre-Release-`, including their release assets. Git tags are not deleted. To clean up the historical 4.0.1 pre-releases, run **On Release** manually from the Actions tab after this workflow reaches the default branch. The manual run only deletes pre-releases tagged `Pre-Release-v4.0.1-*` or `v4.0.1-*`.
+
 #### Testing the release workflow on a fork
 
 1. Enable Actions on the fork, and merge the change to a branch there.
