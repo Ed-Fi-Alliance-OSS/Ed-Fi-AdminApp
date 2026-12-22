@@ -24,6 +24,7 @@ import {
   ScenarioStepError,
   StepCatalog,
   StepParameterCatalog,
+  StepRunLog,
   Team,
   User,
   UserTeamMembership,
@@ -88,6 +89,7 @@ import { CertificationRunEvent1794000000007 as PgsqlCertificationRunEvent1794000
 import { CatalogCertificationType1794000000008 as PgsqlCatalogCertificationType1794000000008 } from './migrations/pgsql/1794000000008-CatalogCertificationType';
 import { AddWithdrawnCertificationRunStatus1794000000009 as PgsqlAddWithdrawnCertificationRunStatus1794000000009 } from './migrations/pgsql/1794000000009-AddWithdrawnCertificationRunStatus';
 import { AddScenarioCatalogIsOptional1794000000010 as PgsqlAddScenarioCatalogIsOptional1794000000010 } from './migrations/pgsql/1794000000010-AddScenarioCatalogIsOptional';
+import { StepRunLog1794000000011 as PgsqlStepRunLog1794000000011 } from './migrations/pgsql/1794000000011-StepRunLog';
 
 // MSSQL migrations
 import { Initial1688158300508 as MssqlInitial1688158300508 } from './migrations/mssql/1687190483471-initial';
@@ -144,6 +146,7 @@ import { CertificationRunEvent1794000000007 as MssqlCertificationRunEvent1794000
 import { CatalogCertificationType1794000000008 as MssqlCatalogCertificationType1794000000008 } from './migrations/mssql/1794000000008-CatalogCertificationType';
 import { AddWithdrawnCertificationRunStatus1794000000009 as MssqlAddWithdrawnCertificationRunStatus1794000000009 } from './migrations/mssql/1794000000009-AddWithdrawnCertificationRunStatus';
 import { AddScenarioCatalogIsOptional1794000000010 as MssqlAddScenarioCatalogIsOptional1794000000010 } from './migrations/mssql/1794000000010-AddScenarioCatalogIsOptional';
+import { StepRunLog1794000000011 as MssqlStepRunLog1794000000011 } from './migrations/mssql/1794000000011-StepRunLog';
 
 // Get migrations based on database engine
 const getPostgreSQLMigrations = () => [
@@ -200,6 +203,7 @@ const getPostgreSQLMigrations = () => [
   PgsqlCatalogCertificationType1794000000008,
   PgsqlAddWithdrawnCertificationRunStatus1794000000009,
   PgsqlAddScenarioCatalogIsOptional1794000000010,
+  PgsqlStepRunLog1794000000011,
 ];
 
 const getMSSQLMigrations = () => [
@@ -257,6 +261,7 @@ const getMSSQLMigrations = () => [
   MssqlCatalogCertificationType1794000000008,
   MssqlAddWithdrawnCertificationRunStatus1794000000009,
   MssqlAddScenarioCatalogIsOptional1794000000010,
+  MssqlStepRunLog1794000000011,
 ];
 
 const getDatabaseConfig = (): PostgresDataSourceOptions | SqlServerDataSourceOptions => {
@@ -288,6 +293,7 @@ const getDatabaseConfig = (): PostgresDataSourceOptions | SqlServerDataSourceOpt
     CertificationRunScenario,
     ScenarioStep,
     ScenarioStepError,
+    StepRunLog,
     AuditLog,
   ];
 

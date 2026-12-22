@@ -6,6 +6,7 @@ import {
   CertificationRunComment,
   CertificationRunEvent,
   ScenarioStep,
+  StepRunLog,
 } from '@edanalytics/models-server';
 import { Logger, NotFoundException } from '@nestjs/common';
 import { ValidationHttpException } from '../utils';
@@ -76,6 +77,7 @@ const makeTransactionalDb = (initialStatus: string) => {
     [CertificationRunEvent.name]: { insert: eventInsert },
     [CatalogVersion.name]: { findOne: catalogVersionFindOne },
   };
+  const getRepository = jest.fn((entity: { name: string }) => em[entity.name]);
   const dataSource = {
     transaction: jest.fn(async (work) => {
       const before = {
@@ -84,7 +86,7 @@ const makeTransactionalDb = (initialStatus: string) => {
         events: [...state.events],
       };
       try {
-        return await work({ getRepository: (entity: { name: string }) => em[entity.name] });
+        return await work({ getRepository });
       } catch (error) {
         state.status = before.status;
         state.comments = before.comments;
@@ -100,6 +102,7 @@ const makeTransactionalDb = (initialStatus: string) => {
     eventInsert,
     snapshotUpdate,
     catalogVersionFindOne,
+    getRepository,
     dataSource,
   };
 };
@@ -230,6 +233,7 @@ describe('CertificationReviewService.decide', () => {
       { certificationRunId: 7 },
       { responseSnapshot: null },
     );
+    expect(db.getRepository).not.toHaveBeenCalledWith(StepRunLog);
   });
 
   it('rejects with a comment and clears the response snapshots', async () => {
@@ -243,6 +247,7 @@ describe('CertificationReviewService.decide', () => {
       { certificationRunId: 7 },
       { responseSnapshot: null },
     );
+    expect(db.getRepository).not.toHaveBeenCalledWith(StepRunLog);
   });
 
   it('saves the comment before the transition and links it', async () => {

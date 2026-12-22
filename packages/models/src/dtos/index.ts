@@ -10,6 +10,7 @@ export * from './certification-review.dto';
 export * from './certification-run-event.dto';
 export * from './certification-readiness';
 export * from './certification-step-run.dto';
+export * from './certification-step-log.dto';
 export * from './edfi-admin-api.dto';
 export * from './edfi-admin-api.v2.dto';
 export * from './edfi-admin-api.v3.dto';

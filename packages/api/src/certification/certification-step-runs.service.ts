@@ -7,7 +7,10 @@ import {
   CertificationStepSnapshotDto,
   CertStepErrorKind,
   canExecuteSteps,
+  CERT_FORMER_USER_NAME,
+  CertificationStepLogPageDto,
   toCertificationScenarioStatusesDto,
+  toCertificationStepLogPageDto,
   toCertificationStepRunsDto,
   toCertificationStepSnapshotDto,
 } from '@edanalytics/models';
@@ -16,6 +19,8 @@ import {
   CertificationRunScenario,
   ScenarioStep,
   ScenarioStepError,
+  StepRunLog,
+  User,
 } from '@edanalytics/models-server';
 import { Injectable, NotFoundException } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
@@ -66,7 +71,44 @@ export class CertificationStepRunsService {
     private readonly stepRunRepository: Repository<ScenarioStep>,
     @InjectRepository(ScenarioStepError)
     private readonly stepErrorRepository: Repository<ScenarioStepError>,
+    @InjectRepository(StepRunLog)
+    private readonly stepRunLogRepository: Repository<StepRunLog>,
   ) {}
+
+  async findStepLog(
+    params: FindStepRunsParams,
+    page: { offset: number; limit: number },
+  ): Promise<CertificationStepLogPageDto> {
+    const [entries, total] = await this.stepRunLogRepository
+      .createQueryBuilder('log')
+      .leftJoinAndSelect('log.step', 'step')
+      .leftJoinAndMapOne('log.user', User, 'user', 'user.id = log.userId')
+      .where('log.certificationRunId = :certificationRunId', {
+        certificationRunId: params.certificationRunId,
+      })
+      .andWhere('log.scenarioId = :scenarioId', { scenarioId: params.scenarioId })
+      .orderBy('log.ranAt', 'DESC')
+      .addOrderBy('log.stepRunLogId', 'DESC')
+      .offset(page.offset)
+      .limit(page.limit)
+      .getManyAndCount();
+
+    return toCertificationStepLogPageDto({
+      total,
+      items: entries.map((entry) => {
+        const { step, user } = entry as StepRunLog & { user?: User | null };
+        return {
+          entryId: entry.stepRunLogId,
+          stepId: entry.stepId,
+          stepName: step.displayName?.trim() || step.stepName,
+          status: entry.status,
+          responseStatus: entry.responseStatus,
+          ranAt: entry.ranAt.toISOString(),
+          ranBy: user?.displayName ?? CERT_FORMER_USER_NAME,
+        };
+      }),
+    });
+  }
 
   async findStepRuns(params: FindStepRunsParams): Promise<CertificationStepRunsDto> {
     const { certificationRunId, scenarioId } = params;

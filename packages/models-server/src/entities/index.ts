@@ -26,4 +26,5 @@ export * from './cert-certification-run-event.entity';
 export * from './cert-certification-run-scenario.entity';
 export * from './cert-scenario-step.entity';
 export * from './cert-scenario-step-error.entity';
+export * from './cert-step-run-log.entity';
 export * from './audit-log.entity';

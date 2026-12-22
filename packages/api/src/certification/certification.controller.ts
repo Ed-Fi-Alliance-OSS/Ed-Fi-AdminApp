@@ -1,4 +1,6 @@
 import {
+  CERT_STEP_LOG_DEFAULT_LIMIT,
+  CERT_STEP_LOG_MAX_LIMIT,
   GetSessionDataDto,
   Ids,
   PostCertificationRunWithdrawDto,
@@ -9,6 +11,7 @@ import { EdfiTenant, SbEnvironment } from '@edanalytics/models-server';
 import {
   Body,
   Controller,
+  DefaultValuePipe,
   Get,
   Header,
   HttpCode,
@@ -35,6 +38,7 @@ import {
   CERT_TENANT_PATH,
   CERT_TENANT_SUBJECT,
 } from './certification-authorization';
+import { assertPage } from './assert-page';
 import { CertificationRunsService } from './certification-runs.service';
 import { CertificationStepRunsService } from './certification-step-runs.service';
 import { CertificationSupportInterceptor } from './certification-support.interceptor';
@@ -77,6 +81,7 @@ export class CertificationController {
     @Body() body: PostCertificationStepRunDto,
     @InjectFilter(CERT_RUN) validOdsIds: Ids,
     @Res({ passthrough: true }) res: Response,
+    @ReqUser() session: GetSessionDataDto,
   ) {
     const certificationRun = await this.findRun(teamId, edfiTenant, runId, validOdsIds);
     try {
@@ -87,6 +92,7 @@ export class CertificationController {
         stepId,
         token: body.token,
         inputs: body.inputs,
+        userId: session.id,
       });
       return toCertificationStepRunDto(result);
     } catch (error) {
@@ -151,6 +157,23 @@ export class CertificationController {
   ) {
     const { certificationRunId } = await this.findRun(teamId, edfiTenant, runId, validOdsIds);
     return this.stepRunsService.findStepRuns({ certificationRunId, scenarioId });
+  }
+
+  @Get('step-log')
+  @Authorize({ privilege: CERT_READ, subject: CERT_TENANT_SUBJECT })
+  async getStepLog(
+    @Param('teamId', new ParseIntPipe()) teamId: number,
+    @ReqEdfiTenant() edfiTenant: EdfiTenant,
+    @Param('runId', new ParseIntPipe()) runId: number,
+    @Query('scenarioId', new ParseIntPipe()) scenarioId: number,
+    @Query('offset', new DefaultValuePipe(0), new ParseIntPipe()) offset: number,
+    @Query('limit', new DefaultValuePipe(CERT_STEP_LOG_DEFAULT_LIMIT), new ParseIntPipe())
+    limit: number,
+    @InjectFilter(CERT_READ) validOdsIds: Ids,
+  ) {
+    assertPage(offset, limit, CERT_STEP_LOG_MAX_LIMIT);
+    const { certificationRunId } = await this.findRun(teamId, edfiTenant, runId, validOdsIds);
+    return this.stepRunsService.findStepLog({ certificationRunId, scenarioId }, { offset, limit });
   }
 
   /** The run's status and its scenario statuses (AC-689, AC-649). Read-only, needs no token. */

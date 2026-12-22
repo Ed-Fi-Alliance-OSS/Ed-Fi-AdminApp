@@ -3,6 +3,7 @@ import {
   CatalogVersion,
   CertificationRun,
   CertificationRunEvent,
+  StepRunLog,
 } from '@edanalytics/models-server';
 import { In, Not } from 'typeorm';
 import { moveOpenRunsToActiveVersion } from './certification-run-version';
@@ -121,6 +122,11 @@ describe('moveOpenRunsToActiveVersion', () => {
     await expect(moveOpenRunsToActiveVersion(em as never, SIS_V5)).resolves.toEqual([]);
     expect(update).not.toHaveBeenCalled();
     expect(insert).not.toHaveBeenCalled();
+  });
+
+  it('leaves the step log alone', async () => {
+    await moveOpenRunsToActiveVersion(em as never, SIS_V5);
+    expect(em.getRepository).not.toHaveBeenCalledWith(StepRunLog);
   });
 
   it('never writes the run status or statusChangedAt', async () => {
