@@ -75,7 +75,6 @@ export class CertificationStepRunsService {
     private readonly stepRunLogRepository: Repository<StepRunLog>,
   ) {}
 
-  // Earlier catalog versions' entries are not read.
   async findStepLog(
     params: FindStepRunsParams,
     page: { offset: number; limit: number },

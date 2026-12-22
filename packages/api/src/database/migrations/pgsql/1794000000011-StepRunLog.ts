@@ -1,6 +1,5 @@
 import { MigrationInterface, QueryRunner } from 'typeorm';
 
-// No FK on userId, so a deleted user's entries never change.
 export class StepRunLog1794000000011 implements MigrationInterface {
   name = 'StepRunLog1794000000011';
 

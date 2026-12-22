@@ -7,6 +7,8 @@ import {
   NotFoundException,
   ServiceUnavailableException,
 } from '@nestjs/common';
+import { SELF_DECLARED_DEPS_METADATA } from '@nestjs/common/constants';
+import { getRepositoryToken } from '@nestjs/typeorm';
 import {
   CertificationRun,
   CertificationRunComment,
@@ -841,7 +843,13 @@ describe('CertificationService.runStep', () => {
 
     await expect(run()).rejects.toThrow('database unavailable');
 
+    expect(dataSource.transaction).toHaveBeenCalledTimes(1);
     expect(em[StepRunLog.name].insert).toHaveBeenCalledTimes(1);
+    const injectedTokens = (
+      Reflect.getMetadata(SELF_DECLARED_DEPS_METADATA, CertificationService) as { param: unknown }[]
+    ).map((dependency) => dependency.param);
+    expect(injectedTokens).toContain(getRepositoryToken(ScenarioStep));
+    expect(injectedTokens).not.toContain(getRepositoryToken(StepRunLog));
   });
 
   describe('MTSS steps', () => {
