@@ -4210,7 +4210,7 @@ function rejectedUploadModal(sub, type, name, errors, canRetry){
     <div class="muted">The rejection itself is recorded in audit history, so a vendor asking
       "did my upload land?" has an answer.</div>`,
     `<button class="btn ghost" data-act="cancel">Close</button>${canRetry
-      ? `<button class="btn" data-act="retryupload" data-sub="${sub.id}" data-type="${type}">Try another file</button>` : ''}`);
+      ? `<button class="btn" data-act="retryupload" data-sub="${sub.id}" data-type="${esc(type)}">Try another file</button>` : ''}`);
 }
 
 const VARIANT_LABELS = {
@@ -4240,7 +4240,7 @@ function assessmentsUploadModal(sub, type, assessment){
     ${cur ? `<div class="banner"><h3>This creates version ${cur.v + 1}</h3>
       <p>Prior versions remain in audit history, and runs that pinned v${cur.v} are marked stale (D14, FR11).</p></div>` : ''}
   `, `<button class="btn ghost" data-act="cancel">Cancel</button>
-      <button class="btn" data-act="douploadconfirm" data-sub="${sub.id}" data-type="${type}"${
+      <button class="btn" data-act="douploadconfirm" data-sub="${sub.id}" data-type="${esc(type)}"${
         assessment ? ` data-assessment="${esc(assessment)}"` : ''}>${cur ? 'Replace artifact' : 'Upload artifact'}</button>`);
 }
 function uploadModal(sub, type, assessment){
@@ -4264,7 +4264,7 @@ function uploadModal(sub, type, assessment){
       <p>Prior versions remain visible in audit history, and any run that pinned v${cur.v} keeps pointing at
       v${cur.v} — it will simply be marked stale (D14, FR11).</p></div>` : ''}
   `, `<button class="btn ghost" data-act="cancel">Cancel</button>
-      <button class="btn" data-act="douploadconfirm" data-sub="${sub.id}" data-type="${type}">
+      <button class="btn" data-act="douploadconfirm" data-sub="${sub.id}" data-type="${esc(type)}">
         ${cur ? 'Replace artifact' : 'Upload artifact'}</button>`);
 }
 function suggestName(sub, type, cur){
@@ -4545,7 +4545,7 @@ function decisionModal(sub, kind){
       <div class="help err" id="reasonErr"></div></div>
   `, `<button class="btn ghost" data-act="cancel">Cancel</button>
       <button class="btn ${kind === 'rejected' ? 'red' : ''}" data-act="dodecide"
-        data-kind="${kind}" data-sub="${sub.id}">${kind === 'approved' ? 'Approve' : 'Reject'}</button>`);
+        data-kind="${esc(kind)}" data-sub="${sub.id}">${kind === 'approved' ? 'Approve' : 'Reject'}</button>`);
 }
 /* FR5 / D26 — start certification for one application. Everything that identifies
    the product is inherited from the application and shown locked; the only decision

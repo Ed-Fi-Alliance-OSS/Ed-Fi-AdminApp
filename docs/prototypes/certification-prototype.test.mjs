@@ -8,7 +8,7 @@ import { readFileSync } from 'node:fs';
    without the harness needing to know what exists. */
 export function loadPrototype(){
   const html = readFileSync(new URL('./certification-prototype.html', import.meta.url), 'utf8');
-  const js = html.match(/<script>([\s\S]*)<\/script>/)[1];
+  const js = html.match(/<script\b[^>]*>([\s\S]*)<\/script\s*>/i)[1];
 
   const noop = () => {};
   const el = {
