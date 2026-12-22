@@ -18,7 +18,6 @@ export class CertificationStepLogEntryDto {
   @Expose()
   status: CertStepStatus;
 
-  /** HTTP status of the Ed-Fi API response; null when the request was never sent. */
   @Expose()
   responseStatus: number | null;
 

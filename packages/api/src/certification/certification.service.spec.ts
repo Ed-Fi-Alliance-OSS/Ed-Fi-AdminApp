@@ -837,7 +837,7 @@ describe('CertificationService.runStep', () => {
     expect(em[StepRunLog.name].insert).not.toHaveBeenCalled();
   });
 
-  it('writes the entry through the transaction so a failure rolls it back', async () => {
+  it('writes the entry only through the transaction manager', async () => {
     (readBrunoReport as jest.Mock).mockResolvedValue(fixture('partial-record'));
     em[ScenarioStepError.name].save.mockRejectedValue(new Error('database unavailable'));
 
