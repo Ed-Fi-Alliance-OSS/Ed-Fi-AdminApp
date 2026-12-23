@@ -2,6 +2,7 @@ import { Logger } from '@nestjs/common';
 import { PostSbEnvironmentDto, OdsApiMeta } from '@edanalytics/models';
 import axios from 'axios';
 import { ValidationHttpException } from './customExceptions';
+import { CONNECTION_ERROR_CODES } from './connection-error-codes';
 import config from 'config';
 import {
   fetchAdminApiTenancy,
@@ -22,7 +23,9 @@ export class OdsApiUnreachableException extends ValidationHttpException {
 }
 
 const isNoResponseError = (error: unknown): error is Error =>
-  axios.isAxiosError(error) && !error.response;
+  axios.isAxiosError(error) &&
+  !error.response &&
+  (isTimeoutError(error) || CONNECTION_ERROR_CODES.includes(error.code ?? ''));
 
 const throwDiscoveryError = (
   error: unknown,

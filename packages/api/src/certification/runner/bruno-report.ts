@@ -6,6 +6,7 @@ import {
   CertStepStatus,
 } from '@edanalytics/models';
 import * as fs from 'fs';
+import { CONNECTION_ERROR_CODES } from '../../utils/connection-error-codes';
 import { CAPTURE_VARS_FILE, RESTORE_VARS_FILE } from './bridge-requests';
 import { CapturedVars, sanitizeCapturedVars } from './captured-vars';
 import {
@@ -55,15 +56,6 @@ export interface ParsedBrunoReport {
 export const INCOMPLETE_RUN_MESSAGE =
   "The step didn't finish. Try again; if it keeps happening, contact your Admin App administrator.";
 
-const CONNECTION_ERROR_CODES = [
-  'ECONNREFUSED',
-  'ENOTFOUND',
-  'EAI_AGAIN',
-  'ETIMEDOUT',
-  'ECONNRESET',
-  'EHOSTUNREACH',
-  'ENETUNREACH',
-];
 const CONNECTION_ERROR_PATTERN = new RegExp(`\\b(${CONNECTION_ERROR_CODES.join('|')})\\b`);
 
 const MAX_MESSAGE_LENGTH = 1000;

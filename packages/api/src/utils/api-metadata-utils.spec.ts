@@ -8,9 +8,9 @@ import {
   fetchAdminApiInfo,
   validateAdminApiUrl,
   resolveTenantNames,
+  OdsApiUnreachableException,
 } from './api-metadata-utils';
 import { ValidationHttpException } from './customExceptions';
-import { OdsApiUnreachableException } from './api-metadata-utils';
 import { OdsApiMeta, PostSbEnvironmentDto } from '@edanalytics/models';
 import axios from 'axios';
 
@@ -353,6 +353,22 @@ describe('api-metadata-utils', () => {
           'Connection to Ed-Fi API Discovery URL timed out. Please ensure the URL is correct and the server is reachable.',
         );
       });
+
+      it.each([
+        ['a TLS error', 'self-signed certificate', 'DEPTH_ZERO_SELF_SIGNED_CERT'],
+        ['too many redirects', 'Maximum number of redirects exceeded', 'ERR_FR_TOO_MANY_REDIRECTS'],
+        ['an unsupported protocol', 'Unsupported protocol ftp:', 'ERR_BAD_REQUEST'],
+      ])(
+        'keeps a plain ValidationHttpException for %s with no response',
+        async (_, message, code) => {
+          mockedAxios.get.mockRejectedValue(axiosError(message, code));
+
+          const error = await fetchOdsApiMetadata(dto).catch((e) => e);
+
+          expect(error).toBeInstanceOf(ValidationHttpException);
+          expect(error).not.toBeInstanceOf(OdsApiUnreachableException);
+        },
+      );
 
       it('keeps a plain ValidationHttpException when the server answered with an error', async () => {
         mockedAxios.get.mockRejectedValue(
