@@ -5,6 +5,7 @@ import * as os from 'os';
 import * as path from 'path';
 import {
   cleanMessage,
+  connectionErrorReport,
   INCOMPLETE_RUN_MESSAGE,
   incompleteRunReport,
   parseBrunoReport,
@@ -510,5 +511,17 @@ describe('cleanMessage', () => {
       observed: null,
       message: INCOMPLETE_RUN_MESSAGE,
     });
+  });
+});
+
+describe('connectionErrorReport', () => {
+  it('connectionErrorReport builds the unreachable report and redacts the token', () => {
+    const result = connectionErrorReport(`connect ECONNREFUSED ${TOKEN}`, TOKEN);
+
+    expect(result.outcome).toBe('unreachable');
+    expect(result.complete).toBe(false);
+    expect(result.errors).toEqual([
+      exception("Couldn't reach the Ed-Fi API: connect ECONNREFUSED [REDACTED]", null),
+    ]);
   });
 });

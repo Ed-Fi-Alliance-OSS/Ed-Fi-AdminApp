@@ -53,13 +53,14 @@ import { InjectRepository } from '@nestjs/typeorm';
 import config from 'config';
 import fs from 'fs';
 import { DataSource, EntityManager, FindOptionsWhere, In, IsNull, Not, Repository } from 'typeorm';
-import { ValidationHttpException } from '../utils';
+import { OdsApiUnreachableException, ValidationHttpException } from '../utils';
 import { ArtifactService } from './artifact/artifact.service';
 import { CertificationTarget, CertificationTargetService } from './certification-target.service';
 import { RunLimiter } from './run-limiter';
 import { buildBrunoArgs, runBrunoCli } from './runner/bruno-cli';
 import {
   cleanMessage,
+  connectionErrorReport,
   ParsedBrunoReport,
   parseBrunoReport,
   readBrunoReport,
@@ -383,12 +384,6 @@ export class CertificationService {
       throw new ValidationHttpException(...inputErrors);
     }
 
-    const target = await this.targetService.resolve({
-      sbEnvironment: params.sbEnvironment,
-      edfiTenant: params.edfiTenant,
-      odsId: certificationRun.odsId,
-    });
-
     const slot = this.runLimiter.tryAcquire(
       `${certificationRun.certificationRunId}:${step.scenarioId}`,
     );
@@ -399,7 +394,7 @@ export class CertificationService {
       artifactCommit: this.artifactService.currentCommit,
     };
     try {
-      const parsed = await this.execute(step, certificationRun, target, params, {
+      const parsed = await this.resolveAndExecute(step, certificationRun, params, {
         collectionRoot,
         injectedVars,
       });
@@ -415,6 +410,28 @@ export class CertificationService {
     } finally {
       slot.release();
     }
+  }
+
+  private async resolveAndExecute(
+    step: StepCatalog,
+    certificationRun: CertificationRun,
+    params: RunStepParams,
+    context: { collectionRoot: string; injectedVars: CapturedVars },
+  ): Promise<ParsedBrunoReport> {
+    let target: CertificationTarget;
+    try {
+      target = await this.targetService.resolve({
+        sbEnvironment: params.sbEnvironment,
+        edfiTenant: params.edfiTenant,
+        odsId: certificationRun.odsId,
+      });
+    } catch (error) {
+      if (!(error instanceof OdsApiUnreachableException)) throw error;
+      return error.reason.timedOut
+        ? timeoutReport(positiveNumber(config.EDFI_URLS_TIMEOUT_MS, 5000))
+        : connectionErrorReport(error.reason.detail, params.token);
+    }
+    return this.execute(step, certificationRun, target, params, context);
   }
 
   /** The catalog is the allowlist: only enabled, runnable steps of the run's own, current catalog version run. */

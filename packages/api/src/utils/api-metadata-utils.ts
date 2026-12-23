@@ -12,6 +12,29 @@ import {
 
 const logger = new Logger('api-metadata-utils');
 
+export class OdsApiUnreachableException extends ValidationHttpException {
+  constructor(
+    error: { field: string; message: string },
+    readonly reason: { timedOut: boolean; detail: string },
+  ) {
+    super(error);
+  }
+}
+
+const isNoResponseError = (error: unknown): error is Error =>
+  axios.isAxiosError(error) && !error.response;
+
+const throwDiscoveryError = (
+  error: unknown,
+  validation: { field: string; message: string },
+  timedOut: boolean,
+): never => {
+  if (isNoResponseError(error)) {
+    throw new OdsApiUnreachableException(validation, { timedOut, detail: error.message });
+  }
+  throw new ValidationHttpException(validation);
+};
+
 /**
  * Shape of the Admin API root/info endpoint response.
  * Only the fields consumed by this module are modeled here. Extends
@@ -169,16 +192,24 @@ export const fetchOdsApiMetadata = async (createSbEnvironmentDto: PostSbEnvironm
   } catch (error) {
     if (isTimeoutError(error)) {
       logger.warn(`Timeout error fetching ODS API metadata from ${odsApiDiscoveryUrl}:`, error);
-      throw new ValidationHttpException({
-        field: 'odsApiDiscoveryUrl',
-        message: `Connection to Ed-Fi API Discovery URL timed out. Please ensure the URL is correct and the server is reachable.`,
-      });
+      throwDiscoveryError(
+        error,
+        {
+          field: 'odsApiDiscoveryUrl',
+          message: `Connection to Ed-Fi API Discovery URL timed out. Please ensure the URL is correct and the server is reachable.`,
+        },
+        true,
+      );
     } else {
       logger.warn(`Error fetching ODS API metadata from ${odsApiDiscoveryUrl}:`, error);
-      throw new ValidationHttpException({
-        field: 'odsApiDiscoveryUrl',
-        message: `Failed to connect to Ed-Fi API Discovery URL. Please check the URL and ensure it is valid.`,
-      });
+      throwDiscoveryError(
+        error,
+        {
+          field: 'odsApiDiscoveryUrl',
+          message: `Failed to connect to Ed-Fi API Discovery URL. Please check the URL and ensure it is valid.`,
+        },
+        false,
+      );
     }
   }
 };

@@ -154,6 +154,11 @@ export const timeoutReport = (timeoutMs: number): ParsedBrunoReport =>
     ),
   ]);
 
+export const connectionErrorReport = (error: unknown, token: string): ParsedBrunoReport =>
+  unreachableReport([
+    exceptionError(`Couldn't reach the Ed-Fi API: ${cleanMessage(error, token)}`, null),
+  ]);
+
 const isUnreachableStep = (step: ReportResult): boolean =>
   typeof step.response?.status !== 'number' &&
   CONNECTION_ERROR_PATTERN.test(typeof step.error === 'string' ? step.error : '');
@@ -298,9 +303,7 @@ export const parseBrunoReport = (
   }
 
   if (isUnreachableStep(step)) {
-    return unreachableReport([
-      exceptionError(`Couldn't reach the Ed-Fi API: ${cleanMessage(step.error, token)}`, null),
-    ]);
+    return connectionErrorReport(step.error, token);
   }
 
   const exceptions = collectExceptions(step, token);
