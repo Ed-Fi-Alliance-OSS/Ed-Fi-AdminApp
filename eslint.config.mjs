@@ -28,6 +28,7 @@ export default [
       '**/tests/e2e/.features-gen',
       '**/packages/api/certification',
       '**/.nx',
+      'docs/prototypes',
     ],
   },
   ...fixupConfigRules(

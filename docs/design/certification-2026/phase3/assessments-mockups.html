@@ -1,0 +1,1218 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Assessments certification: mockups for AC-705, AC-667, AC-740, AC-670 and AC-741</title>
+<style>
+  :root {
+    --gray-50: #F7FAFC;
+    --gray-100: #EDF2F7;
+    --gray-200: #E2E8F0;
+    --gray-300: #CBD5E0;
+    --gray-400: #A0AEC0;
+    --gray-500: #718096;
+    --gray-600: #4A5568;
+    --gray-700: #2D3748;
+    --gray-800: #1A202C;
+    --primary-50: #F5FAF5;
+    --primary-100: #CCE6CC;
+    --primary-500: #298F7B;
+    --primary-600: #007878;
+    --primary-700: #00615D;
+    --blue-100: #C2DCF5;
+    --blue-500: #1C72BB;
+    --blue-600: #0C62A3;
+    --blue-800: #003D60;
+    --cyan-100: #C4F1F9;
+    --cyan-800: #086F83;
+    --green-100: #C6F6D5;
+    --green-500: #38A169;
+    --green-600: #2F855A;
+    --green-800: #22543D;
+    --red-50: #FFF5F5;
+    --red-100: #FED7D7;
+    --red-500: #E53E3E;
+    --red-600: #C53030;
+    --red-800: #822727;
+    --orange-100: #FEEBC8;
+    --orange-500: #DD6B20;
+    --orange-600: #C05621;
+    --orange-800: #7B341E;
+    --purple-100: #E9D8FD;
+    --purple-800: #44337A;
+    --foreground-bg: #fbfbfb;
+    --background-bg: #f2f2f2;
+    --font: -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif;
+    --mono: SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; }
+  body { font-family: var(--font); color: var(--gray-800); font-size: 16px; line-height: 1.5; display: flex; background: #3a3f47; }
+
+  /* ---------- Mockup chrome (not part of Admin App) ---------- */
+  .mk-side { flex: 0 0 250px; background: #23272e; color: #e6e9ee; padding: 18px 14px; overflow-y: auto; }
+  .mk-side h1 { font-size: 15px; margin: 0 0 4px; color: #fff; }
+  .mk-side .mk-sub { font-size: 12px; color: #a9b1bd; margin-bottom: 16px; }
+  .mk-side ol { list-style: none; margin: 0; padding: 0; }
+  .mk-side li.mk-group { font-size: 11px; text-transform: uppercase; letter-spacing: 0.08em; color: #7fd1c4; font-weight: 700; margin: 16px 10px 4px; }
+  .mk-side li.mk-group:first-child { margin-top: 0; }
+  .mk-side li button { all: unset; display: flex; gap: 10px; width: 100%; padding: 7px 10px; border-radius: 6px; cursor: pointer; font-size: 13.5px; line-height: 1.35; }
+  .mk-side li button:hover { background: #2f343c; }
+  .mk-side li button[aria-current="true"] { background: #0d5c5c; color: #fff; }
+  .mk-side .mk-num { flex: 0 0 20px; font-weight: 700; color: #7fd1c4; }
+  .mk-side li button[aria-current="true"] .mk-num { color: #fff; }
+  .mk-side .mk-legend { margin-top: 18px; font-size: 12px; color: #a9b1bd; border-top: 1px solid #3a3f47; padding-top: 12px; }
+  .mk-main { flex: 1 1 auto; display: flex; flex-direction: column; min-width: 0; }
+  .mk-caption { background: #fff8db; border-bottom: 1px solid #e8d98f; padding: 10px 18px; font-size: 13.5px; color: #4a3d00; max-height: 40vh; overflow-y: auto; }
+  .mk-caption strong { color: #2b2300; }
+  .mk-caption .mk-story { display: inline-block; font-family: var(--mono); font-size: 12px; background: #2b2300; color: #fff8db; border-radius: 4px; padding: 1px 6px; margin-right: 6px; }
+  .mk-caption ul { margin: 6px 0 0; padding-left: 18px; }
+  .mk-caption li { margin: 2px 0; }
+  .mk-caption .mk-guess { font-weight: 700; color: #8a5a00; }
+  .mk-toggle { display: inline-flex; flex-wrap: wrap; gap: 0; margin-top: 8px; border: 1px solid #c9b860; border-radius: 6px; overflow: hidden; }
+  .mk-toggle button { all: unset; cursor: pointer; padding: 3px 10px; font-size: 12.5px; background: #fffdf0; }
+  .mk-toggle button + button { border-left: 1px solid #c9b860; }
+  .mk-toggle button[aria-pressed="true"] { background: #2b2300; color: #fff8db; }
+
+  /* ---------- Admin App shell ---------- */
+  .app { flex: 1 1 auto; display: flex; flex-direction: column; min-height: 0; position: relative; background: var(--foreground-bg); }
+  .appbar { display: flex; justify-content: space-between; align-items: center; padding: 4px 12px; background: var(--foreground-bg); z-index: 2; }
+  .appbar .logo { display: flex; align-items: center; gap: 8px; }
+  .logo-mark { height: 34px; padding: 0 10px; border-radius: 6px; background: var(--primary-600); color: #fff; font-weight: 800; display: flex; align-items: center; letter-spacing: 0.02em; font-size: 15px; }
+  .logo-text { font-weight: 700; color: var(--gray-700); font-size: 15px; }
+  .team-name { border-left: 1px solid var(--gray-300); margin-left: 0.9ch; padding-left: 1.5ch; font-weight: 600; font-size: 18px; color: var(--gray-600); line-height: 1.3; }
+  .team-name:empty { display: none; }
+  .avatar { width: 32px; height: 32px; border-radius: 50%; background: var(--primary-500); color: #fff; display: flex; align-items: center; justify-content: center; font-size: 13px; font-weight: 600; }
+  .app-body { flex: 1 1 auto; display: flex; min-height: 0; }
+  .nav { flex: 0 0 210px; background: var(--foreground-bg); padding: 32px 0 12px; overflow-y: auto; }
+  .nav h3 { font-size: 16px; color: var(--gray-600); font-weight: 600; margin: 16px 0 8px; padding: 0 12px; }
+  .nav a { display: flex; align-items: center; gap: 8px; padding: 6px 12px 6px 23px; color: var(--gray-800); text-decoration: none; border-left: 2px solid transparent; border-right: 2px solid transparent; }
+  .nav a:hover { background: var(--gray-100); }
+  .nav a.active { color: var(--primary-600); border-left-color: var(--primary-600); border-right-color: var(--primary-600); background: var(--gray-100); font-weight: 700; }
+  .nav svg { width: 18px; height: 18px; flex: 0 0 18px; }
+  .content { flex: 1 1 auto; background: var(--background-bg); border: 1px solid var(--gray-200); border-top-left-radius: 6px; box-shadow: inset 0 2px 6px rgba(0,0,0,0.06); overflow: auto; }
+  .content-inner { padding: 12px calc(4vw + 0.5em) 32px; min-width: 35em; }
+  .banner-top { margin-bottom: 12px; }
+  .crumbs { font-size: 14px; color: var(--gray-600); margin-bottom: 20px; }
+  .crumbs a { color: var(--gray-600); text-decoration: none; }
+  .crumbs a:hover { text-decoration: underline; }
+  .crumbs .sep { margin: 0 0.35em; }
+  .crumbs .current { font-weight: 600; }
+  .page-head { display: flex; justify-content: space-between; align-items: flex-end; }
+  .page-head h1 { font-size: 24px; color: var(--gray-700); margin: 0 0 8px; font-weight: 700; line-height: 1.2; }
+  .card { margin-bottom: 24px; box-shadow: 0 10px 15px -3px rgba(0,0,0,0.1), 0 4px 6px -2px rgba(0,0,0,0.05); border: 1px solid var(--gray-200); border-radius: 6px; background: var(--foreground-bg); padding: 1.5em; }
+  .footer { font-size: 14px; color: var(--gray-600); text-align: center; margin-top: 8px; }
+
+  /* ---------- Chakra-like components ---------- */
+  .facts { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; margin-bottom: 16px; padding: 16px; border: 1px solid var(--gray-200); border-radius: 6px; }
+  .facts.three { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .fact-label { font-size: 14px; color: var(--gray-600); }
+  .fact-value { font-weight: 600; }
+  .hstack { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; }
+  .note { margin-top: 8px; font-size: 14px; color: var(--gray-600); }
+  .section { margin-top: 24px; padding: 16px; border: 1px solid var(--gray-200); border-radius: 6px; background: var(--gray-50); }
+  .section-title { font-weight: 600; margin: 0 0 12px; }
+  .divider { border: 0; border-top: 1px solid var(--gray-200); margin: 16px 0; }
+
+  .badge { display: inline-block; text-transform: uppercase; font-size: 12px; font-weight: 700; letter-spacing: 0.02em; border-radius: 2px; padding: 0 4px; white-space: nowrap; line-height: 1.6; }
+  .badge.lg { font-size: 14px; padding: 4px 8px; }
+  .b-gray { background: var(--gray-100); color: var(--gray-800); }
+  .b-blue { background: var(--blue-100); color: var(--blue-800); }
+  .b-cyan { background: var(--cyan-100); color: var(--cyan-800); }
+  .b-green { background: var(--green-100); color: var(--green-800); }
+  .b-red { background: var(--red-100); color: var(--red-800); }
+  .b-orange { background: var(--orange-100); color: var(--orange-800); }
+  .b-purple { background: var(--purple-100); color: var(--purple-800); }
+
+  .btn { font: inherit; display: inline-flex; align-items: center; justify-content: center; gap: 6px; height: 40px; padding: 0 16px; border-radius: 6px; font-weight: 600; font-size: 16px; border: 1px solid transparent; cursor: pointer; background: var(--gray-100); color: var(--gray-800); white-space: nowrap; }
+  .btn:hover { background: var(--gray-200); }
+  .btn.sm { height: 32px; padding: 0 12px; font-size: 14px; }
+  .btn.xs { height: 24px; padding: 0 8px; font-size: 12px; border-radius: 4px; }
+  .btn.primary { background: var(--primary-500); color: #fff; }
+  .btn.primary:hover { background: var(--primary-600); }
+  .btn.blue { background: var(--blue-500); color: #fff; }
+  .btn.blue:hover { background: var(--blue-600); }
+  .btn.green { background: var(--green-500); color: #fff; }
+  .btn.green:hover { background: var(--green-600); }
+  .btn.red { background: var(--red-500); color: #fff; }
+  .btn.red:hover { background: var(--red-600); }
+  .btn.orange { background: var(--orange-500); color: #fff; }
+  .btn.orange:hover { background: var(--orange-600); }
+  .btn.ghost { background: transparent; color: var(--gray-800); }
+  .btn.ghost:hover { background: var(--gray-100); }
+  .btn.ghost.primary-text { color: var(--primary-600); }
+  .btn.ghost.primary-text:hover { background: var(--primary-50); }
+  .btn.outline { background: transparent; border-color: var(--gray-200); color: var(--gray-800); }
+  .btn.outline:hover { background: var(--gray-100); }
+  .btn.outline.primary-text { color: var(--primary-600); }
+  .btn.outline.red { color: var(--red-600); }
+  .btn.outline.red:hover { background: var(--red-50); }
+  .btn[disabled] { opacity: 0.4; cursor: not-allowed; box-shadow: none; }
+  .btn[disabled].primary:hover { background: var(--primary-500); }
+  .btn[disabled].outline:hover, .btn[disabled].ghost:hover { background: transparent; }
+  .btn svg { width: 16px; height: 16px; }
+  .btn.icon { width: 32px; padding: 0; }
+  .btn.icon svg { width: 18px; height: 18px; }
+
+  .alert { display: flex; align-items: flex-start; gap: 12px; padding: 12px 16px; border-radius: 6px; font-size: 16px; }
+  .alert svg { flex: 0 0 20px; width: 20px; height: 20px; margin-top: 2px; }
+  .alert.info { background: var(--blue-100); }
+  .alert.info svg { color: var(--blue-500); }
+  .alert.warning { background: var(--orange-100); }
+  .alert.warning svg { color: var(--orange-500); }
+  .alert.error { background: var(--red-100); }
+  .alert.error svg { color: var(--red-500); }
+  .alert.success { background: var(--green-100); }
+  .alert.success svg { color: var(--green-500); }
+  .alert-title { font-weight: 700; display: block; }
+  .alert ul { margin: 4px 0; padding-left: 20px; }
+
+  table.t { width: 100%; border-collapse: separate; border-spacing: 0; font-size: 14px; }
+  table.t thead th { background: var(--gray-100); text-align: left; text-transform: uppercase; font-size: 12px; letter-spacing: 0.05em; font-weight: 700; color: var(--gray-600); padding: 8px 16px; border-top: 1px solid var(--gray-200); border-bottom: 1px solid var(--gray-200); white-space: nowrap; }
+  table.t thead th:first-child { border-left: 1px solid var(--gray-200); border-top-left-radius: 6px; border-bottom-left-radius: 6px; }
+  table.t thead th:last-child { border-right: 1px solid var(--gray-200); border-top-right-radius: 6px; border-bottom-right-radius: 6px; }
+  table.t tbody td { padding: 8px 16px; vertical-align: top; border-bottom: 1px solid var(--gray-100); }
+  table.t tbody tr:hover td { background: var(--gray-100); }
+  table.t .muted { color: var(--gray-600); }
+  table.t .small { font-size: 12.5px; color: var(--gray-600); }
+  table.t td.nowrap { white-space: nowrap; }
+  table.t.artifacts td:first-child { min-width: 14em; }
+  table.t.artifacts th, table.t.artifacts td { padding-left: 10px; padding-right: 10px; }
+  table.t.artifacts th { white-space: normal; }
+  table.t.report td:last-child { min-width: 16em; }
+  table.t.report th, table.t.report td { padding-left: 10px; padding-right: 10px; }
+  table.t.queue th, table.t.queue td { padding-left: 10px; padding-right: 10px; }
+  .section { overflow-x: auto; }
+  .mono { font-family: var(--mono); font-size: 12.5px; }
+  .dash { color: var(--gray-500); }
+  .suggest { font-size: 13px; color: var(--gray-700); margin-top: 2px; }
+  .suggest em { font-style: normal; font-weight: 600; }
+  .result-note { font-size: 13px; color: var(--gray-600); margin-top: 2px; }
+  .result-warn { font-size: 13px; color: var(--orange-800); margin-top: 2px; }
+  .result-warn strong { color: var(--orange-800); }
+
+  .field-label { font-weight: 600; margin: 16px 0 4px; display: block; }
+  .select { width: 100%; height: 40px; border: 1px solid var(--gray-200); border-radius: 6px; padding: 0 12px; font: inherit; background: #fff; color: var(--gray-800); }
+  .select.sm { height: 32px; font-size: 14px; width: auto; min-width: 12em; }
+  .textarea { width: 100%; border: 1px solid var(--gray-200); border-radius: 6px; padding: 8px 12px; font: inherit; background: #fff; color: var(--gray-800); resize: vertical; }
+  .counter { text-align: right; font-size: 14px; color: var(--gray-600); margin-top: 4px; }
+  .helper { font-size: 14px; color: var(--gray-600); margin-top: 8px; }
+  .error-text { font-size: 14px; color: var(--red-500); margin-top: 4px; }
+  .file-pick { display: flex; align-items: center; gap: 12px; border: 1px solid var(--gray-200); border-radius: 6px; padding: 6px 8px; background: #fff; }
+  .file-pick.invalid { border-color: var(--red-500); box-shadow: 0 0 0 1px var(--red-500); }
+  .file-pick .fname { color: var(--gray-700); font-size: 15px; }
+  .file-pick .fname.none { color: var(--gray-500); }
+  .needs { border: 1px solid var(--gray-200); border-radius: 6px; background: var(--gray-50); padding: 10px 14px; font-size: 14px; }
+  .needs ul { margin: 4px 0 0; padding-left: 18px; }
+  .needs li { margin: 2px 0; }
+
+  .overlay { position: absolute; inset: 0; background: rgba(0,0,0,0.48); display: flex; align-items: flex-start; justify-content: center; padding-top: 64px; z-index: 10; overflow: auto; }
+  .modal { background: #fff; border-radius: 6px; box-shadow: 0 20px 25px -5px rgba(0,0,0,0.1), 0 10px 10px -5px rgba(0,0,0,0.04); width: 28rem; max-width: calc(100% - 32px); position: relative; margin-bottom: 64px; }
+  .modal.lg { width: 34rem; }
+  .modal-header { font-size: 20px; font-weight: 600; padding: 16px 24px; }
+  .modal-close { position: absolute; top: 8px; right: 12px; width: 32px; height: 32px; border-radius: 6px; border: 0; background: transparent; cursor: pointer; color: var(--gray-700); display: flex; align-items: center; justify-content: center; }
+  .modal-close:hover { background: var(--gray-100); }
+  .modal-close svg { width: 12px; height: 12px; }
+  .modal-body { padding: 8px 24px; }
+  .modal-footer { display: flex; justify-content: flex-end; gap: 12px; padding: 16px 24px; }
+  .stack > * + * { margin-top: 16px; }
+  .stack .field-label { margin-top: 0; }
+
+  .dscard { border: 1px solid var(--gray-200); border-radius: 6px; padding: 16px; background: #fff; max-width: 34em; }
+  .dscard h3 { font-size: 16px; margin: 0 0 4px; }
+  .dscard .row { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 8px 0; border-top: 1px solid var(--gray-100); }
+  .code { font-family: var(--mono); font-size: 13px; background: var(--gray-100); padding: 0 4px; border-radius: 2px; }
+
+  .collapsible { margin-top: 24px; padding: 16px; border: 1px solid var(--gray-200); border-radius: 6px; background: var(--gray-50); }
+  .collapsible.first { margin-top: 0; margin-bottom: 16px; }
+  .collapsible > h2 { margin: 0; font-size: 16px; font-weight: 600; }
+  .collapsible > h2 button { all: unset; cursor: pointer; }
+  .collapsible .body { padding-top: 12px; }
+  .comment-item { border-left: 4px solid var(--orange-500); background: #fff; border-radius: 2px; padding: 8px 12px; }
+  .comment-item p { margin: 0 0 4px; }
+
+  .verdict { border-radius: 6px; padding: 16px 20px; display: flex; align-items: center; gap: 16px; }
+  .verdict.not-ready { background: var(--red-100); border-left: 4px solid var(--red-500); }
+  .verdict.ready { background: var(--green-100); border-left: 4px solid var(--green-500); }
+  .verdict .v-title { font-size: 20px; font-weight: 700; }
+  .verdict .v-count { font-size: 16px; font-weight: 600; }
+  .verdict p { margin: 2px 0 0; font-size: 14px; }
+  .tags { display: flex; flex-wrap: wrap; gap: 8px; }
+  .tag { font-family: var(--mono); font-weight: 600; font-size: 13px; background: var(--gray-100); color: var(--gray-800); border-radius: 6px; padding: 2px 8px; }
+  .omitted { font-size: 13px; color: var(--gray-600); font-style: italic; margin-top: 8px; }
+  h2.sub { font-size: 18px; color: var(--gray-700); margin: 24px 0 8px; }
+  .counts { font-size: 14px; color: var(--gray-600); margin: 8px 0 0; }
+  .filter-row { display: flex; align-items: center; gap: 8px; margin-bottom: 12px; font-size: 14px; color: var(--gray-600); }
+  .progress { height: 6px; background: var(--gray-200); border-radius: 999px; overflow: hidden; min-width: 120px; margin-top: 6px; }
+  .progress > span { display: block; height: 100%; background: var(--green-500); }
+</style>
+</head>
+<body>
+<nav class="mk-side" aria-label="Mockup screens">
+  <h1>Assessments certification</h1>
+  <div class="mk-sub">Mockups for AC-705, AC-667, AC-740, AC-670 and AC-741. A review aid, not production code. Invented data only.</div>
+  <ol id="screenList"></ol>
+  <div class="mk-legend">
+    The yellow bar above each screen names the story and scenario it shows. Lines marked <strong>Guess</strong> are details the stories don't settle.<br><br>
+    Buttons that lead to another screen are clickable (for example "Upload", "Validate Files", "Open Validations", "Replace", "Send to Review", "Pick up", "Request changes", "Cancel"). Some screens have a switch in the yellow bar to show their other states.
+  </div>
+</nav>
+<div class="mk-main">
+  <div class="mk-caption" id="caption"></div>
+  <div class="app">
+    <header class="appbar">
+      <div class="logo">
+        <div class="logo-mark">Ed-Fi</div>
+        <div class="logo-text">Admin App</div>
+        <div class="team-name" id="teamName"></div>
+      </div>
+      <div class="hstack" style="gap:8px">
+        <span class="avatar" id="avatar"></span>
+      </div>
+    </header>
+    <div class="app-body">
+      <nav class="nav" aria-label="Admin App navigation" id="appNav"></nav>
+      <main class="content" id="content"></main>
+    </div>
+    <div id="overlayHost"></div>
+  </div>
+</div>
+<script>
+  const ICON = {
+    info: '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20Zm1 15h-2v-6h2Zm0-8h-2V7h2Z"/></svg>',
+    warning: '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20Zm1 15h-2v-2h2Zm0-4h-2V7h2Z"/></svg>',
+    error: '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20Zm1 15h-2v-2h2Zm0-4h-2V7h2Z"/></svg>',
+    success: '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20Zm-1.2 14.4-4.2-4.2 1.4-1.4 2.8 2.8 5.8-5.8 1.4 1.4Z"/></svg>',
+    close: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" aria-hidden="true"><path d="M4 4l16 16M20 4L4 20"/></svg>',
+    download: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12M7 10l5 5 5-5M4 19h16"/></svg>',
+    upload: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15V3M7 8l5-5 5 5M4 19h16"/></svg>',
+    home: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 11l9-7 9 7v9h-6v-6H9v6H3z"/></svg>',
+    account: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 3.6-7 8-7s8 3 8 7"/></svg>',
+    products: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>',
+    history: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>',
+    dashboard: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 13a9 9 0 0 1 18 0"/><path d="M12 13l4-4"/><path d="M3 17h18"/></svg>',
+    queue: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M8 6h13M8 12h13M8 18h13"/><circle cx="4" cy="6" r="1"/><circle cx="4" cy="12" r="1"/><circle cx="4" cy="18" r="1"/></svg>',
+    env: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><ellipse cx="12" cy="6" rx="8" ry="3"/><path d="M4 6v12c0 1.7 3.6 3 8 3s8-1.3 8-3V6"/></svg>'
+  };
+
+  const RUN_STATUS = {
+    draft: ['Draft', 'b-gray'],
+    readyForReview: ['Ready for review', 'b-blue'],
+    readyWithChanges: ['Ready for review with new changes', 'b-cyan'],
+    inReview: ['In review', 'b-purple'],
+    changesRequested: ['Changes requested', 'b-orange'],
+    approved: ['Approved', 'b-green'],
+    rejected: ['Rejected', 'b-red']
+  };
+  const FILE_STATUS = {
+    missing: ['Missing', 'b-orange'],
+    pending: ['Pending validation', 'b-blue'],
+    ready: ['Ready', 'b-green'],
+    notReady: ['Not Ready', 'b-red']
+  };
+
+  const VENDOR = 'Vendor User';
+  const TEAMMATE = 'Vendor User 2';
+  const REVIEWER = 'Reviewer User';
+  const WORKBOOK_FILE = 'northwind-assessments-mapping.xlsx';
+  const ELA_FILE = 'ela-diagnostic-sample.csv';
+  const ELA_FIXED_FILE = 'ela-diagnostic-sample-corrected.csv';
+  const ELA_TEAMMATE_FILE = 'ela-diagnostic-sample-corrected-v2.csv';
+  const ELA_GRADE2_FILE = 'ela-diagnostic-sample-with-grade-2.csv';
+  const MATH_FILE = 'math-diagnostic-sample.csv';
+  const T = {
+    wb: 'Dec 18, 2026, 9:14 AM',
+    ela: 'Dec 18, 2026, 9:31 AM',
+    math: 'Dec 18, 2026, 9:33 AM',
+    validated: 'Dec 18, 2026, 10:42 AM',
+    elaFixed: 'Dec 19, 2026, 1:58 PM',
+    revalidated: 'Dec 19, 2026, 2:04 PM',
+    teammate: 'Dec 19, 2026, 2:09 PM',
+    sent: 'Dec 19, 2026, 2:10 PM',
+    picked: 'Dec 20, 2026, 9:05 AM',
+    decided: 'Dec 20, 2026, 11:20 AM',
+    grade2: 'Dec 21, 2026, 10:02 AM',
+    revalidated2: 'Dec 21, 2026, 10:05 AM',
+    resent: 'Dec 21, 2026, 10:07 AM'
+  };
+  const CHANGES_COMMENT = 'The ELA Diagnostic sample data has no rows for grade 2, which your mapping lists. Add a few grade 2 test records, validate your files again and send the run back.';
+  const REJECT_REASON = 'This product version does not send assessment results to Ed-Fi yet. Request a new certification when it does.';
+
+  const runStatusBadge = (s, small) => `<span class="badge${small ? '' : ' lg'} ${RUN_STATUS[s][1]}">${RUN_STATUS[s][0]}</span>`;
+  const fileBadge = (s) => `<span class="badge ${FILE_STATUS[s][1]}">${FILE_STATUS[s][0]}</span>`;
+  const go = (n, set) => `data-go="${n}"${set ? ` data-set="${set}"` : ''}`;
+  const disabled = (b) => (b ? ' disabled' : '');
+  const dash = '<span class="dash">&mdash;</span>';
+
+  const toggles = {
+    workbook: 'several',
+    sample: 'excel',
+    report: 'notReady',
+    sent: 'sent',
+    review: 'inReview',
+    decision: 'changes'
+  };
+  const TOGGLES = {
+    workbook: { label: 'Popup state', options: [['empty', 'No file chosen'], ['valid', 'Workbook that follows the template'], ['noSheet', 'No ElementDefinitions sheet'], ['noDataType', 'No Data Type column'], ['noAssessment', 'No assessment listed'], ['several', 'Several problems']] },
+    sample: { label: 'Popup state', options: [['empty', 'No file chosen'], ['excel', 'Excel file chosen'], ['tooBig', 'File over 5 MB'], ['csv', 'CSV file chosen']] },
+    report: { label: 'Report', options: [['notReady', 'First validation (Not Ready)'], ['ready', 'After the corrected file (Ready)']] },
+    sent: { label: 'Run state', options: [['sent', 'Sent (Ready for review)'], ['inReview', 'Picked up (In review)'], ['resent', 'Sent again after changes'], ['changed', 'A file changed while sending']] },
+    review: { label: 'Run state', options: [['inReview', 'In review'], ['approved', 'Approved'], ['rejected', 'Rejected']] },
+    decision: { label: 'Decision', options: [['changes', 'Request changes'], ['approve', 'Approve'], ['reject', 'Reject']] }
+  };
+
+  const nav = (role, active) => role === 'reviewer' ? `
+    <a href="#">${ICON.home}Home</a>
+    <a href="#">${ICON.account}Account</a>
+    <h3>Certification</h3>
+    <a href="#"${active === 'dashboard' ? ' class="active"' : ''}>${ICON.dashboard}Dashboard</a>
+    <a href="#"${active === 'queue' ? ' class="active"' : ''}>${ICON.queue}Review queue</a>
+    <h3>Environments</h3>
+    <a href="#">${ICON.env}Sandbox</a>` : `
+    <a href="#">${ICON.home}Home</a>
+    <h3>Certification</h3>
+    <a href="#" class="active">${ICON.products}My products</a>
+    <a href="#">${ICON.history}Run history</a>
+    <h3>Environments</h3>
+    <a href="#">${ICON.env}Sandbox</a>`;
+
+  const crumbs = (items) => `<div class="crumbs">${items.map((label, i) => i === items.length - 1
+    ? `<span class="current">${label}</span>`
+    : `<a href="#">${label}</a><span class="sep">/</span>`).join('')}</div>`;
+
+  const footer = `<div class="footer">&copy;2023-2026, Education Analytics, Inc., Ed-Fi Alliance, LLC. All rights reserved.<br>Distributed under the Apache License, version 2.</div>`;
+
+  const page = (crumbItems, title, actions, body, topHtml) => `<div class="content-inner">
+    ${topHtml ? `<div class="banner-top">${topHtml}</div>` : ''}
+    ${crumbs(crumbItems)}
+    <div class="page-head"><h1>${title}</h1><div>${actions || ''}</div></div>
+    <div class="card">${body}</div>
+    ${footer}
+  </div>`;
+
+  const alert = (kind, html) => `<div class="alert ${kind}" role="${kind === 'error' ? 'alert' : 'status'}">${ICON[kind]}<div>${html}</div></div>`;
+
+  const runFacts = () => `<div class="facts" role="group" aria-label="Certification run">
+    <div><div class="fact-label">Environment</div><div class="fact-value">Sandbox</div></div>
+    <div><div class="fact-label">Tenant</div><div class="fact-value">Tenant A</div></div>
+    <div><div class="fact-label">Data Store</div><div class="fact-value">District Test ODS</div></div>
+    <div><div class="fact-label">Certification Model</div><div class="fact-value">Assessments</div></div>
+  </div>`;
+
+  /* ---------- Run states ---------- */
+  const EV = {
+    wb: [T.wb, `File uploaded: mapping workbook (${WORKBOOK_FILE})`, 'draft'],
+    ela: [T.ela, `File uploaded: sample data, ELA Diagnostic (${ELA_FILE})`, 'draft'],
+    math: [T.math, `File uploaded: sample data, Math Diagnostic (${MATH_FILE})`, 'draft'],
+    validated: [T.validated, 'Files validated', 'draft'],
+    elaFixed: [T.elaFixed, `File replaced: sample data, ELA Diagnostic (${ELA_FIXED_FILE})`, 'draft'],
+    revalidated: [T.revalidated, 'Files validated', 'draft'],
+    teammate: [T.teammate, `File replaced: sample data, ELA Diagnostic (${ELA_TEAMMATE_FILE})`, 'draft', TEAMMATE],
+    sent: [T.sent, 'Sent to review', 'readyForReview'],
+    picked: [T.picked, 'Picked up', 'inReview', REVIEWER],
+    changes: [T.decided, 'Changes requested', 'changesRequested', REVIEWER, CHANGES_COMMENT],
+    grade2: [T.grade2, `File replaced: sample data, ELA Diagnostic (${ELA_GRADE2_FILE})`, 'changesRequested'],
+    revalidated2: [T.revalidated2, 'Files validated', 'changesRequested'],
+    resent: [T.resent, 'Sent to review', 'readyWithChanges']
+  };
+
+  const MAPPING_UP = { file: WORKBOOK_FILE, at: T.wb };
+  const ELA_UP = { name: 'ELA Diagnostic', file: ELA_FILE, at: T.ela };
+  const ELA_FIXED = { name: 'ELA Diagnostic', file: ELA_FIXED_FILE, at: T.elaFixed };
+  const MATH_UP = { name: 'Math Diagnostic', file: MATH_FILE, at: T.math };
+  const ALL_READY_FILES = {
+    mapping: { ...MAPPING_UP, status: 'ready' },
+    samples: [{ ...ELA_FIXED, status: 'ready' }, { ...MATH_UP, status: 'ready' }]
+  };
+  const ALL_READY_EVENTS = [EV.wb, EV.ela, EV.math, EV.validated, EV.elaFixed, EV.revalidated];
+
+  const STATES = {
+    started: { run: 'draft', mapping: { status: 'missing' }, samples: null, events: [] },
+    workbook: {
+      run: 'draft',
+      mapping: { ...MAPPING_UP, status: 'pending' },
+      samples: [{ name: 'ELA Diagnostic', status: 'missing' }, { name: 'Math Diagnostic', status: 'missing' }],
+      events: [EV.wb]
+    },
+    allUploaded: {
+      run: 'draft',
+      mapping: { ...MAPPING_UP, status: 'pending' },
+      samples: [{ ...ELA_UP, status: 'pending' }, { ...MATH_UP, status: 'pending' }],
+      events: [EV.wb, EV.ela, EV.math]
+    },
+    validated: {
+      run: 'draft', validatedAt: T.validated, report: 'notReady',
+      mapping: { ...MAPPING_UP, status: 'notReady' },
+      samples: [{ ...ELA_UP, status: 'notReady' }, { ...MATH_UP, status: 'ready' }],
+      events: [EV.wb, EV.ela, EV.math, EV.validated]
+    },
+    allReady: { run: 'draft', validatedAt: T.revalidated, report: 'ready', ...ALL_READY_FILES, events: ALL_READY_EVENTS },
+    sent: { run: 'readyForReview', validatedAt: T.revalidated, report: 'ready', ...ALL_READY_FILES, events: [...ALL_READY_EVENTS, EV.sent] },
+    inReview: { run: 'inReview', validatedAt: T.revalidated, report: 'ready', ...ALL_READY_FILES, events: [...ALL_READY_EVENTS, EV.sent, EV.picked] },
+    resent: {
+      run: 'readyWithChanges', validatedAt: T.revalidated2, report: 'ready',
+      mapping: { ...MAPPING_UP, status: 'ready' },
+      samples: [{ name: 'ELA Diagnostic', file: ELA_GRADE2_FILE, at: T.grade2, status: 'ready' }, { ...MATH_UP, status: 'ready' }],
+      events: [...ALL_READY_EVENTS, EV.sent, EV.picked, EV.changes, EV.grade2, EV.revalidated2, EV.resent]
+    },
+    sendFailed: {
+      run: 'draft',
+      mapping: { ...MAPPING_UP, status: 'pending' },
+      samples: [{ name: 'ELA Diagnostic', file: ELA_TEAMMATE_FILE, at: T.teammate, by: TEAMMATE, status: 'pending' }, { ...MATH_UP, status: 'pending' }],
+      events: [...ALL_READY_EVENTS, EV.teammate]
+    },
+    changesRequested: { run: 'changesRequested', validatedAt: T.revalidated, report: 'ready', ...ALL_READY_FILES, events: [...ALL_READY_EVENTS, EV.sent, EV.picked, EV.changes] }
+  };
+
+  const SENDABLE = ['draft', 'changesRequested'];
+  const isLocked = (st) => !SENDABLE.includes(st.run);
+
+  /* ---------- Required artifacts ---------- */
+  const actionCell = (st, row, goUpload) => {
+    const uploaded = row.status !== 'missing';
+    const label = uploaded ? 'Replace' : 'Upload';
+    const target = isLocked(st) ? '' : uploaded && st.validatedAt ? go(9) : goUpload ? go(goUpload) : '';
+    return `<button type="button" class="btn sm outline primary-text"${disabled(isLocked(st))} ${target}>${ICON.upload}${label}</button>`;
+  };
+
+  const downloadCell = (row) =>
+    `<button type="button" class="btn sm ghost primary-text icon"${disabled(row.status === 'missing')} title="Download" aria-label="Download">${ICON.download}</button>`;
+
+  const uploadedBy = (row) => (row.file ? (row.by || VENDOR) : dash);
+  const uploadedAt = (row) => (row.file ? `<span class="muted">${row.at}</span>` : dash);
+  const fileLine = (row) => (row.file ? `<div class="small mono" style="margin-top:2px">${row.file}</div>` : '');
+
+  const artifactsTable = (st, opts) => {
+    const ro = !!opts.readOnly;
+    const rows = [];
+    const mappingText = ro
+      ? "The vendor's filled-in Ed-Fi Data Mapping Template (Excel). It names their assessments and says where each field goes in Ed-Fi."
+      : 'Your filled-in Ed-Fi Data Mapping Template (Excel). It names your assessments and says where each field goes in Ed-Fi.';
+    const sampleText = ro ? 'CSV file with the values the vendor sent for this assessment.' : 'CSV file with the values you sent for this assessment.';
+    rows.push(`<tr>
+      <td><strong>Mapping workbook</strong><div class="small">${mappingText}</div>${fileLine(st.mapping)}</td>
+      <td>${fileBadge(st.mapping.status)}</td>
+      <td>${uploadedBy(st.mapping)}</td>
+      <td>${uploadedAt(st.mapping)}</td>
+      <td>${dash}</td>
+      ${ro ? '' : `<td>${actionCell(st, st.mapping, opts.workbookUploadGo)}</td>`}
+      <td>${downloadCell(st.mapping)}</td>
+    </tr>`);
+    (st.samples || []).forEach((s, i) => {
+      const canOpen = !!st.validatedAt && s.status !== 'missing';
+      let openGo = '';
+      if (canOpen && i === 0) openGo = ro ? go(15) : go(8, `report:${st.report}`);
+      rows.push(`<tr>
+        <td><strong>Sample data: ${s.name}</strong><div class="small">${sampleText}</div>${fileLine(s)}</td>
+        <td>${fileBadge(s.status)}</td>
+        <td>${uploadedBy(s)}</td>
+        <td>${uploadedAt(s)}</td>
+        <td><button type="button" class="btn sm outline"${disabled(!canOpen)} ${openGo}>Open Validations</button></td>
+        ${ro ? '' : `<td>${actionCell(st, s, i === 0 ? opts.sampleUploadGo : null)}</td>`}
+        <td>${downloadCell(s)}</td>
+      </tr>`);
+    });
+    return `<table class="t artifacts" aria-label="Required artifacts">
+      <thead><tr><th>Artifact</th><th>Status</th><th>Uploaded by</th><th>Uploaded</th><th>Validations</th>${ro ? '' : '<th>Action</th>'}<th>Download</th></tr></thead>
+      <tbody>${rows.join('')}</tbody>
+    </table>`;
+  };
+
+  const allPending = (st) => st.mapping.status === 'pending' && st.samples && st.samples.every((s) => s.status === 'pending');
+
+  const validateArea = (st, opts) => {
+    const enabled = !isLocked(st) && allPending(st);
+    let helper;
+    if (isLocked(st)) helper = "Files can't be validated once the run is sent to review, unless reviewers request changes.";
+    else if (st.validatedAt) helper = `Validated on ${st.validatedAt}. Replace a file to validate again.`;
+    else if (enabled) helper = 'Compares each sample data file with your mapping workbook: its columns, and the data type of each value.';
+    else helper = 'Upload the mapping workbook and every sample data file to validate them.';
+    return `<hr class="divider">
+      <div class="hstack" style="gap:12px">
+        <button type="button" class="btn primary"${disabled(!enabled)} ${enabled ? go(opts.validateGo || 7) : ''}>Validate Files</button>
+        <span class="note" style="margin-top:0">${helper}</span>
+      </div>`;
+  };
+
+  /* ---------- Send to Review (AC-670) ---------- */
+  const notReadyFiles = (st) => {
+    const files = [['the mapping workbook', st.mapping.status]];
+    (st.samples || []).forEach((s) => files.push([`the ${s.name} sample data`, s.status]));
+    return files.filter(([, status]) => status !== 'ready');
+  };
+
+  const listSentence = (items) => (items.length < 2 ? items.join('') : `${items.slice(0, -1).join(', ')} and ${items[items.length - 1]}`);
+
+  const SENT_NOTE = "This run was sent to review. Files can't be uploaded, replaced or validated unless reviewers request changes.";
+  const LOCK_NOTE = {
+    readyForReview: SENT_NOTE,
+    readyWithChanges: SENT_NOTE,
+    inReview: "Reviewers are checking this run. Files can't be uploaded, replaced or validated unless they request changes."
+  };
+
+  const reviewBar = (st, opts) => {
+    const sendable = !isLocked(st);
+    const notReady = notReadyFiles(st);
+    const canSend = sendable && notReady.length === 0;
+    const notes = [];
+    if (sendable && notReady.length) {
+      notes.push(`Every file must be "Ready" before the run can be sent to review. Not "Ready" yet: ${listSentence(notReady.map(([n, s]) => `${n} (${FILE_STATUS[s][0]})`))}.`);
+    }
+    if (LOCK_NOTE[st.run]) notes.push(LOCK_NOTE[st.run]);
+    return `<div style="margin-bottom:16px">
+      <div class="hstack">
+        ${runStatusBadge(st.run)}
+        ${sendable ? `<button type="button" class="btn primary"${disabled(!canSend)} ${canSend ? go(11) : ''}>Send to Review</button>` : ''}
+        ${sendable ? '<button type="button" class="btn outline red">Withdraw</button>' : ''}
+      </div>
+      ${notes.map((n) => `<div class="note">${n}</div>`).join('')}
+      ${opts.sendError ? `<div style="margin-top:8px">${alert('error', opts.sendError)}</div>` : ''}
+    </div>`;
+  };
+
+  const reviewerComments = (st) => (st.run !== 'changesRequested' ? '' : `<div class="collapsible first">
+      <h2><button type="button" data-collapse aria-expanded="true"><span aria-hidden="true">&#9662;</span> Reviewer comments</button></h2>
+      <div class="body">
+        <div class="comment-item">
+          <p><strong>${REVIEWER}</strong> requested changes to this run on ${T.decided} with the following comments:</p>
+          <div>${CHANGES_COMMENT}</div>
+        </div>
+      </div>
+    </div>`);
+
+  const auditHistory = (st) => {
+    if (!st.events.length) return '';
+    return `<div class="collapsible">
+      <h2><button type="button" data-collapse aria-expanded="false"><span aria-hidden="true">&#9656;</span> Audit history</button></h2>
+      <div class="body" hidden>
+        <table class="t" aria-label="Audit history">
+          <thead><tr><th>Date</th><th>Event</th><th>Status</th><th>By</th><th>Comment</th></tr></thead>
+          <tbody>${st.events.map(([at, ev, status, by, comment]) => `<tr><td class="nowrap muted">${at}</td><td>${ev}</td><td>${runStatusBadge(status, true)}</td><td>${by || VENDOR}</td><td>${comment || dash}</td></tr>`).join('')}</tbody>
+        </table>
+      </div>
+    </div>`;
+  };
+
+  const runPage = (st, opts) => {
+    opts = opts || {};
+    const hint = st.samples ? '' : `<div style="margin-bottom:12px">${alert('info', 'Upload your mapping workbook first. The sample data files you need will appear here after you upload it: one for each assessment it names.')}</div>`;
+    const body = `${runFacts()}
+      ${reviewBar(st, opts)}
+      ${reviewerComments(st)}
+      <div class="section">
+        <p class="section-title">Required artifacts</p>
+        ${hint}
+        ${artifactsTable(st, opts)}
+        ${validateArea(st, opts)}
+      </div>
+      ${auditHistory(st)}
+      <div style="margin-top:16px"><button type="button" class="btn ghost primary-text">Back to My products</button></div>`;
+    return page(['My products', 'Assessments'], 'Assessments', '', body, opts.topHtml);
+  };
+
+  const myProductsPage = () => page(['My products'], 'My products',
+    '<button type="button" class="btn sm primary">Request New Certification</button>',
+    `<div class="dscard">
+      <h3>District Test ODS</h3>
+      <div class="note" style="margin:0 0 8px">Environment <span class="code">Sandbox</span> &middot; Tenant <span class="code">Tenant A</span></div>
+      <div class="row"><strong>SIS</strong><span class="hstack" style="gap:8px">${runStatusBadge('draft')}<button type="button" class="btn sm outline">Open</button></span></div>
+      <div class="row"><strong>MTSS</strong><span class="muted" style="font-size:14px">No run yet</span></div>
+      <div class="row"><strong>Assessments</strong><span class="muted" style="font-size:14px">No run yet</span></div>
+    </div>`);
+
+  /* ---------- Popups ---------- */
+  const modal = (title, body, footerHtml, cls) => `<div class="overlay"><div class="modal ${cls || ''}" role="dialog" aria-modal="true" aria-label="${title.replace(/"/g, '&quot;')}">
+    <div class="modal-header">${title}</div>
+    <button type="button" class="modal-close" aria-label="Close" data-back>${ICON.close}</button>
+    <div class="modal-body">${body}</div>
+    <div class="modal-footer">${footerHtml}</div>
+  </div></div>`;
+
+  const confirmModal = (title, body, yesLabel, yesAttrs) => `<div class="overlay"><div class="modal" role="dialog" aria-modal="true" aria-label="${title}">
+    <div class="modal-header">${title}</div>
+    <button type="button" class="modal-close" aria-label="Close" data-back>${ICON.close}</button>
+    <div class="modal-body">${body}</div>
+    <div class="modal-footer" style="gap:0">
+      <button type="button" class="btn blue" style="margin-right:12px" ${yesAttrs}>${yesLabel}</button>
+      <button type="button" class="btn ghost" data-back>Cancel</button>
+    </div>
+  </div></div>`;
+
+  const requestModal = () => modal('Request New Certification', `<div class="stack">
+      <div><label class="field-label" for="rqEnv">Environment</label>
+        <select class="select" id="rqEnv" disabled><option>Sandbox</option></select></div>
+      <div><label class="field-label" for="rqTenant">Tenant</label>
+        <select class="select" id="rqTenant" disabled><option>Tenant A</option></select></div>
+      <div><label class="field-label" for="rqDs">Data Store</label>
+        <select class="select" id="rqDs"><option>District Test ODS</option><option>Second Test ODS</option></select></div>
+      <div><label class="field-label" for="rqModel">Certification Model</label>
+        <select class="select" id="rqModel">
+          <option value="">Select Certification Model</option>
+          <option>SIS</option>
+          <option>MTSS</option>
+          <option selected>Assessments</option>
+        </select></div>
+    </div>`,
+    `<button type="button" class="btn ghost" data-back>Cancel</button>
+     <button type="button" class="btn primary" ${go(2)}>Start Run</button>`, 'lg');
+
+  const TEMPLATE_NEEDS = `<div class="needs">
+      <strong>Your workbook needs:</strong>
+      <ul>
+        <li>an <span class="mono">Assessments</span> sheet with an <span class="mono">Assessment Type</span> column, listing at least one assessment;</li>
+        <li>an <span class="mono">ElementDefinitions</span> sheet with the columns <span class="mono">Assessment Type</span>, <span class="mono">Element</span>, <span class="mono">Data Type</span> and <span class="mono">Ed-Fi ODS/API Element Complete Name</span>.</li>
+      </ul>
+      <div style="margin-top:4px">Other sheets and extra columns are fine. The column names go in the first row of each sheet.</div>
+    </div>`;
+
+  const WORKBOOK_STATES = {
+    empty: { file: null, errors: null },
+    valid: { file: WORKBOOK_FILE, errors: null },
+    noSheet: { file: 'northwind-mapping-draft.xlsx', errors: ['The workbook has no "ElementDefinitions" sheet.'] },
+    noDataType: { file: 'northwind-mapping-draft.xlsx', errors: ['The "ElementDefinitions" sheet has no "Data Type" column.'] },
+    noAssessment: { file: 'northwind-mapping-draft.xlsx', errors: ['The "Assessments" sheet lists no assessment.'] },
+    several: { file: 'northwind-mapping-draft.xlsx', errors: ['The workbook has no "Assessments" sheet.', 'The "ElementDefinitions" sheet has no "Element" column.'] }
+  };
+
+  const workbookModal = () => {
+    const u = WORKBOOK_STATES[toggles.workbook];
+    const errors = u.errors
+      ? alert('error', `<span class="alert-title">${u.file} wasn't uploaded</span>
+          ${u.errors.length > 1 ? `<ul>${u.errors.map((e) => `<li>${e}</li>`).join('')}</ul>` : `<div>${u.errors[0]}</div>`}
+          <div style="margin-top:4px">Your workbook must follow the Ed-Fi Data Mapping Template. Check "Your workbook needs" above, correct the file and upload it again.</div>`)
+      : '';
+    const canUpload = !!u.file && !u.errors;
+    return modal('Upload mapping workbook', `<div class="stack">
+        <div>Your filled-in Ed-Fi Data Mapping Template. Admin App reads which assessments it names, and then asks for the sample data of each one.</div>
+        ${TEMPLATE_NEEDS}
+        <div>
+          <span class="field-label">File</span>
+          <div class="file-pick${u.errors ? ' invalid' : ''}">
+            <button type="button" class="btn sm outline">Choose file</button>
+            <span class="fname${u.file ? '' : ' none'}">${u.file || 'No file chosen'}</span>
+          </div>
+          <div class="helper">Excel only (.xlsx), up to 5 MB.</div>
+        </div>
+        ${errors}
+      </div>`,
+      `<button type="button" class="btn ghost" data-back>Cancel</button>
+       <button type="button" class="btn primary"${disabled(!canUpload)} ${canUpload ? go(4) : ''}>Upload</button>`, 'lg');
+  };
+
+  const SAMPLE_STATES = {
+    empty: { file: null, error: null },
+    excel: {
+      file: 'ela-diagnostic-sample.xlsx',
+      error: 'ela-diagnostic-sample.xlsx is an Excel file. Sample data must be a CSV file: in Excel, choose File &gt; Save As &gt; CSV (Comma delimited), and upload the CSV file.'
+    },
+    tooBig: {
+      file: 'ela-diagnostic-full-export.csv',
+      error: 'ela-diagnostic-full-export.csv is 7.2 MB. Files can be up to 5 MB.'
+    },
+    csv: { file: ELA_FILE, error: null }
+  };
+
+  const sampleModal = () => {
+    const u = SAMPLE_STATES[toggles.sample];
+    return modal('Upload sample data: ELA Diagnostic', `<div class="stack">
+        <div>The values you sent to Ed-Fi for <strong>ELA Diagnostic</strong>, with a column for each field of your mapping workbook.</div>
+        <div>
+          <span class="field-label">File</span>
+          <div class="file-pick${u.error ? ' invalid' : ''}">
+            <button type="button" class="btn sm outline">Choose file</button>
+            <span class="fname${u.file ? '' : ' none'}">${u.file || 'No file chosen'}</span>
+          </div>
+          <div class="helper">CSV only (.csv), up to 5 MB. The first row has the column names, followed by at least one row of data.</div>
+          ${u.error ? `<div class="error-text" role="alert">${u.error}</div>` : ''}
+        </div>
+        ${alert('warning', "Upload test data only. Don't upload real student information.")}
+      </div>`,
+      `<button type="button" class="btn ghost" data-back>Cancel</button>
+       <button type="button" class="btn primary"${disabled(!u.file || !!u.error)} ${u.file && !u.error ? go(6) : ''}>Upload</button>`, 'lg');
+  };
+
+  const replaceModal = () => confirmModal('Replace this file?',
+    'The validation results of all your files will be cleared. You\'ll need to click "Validate Files" again to see if your files are ready.',
+    'Replace', go(6));
+
+  const sendModal = () => confirmModal('Send to Review?',
+    "Reviewers will check your results. You won't be able to execute steps again unless they request changes.",
+    'Send', go(12, `sent:${cameFrom() === 17 ? 'resent' : 'sent'}`));
+
+  /* ---------- Mapping validation report (AC-740) ---------- */
+  const SU = 'StudentAssessment.StudentReference.StudentUniqueId';
+  const SY = 'StudentAssessment.SchoolYearTypeReference.SchoolYear';
+  const AE = 'StudentAssessment.AdministrationEndDate';
+  const AD = 'StudentAssessment.AdministrationDate';
+  const GL = 'StudentAssessment.WhenAssessedGradeLevelDescriptor';
+  const SR = 'StudentAssessment.ScoreResults.Result';
+  const PL = 'StudentAssessment.PerformanceLevels.PerformanceLevelDescriptor';
+  const TYPE_RULE = { Integer: 'Integer: a whole number, such as 43 or -2.', Percentage: 'Percentage: a number, such as 99 or 12.5.' };
+  const BOOLEAN_NOTE = 'Y and N read as Yes and No.';
+  const MISSPELLED = '<strong>Warning:</strong> "Interger" isn\'t a known data type. Its values were checked as Integer.';
+
+  const REPORTS = {
+    notReady: {
+      file: ELA_FILE, validated: T.validated, ready: false,
+      count: '21 of 42 found, 2 with invalid data',
+      sentence: "21 fields of your mapping aren't columns of this sample data, and 2 fields have values that don't match their data type. Correct the file, replace it, and validate your files again.",
+      shown: 'Mockup: 14 of the 42 fields are shown. The other 28 are left out here; the real page lists every field, in the workbook\'s order.',
+      unused: ['Overall Scale Score', 'Student Grade', 'Duration (min)', 'Start Date', 'Class(es)', 'Report Group(s)', 'Teacher'],
+      rows: [
+        { field: 'Student ID', type: 'String', col: 'Student ID', edfi: SU, result: 'found' },
+        { field: 'Academic Year', type: 'String', col: 'Academic Year', edfi: SY, result: 'found' },
+        { field: 'Completion Date', type: 'Date', col: 'Completion Date', edfi: AE, result: 'found' },
+        { field: 'Date', type: 'Date', col: null, edfi: AD, result: 'notFound', suggest: 'Start Date' },
+        { field: 'Grade', type: 'Enumeration', col: null, edfi: GL, result: 'notFound', suggest: 'Student Grade' },
+        { field: 'Baseline Diagnostic', type: 'Boolean', col: 'Baseline Diagnostic', edfi: SR, result: 'found', note: BOOLEAN_NOTE },
+        { field: 'Duration (minutes)', type: 'Integer', col: null, edfi: SR, result: 'notFound', suggest: 'Duration (min)' },
+        { field: 'Rush Flag', type: 'Enumeration', col: 'RUSH FLAG', edfi: SR, result: 'found' },
+        { field: 'Scale Score', type: 'Integer', col: null, edfi: SR, result: 'notFound', suggest: 'Overall Scale Score' },
+        { field: 'Raw Score', type: 'Integer', col: 'Raw Score', edfi: SR, result: 'invalid', invalid: '3 of 156 rows invalid: rows 12, 40, 77' },
+        { field: 'Percentile', type: 'Percentile', col: 'Percentile', edfi: SR, result: 'found' },
+        { field: 'Annual Typical Growth Measure', type: 'Interger', col: 'Annual Typical Growth Measure', edfi: SR, result: 'found', warn: MISSPELLED },
+        { field: 'Percent Progress to Annual Typical Growth', type: 'Percentage', col: 'Percent Progress to Annual Typical Growth', edfi: SR, result: 'invalid', invalid: '8 of 156 rows invalid: rows 3, 9, 15, 22, 31 and 3 more' },
+        { field: 'Placement Level', type: 'Level', col: null, edfi: PL, result: 'notFound' }
+      ]
+    },
+    ready: {
+      file: ELA_FIXED_FILE, validated: T.revalidated, ready: true,
+      count: '42 of 42 found, none with invalid data',
+      sentence: 'Every field of your mapping is a column of this sample data, and every value matches its data type. Warnings are worth a look, but they don\'t stop the file from being "Ready".',
+      shown: 'Mockup: 14 of the 42 fields are shown. The other 28 are left out here; the real page lists every field, in the workbook\'s order.',
+      unused: ['Class(es)', 'Report Group(s)', 'Teacher'],
+      rows: [
+        { field: 'Student ID', type: 'String', col: 'Student ID', edfi: SU, result: 'found' },
+        { field: 'Academic Year', type: 'String', col: 'Academic Year', edfi: SY, result: 'found' },
+        { field: 'Completion Date', type: 'Date', col: 'Completion Date', edfi: AE, result: 'found' },
+        { field: 'Date', type: 'Date', col: 'Date', edfi: AD, result: 'found' },
+        { field: 'Grade', type: 'Enumeration', col: 'Grade', edfi: GL, result: 'found' },
+        { field: 'Baseline Diagnostic', type: 'Boolean', col: 'Baseline Diagnostic', edfi: SR, result: 'found', note: BOOLEAN_NOTE },
+        { field: 'Duration (minutes)', type: 'Integer', col: 'Duration (minutes)', edfi: SR, result: 'found' },
+        { field: 'Rush Flag', type: 'Enumeration', col: 'RUSH FLAG', edfi: SR, result: 'found' },
+        { field: 'Scale Score', type: 'Integer', col: 'Scale Score', edfi: SR, result: 'found' },
+        { field: 'Raw Score', type: 'Integer', col: 'Raw Score', edfi: SR, result: 'found' },
+        { field: 'Percentile', type: 'Percentile', col: 'Percentile', edfi: SR, result: 'found' },
+        { field: 'Annual Typical Growth Measure', type: 'Interger', col: 'Annual Typical Growth Measure', edfi: SR, result: 'found', warn: MISSPELLED },
+        { field: 'Percent Progress to Annual Typical Growth', type: 'Percentage', col: 'Percent Progress to Annual Typical Growth', edfi: SR, result: 'found' },
+        { field: 'Placement Level', type: 'Level', col: 'Placement Level', edfi: PL, result: 'found' }
+      ]
+    }
+  };
+
+  const resultCell = (r) => {
+    if (r.result === 'found') {
+      return `<span class="badge b-green">Found</span>${r.note ? `<div class="result-note">${r.note}</div>` : ''}${r.warn ? `<div class="result-warn">${r.warn}</div>` : ''}`;
+    }
+    if (r.result === 'invalid') {
+      return `<span class="badge b-red">Invalid data type</span><div class="suggest">${r.invalid}</div><div class="result-note">${TYPE_RULE[r.type]}</div>`;
+    }
+    return `<span class="badge b-red">Not found</span>${r.suggest ? `<div class="suggest">Did you mean <em>${r.suggest}</em>?</div>` : ''}`;
+  };
+
+  const reportBody = (rep) => {
+    const rows = rep.rows.map((r) => `<tr>
+      <td><strong>${r.field}</strong></td>
+      <td>${r.type}</td>
+      <td>${r.col ? `<span class="mono">${r.col}</span>` : dash}</td>
+      <td class="mono">${r.edfi}</td>
+      <td>${resultCell(r)}</td>
+    </tr>`).join('');
+    return `<div class="facts" role="group" aria-label="Report">
+        <div><div class="fact-label">Assessment</div><div class="fact-value">ELA Diagnostic</div></div>
+        <div><div class="fact-label">Sample data</div><div class="fact-value mono" style="font-size:14px">${rep.file}</div></div>
+        <div><div class="fact-label">Mapping workbook</div><div class="fact-value mono" style="font-size:14px">${WORKBOOK_FILE}</div></div>
+        <div><div class="fact-label">Validated</div><div class="fact-value">${rep.validated}</div></div>
+      </div>
+      <div class="verdict ${rep.ready ? 'ready' : 'not-ready'}" role="status">
+        ${fileBadge(rep.ready ? 'ready' : 'notReady').replace('class="badge', 'class="badge lg')}
+        <div>
+          <div class="v-count">${rep.count}</div>
+          <p>${rep.sentence}</p>
+        </div>
+      </div>
+      <div style="margin-top:12px">${alert('warning', '<span class="alert-title">The assessment has two different names</span>The <span class="mono">Assessments</span> sheet of the mapping workbook says <strong>ELA Diagnostic</strong>, but its fields say <strong>i-Ready ELA Diagnostic</strong>. Check that both name the same assessment.')}</div>
+      <h2 class="sub">Fields of the mapping</h2>
+      <table class="t report" aria-label="Fields of the mapping">
+        <thead><tr><th>Field</th><th>Data type</th><th>Sample data column</th><th>Ed-Fi field</th><th>Result</th></tr></thead>
+        <tbody>${rows}</tbody>
+      </table>
+      <div class="omitted">${rep.shown}</div>
+      <h2 class="sub">Columns the mapping doesn't use</h2>
+      <div class="tags">${rep.unused.map((c) => `<span class="tag">${c}</span>`).join('')}</div>
+      <p class="counts">No field of the mapping uses these columns of the sample data. They aren't counted as errors.</p>`;
+  };
+
+  const vendorReportPage = () => page(['My products', 'Assessments', 'Mapping validation report'], 'Mapping validation report',
+    '<button type="button" class="btn sm ghost primary-text" data-back>Back to Assessments</button>', reportBody(REPORTS[toggles.report]));
+
+  const reviewerReportPage = () => page(['Review', 'Mapping validation report'], 'Mapping validation report',
+    `<button type="button" class="btn sm ghost primary-text" ${go(14)}>Back to Review</button>`, reportBody(REPORTS.ready));
+
+  /* ---------- Reviewer pages (AC-741) ---------- */
+  const queuePage = () => {
+    const rows = [
+      { env: 'Sandbox', tenant: 'Tenant A', ds: 'District Test ODS', vendor: 'Northwind Learning', model: 'Assessments', scen: null, status: 'readyForReview', at: T.sent, action: `<button type="button" class="btn sm primary" ${go(14, 'review:inReview')}>Pick up</button>` },
+      { env: 'Sandbox', tenant: 'Tenant B', ds: 'Lakeside Test ODS', vendor: 'Fabrikam Learning', model: 'SIS', scen: [18, 18], status: 'inReview', at: 'Dec 18, 2026, 4:47 PM', action: '<button type="button" class="btn sm outline primary-text">Open</button>' },
+      { env: 'Sandbox', tenant: 'Tenant A', ds: 'Second Test ODS', vendor: 'Northwind Learning', model: 'SIS', scen: [7, 18], status: 'draft', at: 'Dec 17, 2026, 11:02 AM', action: '<button type="button" class="btn sm outline primary-text" disabled title="The vendor is still working on this run">Open</button>' }
+    ];
+    const scenCell = (s) => (s
+      ? `<div class="progress" aria-label="${s[0]} of ${s[1]} scenarios succeeded"><span style="width:${Math.round((s[0] / s[1]) * 100)}%"></span></div><div class="small" style="margin-top:4px">${s[0]} of ${s[1]}</div>`
+      : dash);
+    const body = `<div class="filter-row"><label for="qStatus">Status</label>
+        <select class="select sm" id="qStatus"><option>All statuses</option>${Object.values(RUN_STATUS).map(([l]) => `<option>${l}</option>`).join('')}</select></div>
+      <table class="t queue" aria-label="Review queue">
+        <thead><tr><th>Environment</th><th>Tenant</th><th>Data store</th><th>Vendor</th><th>Model</th><th>Scenarios succeeded</th><th>Status</th><th>Last activity</th><th>Actions</th></tr></thead>
+        <tbody>${rows.map((r) => `<tr>
+          <td>${r.env}</td><td>${r.tenant}</td><td>${r.ds}</td><td>${r.vendor}</td><td>${r.model}</td>
+          <td>${scenCell(r.scen)}</td>
+          <td>${runStatusBadge(r.status, true)}</td>
+          <td class="muted">${r.at}</td>
+          <td>${r.action}</td>
+        </tr>`).join('')}</tbody>
+      </table>`;
+    return page(['Review queue'], 'Review queue', '', body);
+  };
+
+  const reviewState = () => {
+    const run = toggles.review;
+    return { ...STATES.inReview, run };
+  };
+
+  const reviewPage = (st) => {
+    st = st || reviewState();
+    const canDecide = st.run === 'inReview';
+    const body = `<div class="facts three" role="group" aria-label="Certification run">
+        <div><div class="fact-label">Team</div><div class="fact-value">Northwind Learning</div></div>
+        <div><div class="fact-label">Environment / Tenant</div><div class="fact-value">Sandbox / Tenant A</div></div>
+        <div><div class="fact-label">Data store</div><div class="fact-value">District Test ODS</div></div>
+        <div><div class="fact-label">Certification Model</div><div class="fact-value">Assessments</div></div>
+        <div><div class="fact-label">Status</div><div class="fact-value">${runStatusBadge(st.run, true)}</div></div>
+        <div><div class="fact-label">Sent</div><div class="fact-value">${T.sent}</div></div>
+      </div>
+      ${canDecide ? `<div class="hstack" role="group" aria-label="Decision" style="gap:8px;margin-bottom:16px">
+        <button type="button" class="btn green" ${go(16, 'decision:approve')}>Approve</button>
+        <button type="button" class="btn red" ${go(16, 'decision:reject')}>Reject</button>
+        <button type="button" class="btn orange" ${go(16, 'decision:changes')}>Request changes</button>
+      </div>` : ''}
+      <div class="section" style="margin-top:0">
+        <p class="section-title">Required artifacts</p>
+        ${artifactsTable(st, { readOnly: true })}
+      </div>`;
+    return page(['Review'], 'Review certification run', '', body);
+  };
+
+  const DECISIONS = {
+    approve: { title: 'Approve this run?', label: 'Comment (optional)', confirm: 'Approve', cls: 'green', text: '', next: go(14, 'review:approved') },
+    reject: { title: 'Reject this run?', label: 'Reason', confirm: 'Reject', cls: 'red', text: REJECT_REASON, next: go(14, 'review:rejected') },
+    changes: { title: 'Request changes?', label: 'What needs to change', confirm: 'Request changes', cls: 'orange', text: CHANGES_COMMENT, next: go(17) }
+  };
+
+  const decisionModal = () => {
+    const d = DECISIONS[toggles.decision];
+    return modal(d.title, `<label class="field-label" for="dcText" style="margin-top:0">${d.label}</label>
+        <textarea class="textarea" id="dcText" rows="5" maxlength="4000">${d.text}</textarea>
+        <div class="counter">${d.text.length} / 4000</div>`,
+      `<button type="button" class="btn ghost" data-back>Cancel</button>
+       <button type="button" class="btn ${d.cls}" ${d.next}>${d.confirm}</button>`);
+  };
+
+  /* ---------- Screens ---------- */
+  const SENT_BANNER = alert('success', '<span class="alert-title">Run sent to review</span>It\'s locked until the reviewers respond.');
+  const SEND_ERROR = 'The run wasn\'t sent: your files are no longer all "Ready". Someone on your team replaced a file since this page loaded. Validate your files again, then send the run.';
+
+  const sentScreen = () => {
+    if (toggles.sent === 'changed') return runPage(STATES.sendFailed, { sendError: SEND_ERROR, validateGo: 10 });
+    if (toggles.sent === 'inReview') return runPage(STATES.inReview, {});
+    return runPage(toggles.sent === 'resent' ? STATES.resent : STATES.sent, { topHtml: SENT_BANNER });
+  };
+
+  const SCREENS = [
+    {
+      group: 'Vendor', role: 'vendor',
+      title: 'Request New Certification popup',
+      story: 'AC-705', scenario: 'Assessments can be requested; Starting an Assessments run',
+      notes: [
+        '"Assessments" is chosen as the Certification Model. Unlike SIS and MTSS, the popup asks for no key and secret.',
+        'Start Run creates the run in Draft and opens its Assessments page (screen 2).'
+      ],
+      content: () => myProductsPage(), overlay: () => requestModal()
+    },
+    {
+      group: 'Vendor', role: 'vendor',
+      title: 'Run page, just started',
+      story: 'AC-705, AC-667, AC-670', scenario: 'The Assessments page; No file was provided yet; The run can\'t be sent to review yet; The workbook goes first; Not every file is Ready',
+      notes: [
+        'Only the mapping workbook is listed, as "Missing". "Validate Files" is disabled. Click "Upload" to open the workbook popup (screen 3).',
+        '"Send to Review" is disabled, and the note under it names the file that isn\'t "Ready": the mapping workbook (Missing). That covers AC-705 ("the page says the mapping workbook is missing") and AC-670 ("the page tells me which files aren\'t Ready").',
+        '<span class="mk-guess">Guess:</span> the wording of that note, modeled on the SIS note "Every required scenario must succeed before the run can be sent to review."',
+        '<span class="mk-guess">Guess:</span> the wording of the info alert about the sample data files, and placing it above the table.',
+        '<span class="mk-guess">Guess:</span> the page and breadcrumb are named "Assessments" (AC-705 says the page needs its own name, but not which).',
+        '<span class="mk-guess">Guess:</span> the helper text next to "Validate Files".'
+      ],
+      content: () => runPage(STATES.started, { workbookUploadGo: 3 })
+    },
+    {
+      group: 'Vendor', role: 'vendor',
+      title: 'Upload mapping workbook popup',
+      story: 'AC-667', scenario: 'Uploading the mapping workbook; A workbook that doesn\'t follow the template; Several problems in one workbook; A file that can\'t be used',
+      notes: [
+        '"Your workbook needs" lists AC-667\'s "Template requirements": the required sheets and columns. They\'re a constant in the code (decided 2026-12-22), so the API checks them and the popup can list them.',
+        'The error messages are the exact ones of AC-667\'s Scenario Outline. "Several problems" lists every problem at once and says which template to follow. Use the switch below to see each state; "Workbook that follows the template" enables Upload, which leads to screen 4.',
+        '<span class="mk-guess">Guess:</span> the errors appear in the popup after "Upload" is clicked (the API has to open the workbook to check it), and the popup stays open with the file still chosen. Upload stays disabled until another file is chosen.',
+        '<span class="mk-guess">Guess:</span> the error\'s title ("... wasn\'t uploaded") and its closing sentence about the template. The story only says the vendor is told "which template to follow".',
+        '<span class="mk-guess">Guess:</span> ".xlsx only". The story says "an Excel file"; older .xls files would need another library.',
+        '<span class="mk-guess">Guess:</span> the popup title and intro sentence.'
+      ],
+      toggle: 'workbook',
+      content: () => runPage(STATES.started, {}), overlay: () => workbookModal()
+    },
+    {
+      group: 'Vendor', role: 'vendor',
+      title: 'Workbook uploaded',
+      story: 'AC-667, AC-740, AC-670', scenario: 'Uploading the mapping workbook; One sample data file per assessment; Validate Files waits for every file; Not every file is Ready',
+      notes: [
+        'The workbook is "Pending validation". Its file name, uploader and time are shown. One sample data row per assessment the workbook names, both "Missing", with Upload enabled.',
+        '"Open Validations" and "Download" are disabled on the missing rows. "Validate Files" is still disabled.',
+        'The note under "Send to Review" now names the three files that aren\'t "Ready" (this was an open question before AC-670 was drafted).',
+        '<span class="mk-guess">Guess:</span> the file name appears under the artifact name (AC-667 says the list shows it, not where).',
+        '<span class="mk-guess">Guess:</span> the note gives each file\'s status in brackets.'
+      ],
+      content: () => runPage(STATES.workbook, { sampleUploadGo: 5 })
+    },
+    {
+      group: 'Vendor', role: 'vendor',
+      title: 'Upload sample data popup',
+      story: 'AC-667', scenario: 'Uploading sample data; Sample data in Excel; A file that can\'t be used',
+      notes: [
+        'The popup states the CSV-only rule and the 5 MB limit. Use the switch below to see each state.',
+        '<span class="mk-guess">Guess:</span> the error appears under the file field as soon as the file is chosen, and Upload stays disabled. The story only says the file isn\'t saved and the vendor is told to save it as CSV.',
+        '<span class="mk-guess">Not confirmed:</span> the "test data only" warning comes from AC-667\'s "Not in the scenarios: confirm" list.',
+        '<span class="mk-guess">Guess:</span> the popup title, intro sentence and the exact error wording.'
+      ],
+      toggle: 'sample',
+      content: () => runPage(STATES.workbook, {}), overlay: () => sampleModal()
+    },
+    {
+      group: 'Vendor', role: 'vendor',
+      title: 'Every file uploaded',
+      story: 'AC-740, AC-670', scenario: 'Every file uploaded; No validations before validating; Not every file is Ready',
+      notes: [
+        'All three files are "Pending validation". "Validate Files" is enabled, below the list, after a divider. "Open Validations" is still disabled.',
+        'Replace doesn\'t ask for a confirmation yet: there are no results to clear.',
+        '"Send to Review" stays disabled: "Pending validation" isn\'t "Ready".'
+      ],
+      content: () => runPage(STATES.allUploaded, {})
+    },
+    {
+      group: 'Vendor', role: 'vendor',
+      title: 'After Validate Files: a file is Not Ready',
+      story: 'AC-740, AC-670', scenario: 'Validating the files; A sample data file with a field missing; A value that doesn\'t match its data type; The mapping workbook\'s status; Not every file is Ready',
+      notes: [
+        'ELA Diagnostic is "Not Ready" (fields not found, and values of the wrong data type), Math Diagnostic is "Ready", so the workbook is "Not Ready". "Open Validations" is enabled on the sample data rows only; the workbook row has none.',
+        '"Send to Review" is disabled and the note names the two files that aren\'t "Ready". This is AC-670\'s "Not every file is Ready" with one file "Not Ready".',
+        '"Validate Files" is disabled again: no file is "Pending validation" (it waits for a replace).',
+        '<span class="mk-guess">Guess:</span> the "Validated on ..." helper text. The validation time is stored (AC-740 technical details), but the stories don\'t say where it\'s shown.',
+        '<span class="mk-guess">Not confirmed:</span> "Files validated" in the audit history (AC-740, "Not in the scenarios: confirm"). Open "Audit history" to see it.'
+      ],
+      content: () => runPage(STATES.validated, {})
+    },
+    {
+      group: 'Vendor', role: 'vendor',
+      title: 'Mapping validation report: ELA Diagnostic',
+      story: 'AC-740', scenario: 'Opening the validations; A field that\'s in the sample data; A field with a similar column; A field with no similar column; A value that doesn\'t match its data type; Booleans written as Y and N; Empty cells; A data type spelled differently; An assessment with two slightly different names; Columns the mapping doesn\'t use',
+      notes: [
+        'The result is "Found", "Not found" or "Invalid data type". "Raw Score" (Integer) and "Percent Progress to Annual Typical Growth" (Percentage) are "Invalid data type": the number of invalid rows and up to 5 row numbers, never the values. Empty cells aren\'t counted.',
+        '"Baseline Diagnostic" (Boolean) has only Y and N, so it\'s "Found". "Annual Typical Growth Measure" is typed "Interger" in the workbook: it\'s checked as Integer, with a warning in its row. "Rush Flag" is found as "RUSH FLAG"; "Scale Score" is not found, with "Did you mean Overall Scale Score?"; "Placement Level" is not found, with no suggestion.',
+        'The banner says how many fields were found and how many have invalid data. Switch to "After the corrected file" for the "Ready" version (all found, warnings only): that\'s the one the reviewer sees (screen 15).',
+        '<span class="mk-guess">Guess:</span> AC-740 uses "Scale Score" for both the "Did you mean" and the invalid data type examples. One file can\'t show both, so "Scale Score" keeps its suggestion (as in the demo) and "Raw Score" shows the invalid data.',
+        '<span class="mk-guess">Guess:</span> a "Data type" column, the line under an invalid result that says what the type expects, and the "Y and N read as Yes and No" note.',
+        '<span class="mk-guess">Guess:</span> "21 of 42 found" counts the found columns, including the 2 with invalid data; the stories don\'t say whether those 2 count as found.',
+        '<span class="mk-guess">Guess:</span> the facts at the top, the sentence in the verdict banner, the warning wording, and the "Back to Assessments" button.'
+      ],
+      toggle: 'report',
+      content: () => vendorReportPage()
+    },
+    {
+      group: 'Vendor', role: 'vendor',
+      title: 'Replace confirmation popup',
+      story: 'AC-740', scenario: 'Replacing a file after validating; Cancelling a replace',
+      notes: [
+        'Shown when "Replace" is clicked after the files were validated. Text approved on 2026-12-18. Built like the app\'s ConfirmAction: the confirm button first, then Cancel.',
+        'Replace: the file is replaced and every file is "Pending validation" again (screen 6). Cancel: nothing changes.'
+      ],
+      content: () => (cameFrom() === 10 ? runPage(STATES.allReady, {}) : cameFrom() === 17 ? runPage(STATES.changesRequested, {}) : runPage(STATES.validated, {})),
+      overlay: () => replaceModal()
+    },
+    {
+      group: 'Vendor', role: 'vendor',
+      title: 'Every file Ready: Send to Review enabled',
+      story: 'AC-670', scenario: 'Every file is Ready',
+      notes: [
+        'The vendor replaced the ELA file with a corrected one and validated again: the workbook and both sample data files are "Ready". "Send to Review" is enabled and has no note.',
+        'Unlike SIS, there\'s no "x of y scenarios successful" next to the status: an Assessments run has no scenarios.',
+        '"Validate Files" is disabled: every file already has a result.'
+      ],
+      content: () => runPage(STATES.allReady, {})
+    },
+    {
+      group: 'Vendor', role: 'vendor',
+      title: 'Send to Review popup',
+      story: 'AC-670', scenario: 'Every file is Ready',
+      notes: [
+        'The SIS popup, word for word (CertificationRunReviewBar on origin/main): AC-670 proposes "the same popup and text as SIS".',
+        '<span class="mk-guess">Open question:</span> the SIS text says "You won\'t be able to execute steps again". An Assessments run has no steps; something like "You won\'t be able to replace or validate files unless they request changes" would fit better.',
+        'Send: the run is sent (screen 12). Cancel: nothing changes.'
+      ],
+      content: () => (cameFrom() === 17 ? runPage(STATES.changesRequested, {}) : runPage(STATES.allReady, {})),
+      overlay: () => sendModal()
+    },
+    {
+      group: 'Vendor', role: 'vendor',
+      title: 'Sent to review: files locked',
+      story: 'AC-670, AC-667, AC-740', scenario: 'Every file is Ready; Files are locked while in review; Sending again after changes were requested; A file changes while I\'m sending',
+      notes: [
+        'Sent: the status is "Ready for review", and the SIS success banner says it was sent. Replace and "Validate Files" are disabled; "Download" and "Open Validations" still work. Use the switch below for the other states.',
+        '"Picked up": a reviewer picked the run up, so it\'s "In review". "Sent again after changes": the status is "Ready for review with new changes".',
+        '"A file changed while sending": a teammate replaced the ELA file after this page loaded, so the run isn\'t sent and every file is "Pending validation" again.',
+        '<span class="mk-guess">Guess:</span> Replace is shown disabled rather than hidden, to match "Validate Files", which AC-740 says is disabled.',
+        '<span class="mk-guess">Guess:</span> the lock notes, adapted from the SIS notes ("Steps can\'t be executed" becomes "Files can\'t be uploaded, replaced or validated").',
+        '<span class="mk-guess">Guess:</span> the error message when a file changed while sending. AC-670 only says "I\'m told the files are no longer all Ready".'
+      ],
+      toggle: 'sent',
+      content: () => sentScreen()
+    },
+    {
+      group: 'Reviewer', role: 'reviewer', navActive: 'queue',
+      title: 'Review queue',
+      story: 'AC-741', scenario: 'Assessments runs in the reviewer\'s lists',
+      notes: [
+        'The Assessments run sent on screen 12 is in the queue, "Ready for review", with "Assessments" as its model and "&mdash;" under "Scenarios succeeded". "Pick up" is enabled and opens the review page (screen 14).',
+        'The other two rows are SIS runs, for comparison: one in review ("Open"), one still in Draft ("Open" disabled).',
+        'The dashboard ("Waiting for review") lists the run too, with "Pick up"; it has no scenarios column, so it doesn\'t change. It isn\'t drawn here.',
+        '<span class="mk-guess">Guess:</span> the "Model" column shows "Assessments". On origin/main it shows the raw value, which for Assessments is "ASSESSMENTS".',
+        '<span class="mk-guess">Guess:</span> the look of the status filter (the real table has one in its column header).'
+      ],
+      content: () => queuePage()
+    },
+    {
+      group: 'Reviewer', role: 'reviewer',
+      title: 'Review page: Assessments run',
+      story: 'AC-741', scenario: 'The review page of an Assessments run; Downloading a file; Reviewers can\'t change files; A decided run',
+      notes: [
+        'The SIS review header (team, environment / tenant, data store, Certification Model, status, sent) and the three decision buttons. Approve, Reject and Request changes open their popups (screen 16).',
+        '"Required artifacts" is read-only: status, uploaded by and when, "Open Validations" and "Download". No "Action" column, no "Validate Files", and no scenarios table. "Open Validations" on ELA opens screen 15.',
+        'Switch to "Approved" or "Rejected": the decision buttons are gone, and the files can still be downloaded and their validations opened.',
+        '<span class="mk-guess">Guess:</span> the artifact descriptions say "the vendor\'s" instead of "your".',
+        '<span class="mk-guess">Guess:</span> no audit history on this page, as for SIS today (AC-741\'s "Not in the scenarios: confirm" only mentions the vendor\'s history).'
+      ],
+      toggle: 'review',
+      content: () => reviewPage()
+    },
+    {
+      group: 'Reviewer', role: 'reviewer',
+      title: 'Mapping validation report (read-only)',
+      story: 'AC-741', scenario: 'Opening a validation report',
+      notes: [
+        'The same report the vendor saw for the file that was sent: every field "Found", with the two warnings. Nothing on it can be changed.',
+        '"Back to Review" returns to the review page (screen 14). The breadcrumb is Review / Mapping validation report.',
+        '<span class="mk-guess">Guess:</span> the report keeps the vendor\'s wording ("your mapping"), since AC-741 says "as the vendor saw it".'
+      ],
+      content: () => reviewerReportPage()
+    },
+    {
+      group: 'Reviewer', role: 'reviewer',
+      title: 'Decision popup',
+      story: 'AC-741', scenario: 'Requesting changes; Approving the run; Rejecting the run',
+      notes: [
+        'The SIS popups (CertificationReviewDecisionModal on origin/main): "Request changes?" with "What needs to change", "Approve this run?" with "Comment (optional)", "Reject this run?" with "Reason". A comment is required to reject or request changes. Use the switch below.',
+        '"Request changes" leads to the vendor\'s page (screen 17); in the app the reviewer goes back to the dashboard. Approve and Reject go back to the review page, decided (screen 14).',
+        'The texts in the popups are invented examples.'
+      ],
+      toggle: 'decision',
+      content: () => reviewPage(STATES.inReview), overlay: () => decisionModal()
+    },
+    {
+      group: 'Vendor, after the review', role: 'vendor',
+      title: 'Changes requested: vendor\'s page',
+      story: 'AC-741, AC-670', scenario: 'Requesting changes; Sending again after changes were requested',
+      notes: [
+        'The run is "Changes requested". "Reviewer comments" shows the reviewer\'s comment above "Required artifacts", as on the SIS page.',
+        'Replace is enabled again (with the replace popup, since the files have results). After a replace and a new validation, "Send to Review" sends the run as "Ready for review with new changes" (screen 12, "Sent again after changes").',
+        '<span class="mk-guess">Guess:</span> the files keep their "Ready" status until one is replaced (AC-741, "Not in the scenarios: confirm"), so "Send to Review" is enabled right away, as for SIS. Nothing forces the vendor to change a file first.',
+        '<span class="mk-guess">Guess:</span> the comments section sits between the status and "Required artifacts".'
+      ],
+      content: () => runPage(STATES.changesRequested, {})
+    }
+  ];
+
+  const BACK_TO = { 1: 1, 3: 2, 5: 4, 8: () => (toggles.report === 'ready' ? 10 : 7), 9: 7, 11: 10, 15: 14, 16: 14 };
+  let current = 1;
+  let trail = [];
+  const cameFrom = () => trail[trail.length - 1];
+
+  function renderList() {
+    let group = null;
+    document.getElementById('screenList').innerHTML = SCREENS.map((s, i) => {
+      const head = s.group !== group ? `<li class="mk-group">${s.group}</li>` : '';
+      group = s.group;
+      return `${head}<li><button type="button" data-screen="${i + 1}" aria-current="${current === i + 1}">
+        <span class="mk-num">${i + 1}</span><span>${s.title}</span></button></li>`;
+    }).join('');
+  }
+
+  function renderCaption(s) {
+    const t = s.toggle ? TOGGLES[s.toggle] : null;
+    const toggle = t ? `<div class="mk-toggle" role="group" aria-label="${t.label}">${t.options.map(([k, label]) =>
+      `<button type="button" data-set="${s.toggle}:${k}" aria-pressed="${toggles[s.toggle] === k}">${label}</button>`).join('')}</div>` : '';
+    document.getElementById('caption').innerHTML = `<div><span class="mk-story">${s.story}</span><strong>Screen ${current}: ${s.title}.</strong> Scenario: ${s.scenario}.</div>
+      <ul>${s.notes.map((n) => `<li>${n}</li>`).join('')}</ul>${toggle}`;
+  }
+
+  function render() {
+    const s = SCREENS[current - 1];
+    const reviewer = s.role === 'reviewer';
+    renderList();
+    renderCaption(s);
+    document.getElementById('teamName').textContent = reviewer ? '' : 'Northwind Learning';
+    const avatar = document.getElementById('avatar');
+    avatar.textContent = reviewer ? 'RU' : 'VU';
+    avatar.setAttribute('aria-label', reviewer ? REVIEWER : VENDOR);
+    document.getElementById('appNav').innerHTML = nav(s.role, s.navActive);
+    document.getElementById('content').innerHTML = s.content();
+    document.getElementById('overlayHost').innerHTML = s.overlay ? s.overlay() : '';
+  }
+
+  function goBack() {
+    if (trail.length) { current = trail.pop(); return; }
+    const back = BACK_TO[current];
+    current = typeof back === 'function' ? back() : back || current;
+  }
+
+  document.addEventListener('click', (ev) => {
+    const el = ev.target.closest('[data-screen],[data-go],[data-back],[data-set],[data-collapse],a[href="#"]');
+    if (!el) return;
+    if (el.matches('a[href="#"]')) { ev.preventDefault(); return; }
+    if (el.hasAttribute('disabled')) return;
+    if (el.dataset.screen) { current = Number(el.dataset.screen); trail = []; render(); return; }
+    if (el.dataset.set) {
+      const [key, value] = el.dataset.set.split(':');
+      toggles[key] = value;
+    }
+    if (el.dataset.go) { trail.push(current); current = Number(el.dataset.go); render(); return; }
+    if (el.hasAttribute('data-back')) { goBack(); render(); return; }
+    if (el.dataset.set) { render(); return; }
+    if (el.hasAttribute('data-collapse')) {
+      const body = el.closest('.collapsible').querySelector('.body');
+      const open = body.hasAttribute('hidden');
+      body.toggleAttribute('hidden', !open);
+      el.setAttribute('aria-expanded', String(open));
+      el.querySelector('span').innerHTML = open ? '&#9662;' : '&#9656;';
+    }
+  });
+
+  render();
+</script>
+</body>
+</html>
