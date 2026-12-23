@@ -7,7 +7,7 @@
 # file's directory.
 
 # Build stage - Use latest Node.js Alpine with pinned SHA for security and reproducibility
-FROM node:24-alpine@sha256:a0b9bf06e4e6193cf7a0f58816cc935ff8c2a908f81e6f1a95432d679c54fbfd AS build
+FROM node:24-alpine@sha256:deb5d6677935319519001805859a80efb24b45a7e9e291f574809f3b938eba6f AS build
 
 WORKDIR /app
 
@@ -37,7 +37,7 @@ RUN --mount=type=cache,target=/root/.cache/nx \
     npx nx run api:build:production --verbose --output-style=stream
 
 # Production stage - Minimal runtime image
-FROM node:24-alpine@sha256:a0b9bf06e4e6193cf7a0f58816cc935ff8c2a908f81e6f1a95432d679c54fbfd AS runtime
+FROM node:24-alpine@sha256:deb5d6677935319519001805859a80efb24b45a7e9e291f574809f3b938eba6f AS runtime
 
 # Create non-root user for security
 RUN addgroup -g 1001 -S nodejs && \

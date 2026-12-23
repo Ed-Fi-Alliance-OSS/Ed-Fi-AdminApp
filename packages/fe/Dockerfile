@@ -9,7 +9,7 @@
 # file's directory.
 
 # Build stage - Use latest Node.js Alpine with pinned SHA for security and reproducibility
-FROM node:24-alpine@sha256:a0b9bf06e4e6193cf7a0f58816cc935ff8c2a908f81e6f1a95432d679c54fbfd AS build
+FROM node:24-alpine@sha256:deb5d6677935319519001805859a80efb24b45a7e9e291f574809f3b938eba6f AS build
 
 WORKDIR /app
 
@@ -44,7 +44,7 @@ RUN --mount=type=cache,target=/root/.npm \
     npx nx run fe:build:production --skip-nx-cache --verbose --output-style=stream
 
 # Production base stage with nginx
-FROM nginx:alpine@sha256:b3c656d55d7ad751196f21b7fd2e8d4da9cb430e32f646adcf92441b72f82b14 AS productionbase
+FROM nginx:alpine@sha256:25a0ee122bb000ec1286aa01f6dd34c8e01fb1a2c730e723398c513093cdc2c8 AS productionbase
 
 # Install runtime tools (jq for safe JSON, curl for healthcheck), then remove default site config
 RUN apk update && \
