@@ -90,6 +90,7 @@ import { CatalogCertificationType1794000000008 as PgsqlCatalogCertificationType1
 import { AddWithdrawnCertificationRunStatus1794000000009 as PgsqlAddWithdrawnCertificationRunStatus1794000000009 } from './migrations/pgsql/1794000000009-AddWithdrawnCertificationRunStatus';
 import { AddScenarioCatalogIsOptional1794000000010 as PgsqlAddScenarioCatalogIsOptional1794000000010 } from './migrations/pgsql/1794000000010-AddScenarioCatalogIsOptional';
 import { StepRunLog1794000000011 as PgsqlStepRunLog1794000000011 } from './migrations/pgsql/1794000000011-StepRunLog';
+import { StepArtifactVersion1794000000012 as PgsqlStepArtifactVersion1794000000012 } from './migrations/pgsql/1794000000012-StepArtifactVersion';
 
 // MSSQL migrations
 import { Initial1688158300508 as MssqlInitial1688158300508 } from './migrations/mssql/1687190483471-initial';
@@ -147,6 +148,7 @@ import { CatalogCertificationType1794000000008 as MssqlCatalogCertificationType1
 import { AddWithdrawnCertificationRunStatus1794000000009 as MssqlAddWithdrawnCertificationRunStatus1794000000009 } from './migrations/mssql/1794000000009-AddWithdrawnCertificationRunStatus';
 import { AddScenarioCatalogIsOptional1794000000010 as MssqlAddScenarioCatalogIsOptional1794000000010 } from './migrations/mssql/1794000000010-AddScenarioCatalogIsOptional';
 import { StepRunLog1794000000011 as MssqlStepRunLog1794000000011 } from './migrations/mssql/1794000000011-StepRunLog';
+import { StepArtifactVersion1794000000012 as MssqlStepArtifactVersion1794000000012 } from './migrations/mssql/1794000000012-StepArtifactVersion';
 
 // Get migrations based on database engine
 const getPostgreSQLMigrations = () => [
@@ -204,6 +206,7 @@ const getPostgreSQLMigrations = () => [
   PgsqlAddWithdrawnCertificationRunStatus1794000000009,
   PgsqlAddScenarioCatalogIsOptional1794000000010,
   PgsqlStepRunLog1794000000011,
+  PgsqlStepArtifactVersion1794000000012,
 ];
 
 const getMSSQLMigrations = () => [
@@ -262,6 +265,7 @@ const getMSSQLMigrations = () => [
   MssqlAddWithdrawnCertificationRunStatus1794000000009,
   MssqlAddScenarioCatalogIsOptional1794000000010,
   MssqlStepRunLog1794000000011,
+  MssqlStepArtifactVersion1794000000012,
 ];
 
 const getDatabaseConfig = (): PostgresDataSourceOptions | SqlServerDataSourceOptions => {

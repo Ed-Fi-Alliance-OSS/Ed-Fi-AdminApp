@@ -48,6 +48,12 @@ export class ScenarioStep {
   @Column({ type: 'int', nullable: true })
   responseStatus: number | null;
 
+  @Column({ type: 'varchar', length: 255, nullable: true })
+  artifactTag: string | null;
+
+  @Column({ type: 'varchar', length: 40, nullable: true })
+  artifactCommit: string | null;
+
   /** Encrypted response snapshot, read only by the snapshot endpoint. Cleared when the request is decided (AC-660). */
   @Column({ type: 'text', nullable: true, select: false, transformer: encryptedJsonTransformer })
   responseSnapshot: CertStepSnapshotEnvelope | null;
