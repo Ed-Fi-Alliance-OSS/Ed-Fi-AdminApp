@@ -76,6 +76,14 @@ describe('CertificationStepLog', () => {
     expect(within(rows[0]).getByText(DATE).getAttribute('datetime')).toBe(RAN_AT);
   });
 
+  it('shows an unreachable step as Environment unreachable', () => {
+    renderCard({
+      entries: [entry({ status: 'unreachable', responseStatus: null })],
+    });
+
+    expect(dataRows()[0].textContent).toContain('Environment unreachable');
+  });
+
   it('collapses when the heading is clicked', async () => {
     renderCard({ entries: [entry({})] });
     const toggle = screen.getByRole('button', { name: /Step log/ });
