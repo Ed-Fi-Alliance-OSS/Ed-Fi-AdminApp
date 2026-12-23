@@ -61,6 +61,8 @@ type ArtifactServiceInternal = {
 const asInternal = (svc: ArtifactService): ArtifactServiceInternal =>
   svc as unknown as ArtifactServiceInternal;
 
+const CACHED_COMMIT = 'f41d657ff1dcb6522264b4bcfe1628f04eb09cc3';
+
 const VALID_ENV: NodeJS.ProcessEnv = {
   CERT_BRUNO_SRC_REF: 'v2.1.0',
   CERT_BRUNO_SRC_CHECKSUM: 'aabbcc',
@@ -72,9 +74,11 @@ const VALID_ENV: NodeJS.ProcessEnv = {
 // ---------------------------------------------------------------------------
 
 let savedEnv: NodeJS.ProcessEnv;
+const originalFetch = global.fetch;
 
 beforeEach(() => {
   savedEnv = { ...process.env };
+  global.fetch = jest.fn().mockRejectedValue(new Error('unexpected network call'));
   // Clear all CERT_ variables before each test
   for (const key of Object.keys(process.env)) {
     if (key.startsWith('CERT_')) delete process.env[key];
@@ -88,6 +92,7 @@ afterEach(() => {
   }
   Object.assign(process.env, savedEnv);
   jest.restoreAllMocks();
+  global.fetch = originalFetch;
 });
 
 // ---------------------------------------------------------------------------
@@ -302,6 +307,7 @@ describe('ArtifactService: ensureRuntimeReady ref-check', () => {
   const writeCache = (ref: string, checksum?: string) => {
     fs.mkdirSync(path.join(runtimeRoot, 'node_modules'), { recursive: true });
     fs.writeFileSync(path.join(runtimeRoot, '.ref'), ref, 'utf8');
+    fs.writeFileSync(path.join(runtimeRoot, '.commit'), CACHED_COMMIT, 'utf8');
     if (checksum !== undefined) {
       fs.writeFileSync(path.join(runtimeRoot, '.checksum'), checksum, 'utf8');
     }
@@ -885,12 +891,12 @@ describe('ArtifactService: combined artifact and collections', () => {
     fs.mkdirSync(path.join(tmpRoot, 'node_modules'));
     fs.writeFileSync(path.join(tmpRoot, '.ref'), 'v2.2.0', 'utf8');
     fs.writeFileSync(path.join(tmpRoot, '.checksum'), correctHash, 'utf8');
+    fs.writeFileSync(path.join(tmpRoot, '.commit'), CACHED_COMMIT, 'utf8');
   };
 
   it('restores the persisted collections when the cached runtime is reused', async () => {
     cacheRuntime();
     fs.writeFileSync(path.join(tmpRoot, '.collections.json'), '["SIS","MTSS"]');
-    fs.writeFileSync(path.join(tmpRoot, '.commit'), 'f41d657ff1dcb6522264b4bcfe1628f04eb09cc3');
     global.fetch = jest.fn();
 
     await svc.ensureRuntimeReady();
@@ -1096,12 +1102,16 @@ describe('ArtifactService: commit', () => {
 
   it('is ready before the background refetch finishes when .commit is missing', async () => {
     writeCache();
-    global.fetch = jest.fn().mockReturnValue(new Promise(() => undefined));
+    let settleFetch: (response: object) => void = () => undefined;
+    global.fetch = jest.fn().mockReturnValue(new Promise((resolve) => (settleFetch = resolve)));
 
     await svc.ensureRuntimeReady();
 
     expect(svc.runtimeState).toBe('ready');
     expect(svc.currentCommit).toBeNull();
+
+    settleFetch(metadataResponse({ sha256: 'f'.repeat(64) }));
+    await asInternal(svc).commitRefresh;
   });
 
   it('accepts the refetched commit when the metadata sha256 matches CERT_BRUNO_SRC_CHECKSUM', async () => {
