@@ -100,7 +100,7 @@ describeWithRuntime(
       const step01 = await runStep(STEP_01, { studentUniqueId: 'S1' }, {});
       expect(step01).toMatchObject({
         complete: true,
-        passed: true,
+        outcome: 'passed',
         errors: [],
         responseStatus: 200,
       });
@@ -111,7 +111,7 @@ describeWithRuntime(
       });
 
       const unchanged = await runStep(STEP_03, {}, step01.capturedVars ?? {});
-      expect(unchanged.passed).toBe(false);
+      expect(unchanged.outcome).toBe('failed');
       expect(unchanged.errors).toEqual([
         {
           kind: 'assertion',
@@ -124,12 +124,12 @@ describeWithRuntime(
 
       birthDate = '2011-02-02';
       const updated = await runStep(STEP_03, {}, step01.capturedVars ?? {});
-      expect(updated).toMatchObject({ complete: true, passed: true, errors: [] });
+      expect(updated).toMatchObject({ complete: true, outcome: 'passed', errors: [] });
     }, 120_000);
 
     it('explains the missing dependency when step 03 runs without captured values', async () => {
       const result = await runStep(STEP_03, {}, {});
-      expect(result.passed).toBe(false);
+      expect(result.outcome).toBe('failed');
       expect(result.errors).toHaveLength(1);
       expect(result.errors[0]).toMatchObject({ kind: 'exception', field: null, observed: null });
       expect(result.errors[0].message).toContain('Run "01 - 1st Student is valid" first');

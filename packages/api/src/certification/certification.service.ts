@@ -4,7 +4,6 @@ import {
   CERT_RUN_COMMENT_KIND,
   CERT_RUN_WITHDRAW_MESSAGES,
   CERT_RUN_STATUS,
-  CERT_STEP_STATUS,
   CERT_RUN_CLOSED_STATUSES,
   CertificationStepRunDto,
   CertModel,
@@ -65,6 +64,7 @@ import {
   ParsedBrunoReport,
   parseBrunoReport,
   readBrunoReport,
+  STEP_STATUS_BY_OUTCOME,
 } from './runner/bruno-report';
 import { CapturedVars, sanitizeCapturedVars } from './runner/captured-vars';
 import { pickNeededVars, restoredStepVars, withoutUnchangedInjected } from './runner/needed-vars';
@@ -677,7 +677,7 @@ export class CertificationService {
           });
       this.logger.log(
         `Certification step ${step.stepId} finished: exit=${cli.exitCode} timedOut=${cli.timedOut} ` +
-          `complete=${parsed.complete} passed=${parsed.passed} ms=${Date.now() - startedAt}`,
+          `complete=${parsed.complete} outcome=${parsed.outcome} ms=${Date.now() - startedAt}`,
       );
       if (parsed.capturedVarsRejectedKeys) {
         this.logger.warn(
@@ -712,7 +712,7 @@ export class CertificationService {
     const { certificationRunId } = certificationRun;
     const { stepId, scenarioId } = step;
     const ranAt = new Date();
-    const status = parsed.passed ? CERT_STEP_STATUS.success : CERT_STEP_STATUS.failed;
+    const status = STEP_STATUS_BY_OUTCOME[parsed.outcome];
 
     return this.dataSource.transaction(async (em) => {
       // Lock the run before writing evidence, serializing this save with status decisions.

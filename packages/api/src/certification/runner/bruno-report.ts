@@ -1,7 +1,9 @@
 import {
   CERT_STEP_ERROR_KIND,
+  CERT_STEP_STATUS,
   CertStepErrorKind,
   CertStepSnapshotEnvelope,
+  CertStepStatus,
 } from '@edanalytics/models';
 import * as fs from 'fs';
 import { CAPTURE_VARS_FILE, RESTORE_VARS_FILE } from './bridge-requests';
@@ -27,10 +29,18 @@ export interface StepRunError {
   message: string | null;
 }
 
+export type StepOutcome = 'passed' | 'failed' | 'unreachable';
+
+export const STEP_STATUS_BY_OUTCOME: Record<StepOutcome, CertStepStatus> = {
+  passed: CERT_STEP_STATUS.success,
+  failed: CERT_STEP_STATUS.failed,
+  unreachable: CERT_STEP_STATUS.unreachable,
+};
+
 export interface ParsedBrunoReport {
   /** False when the run didn't finish, so its results (and captured values) can't be trusted. */
   complete: boolean;
-  passed: boolean;
+  outcome: StepOutcome;
   errors: StepRunError[];
   /** HTTP status of the Ed-Fi API response; null when the request was never sent. */
   responseStatus: number | null;
@@ -43,7 +53,18 @@ export interface ParsedBrunoReport {
 }
 
 export const INCOMPLETE_RUN_MESSAGE =
-  "The step didn't finish. Check that the Ed-Fi API is reachable and try again.";
+  "The step didn't finish. Try again; if it keeps happening, contact your Admin App administrator.";
+
+const CONNECTION_ERROR_CODES = [
+  'ECONNREFUSED',
+  'ENOTFOUND',
+  'EAI_AGAIN',
+  'ETIMEDOUT',
+  'ECONNRESET',
+  'EHOSTUNREACH',
+  'ENETUNREACH',
+];
+const CONNECTION_ERROR_PATTERN = new RegExp(`\\b(${CONNECTION_ERROR_CODES.join('|')})\\b`);
 
 const MAX_MESSAGE_LENGTH = 1000;
 const MAX_DETAIL_LENGTH = 500;
@@ -105,15 +126,38 @@ const exceptionError = (message: string, observed: string | null): StepRunError 
   message,
 });
 
+const unreachableReport = (errors: StepRunError[]): ParsedBrunoReport => ({
+  complete: false,
+  outcome: 'unreachable',
+  errors,
+  responseStatus: null,
+  responseSnapshot: null,
+  capturedVars: null,
+  capturedVarsRejectedKeys: null,
+});
+
 export const incompleteRunReport = (): ParsedBrunoReport => ({
   complete: false,
-  passed: false,
+  outcome: 'failed',
   errors: [exceptionError(INCOMPLETE_RUN_MESSAGE, null)],
   responseStatus: null,
   responseSnapshot: null,
   capturedVars: null,
   capturedVarsRejectedKeys: null,
 });
+
+export const timeoutReport = (timeoutMs: number): ParsedBrunoReport =>
+  unreachableReport([
+    exceptionError(
+      `The Ed-Fi API didn't answer within ${Math.round(timeoutMs / 1000)} seconds.`,
+      null,
+    ),
+  ]);
+
+/** A request that was never sent: Bruno reports no HTTP status, and a connection error code. */
+const isUnreachableStep = (step: ReportResult): boolean =>
+  typeof step.response?.status !== 'number' &&
+  CONNECTION_ERROR_PATTERN.test(typeof step.error === 'string' ? step.error : '');
 
 const normalizePath = (filename?: string): string => (filename ?? '').split('\\').join('/');
 
@@ -254,6 +298,12 @@ export const parseBrunoReport = (
     return incompleteRunReport();
   }
 
+  if (isUnreachableStep(step)) {
+    return unreachableReport([
+      exceptionError(`Couldn't reach the Ed-Fi API: ${cleanMessage(step.error, token)}`, null),
+    ]);
+  }
+
   const exceptions = collectExceptions(step, token);
   const errors = exceptions.length > 0 ? exceptions : collectAssertions(step, token);
   // A request that was never sent reports status 'error' and data null: no status, no snapshot.
@@ -262,7 +312,7 @@ export const parseBrunoReport = (
 
   return {
     complete: true,
-    passed: errors.length === 0,
+    outcome: errors.length === 0 ? 'passed' : 'failed',
     errors,
     responseStatus: sent ? status : null,
     responseSnapshot: sent ? buildSnapshot(step.response?.data, token) : null,

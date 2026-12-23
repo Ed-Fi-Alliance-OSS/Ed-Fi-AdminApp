@@ -1,4 +1,5 @@
 import 'reflect-metadata';
+import { CERT_STEP_STATUS } from '@edanalytics/models';
 import * as fs from 'fs';
 import * as os from 'os';
 import * as path from 'path';
@@ -8,6 +9,8 @@ import {
   incompleteRunReport,
   parseBrunoReport,
   readBrunoReport,
+  STEP_STATUS_BY_OUTCOME,
+  timeoutReport,
 } from './bruno-report';
 
 // Real Bruno 3.4.2 reports (body kept, headers skipped), captured against a mock Ed-Fi server.
@@ -39,7 +42,7 @@ describe('parseBrunoReport', () => {
     const result = parseBrunoReport(load('step-passed'), { stepPath: STEP_01, token: TOKEN });
     expect(result).toMatchObject({
       complete: true,
-      passed: true,
+      outcome: 'passed',
       errors: [],
       responseStatus: 200,
       capturedVars: CAPTURED,
@@ -53,7 +56,7 @@ describe('parseBrunoReport', () => {
 
   it('reports only the exception when a lookup by id returns 404', () => {
     const result = parseBrunoReport(load('not-found-throw'), { stepPath: STEP_03, token: TOKEN });
-    expect(result.passed).toBe(false);
+    expect(result.outcome).toBe('failed');
     expect(result.errors).toEqual([
       exception(NOT_FOUND_MESSAGE, 'The API returned HTTP 404 Not Found.'),
     ]);
@@ -75,7 +78,7 @@ describe('parseBrunoReport', () => {
 
   it('reports one row per field with what was expected and observed', () => {
     const result = parseBrunoReport(load('partial-record'), { stepPath: STEP_01, token: TOKEN });
-    expect(result.passed).toBe(false);
+    expect(result.outcome).toBe('failed');
     expect(result.errors).toEqual([
       {
         kind: 'assertion',
@@ -104,7 +107,7 @@ describe('parseBrunoReport', () => {
 
   it('turns a failed change check into an assertion row (Windows paths)', () => {
     const result = parseBrunoReport(load('test-failed'), { stepPath: STEP_03, token: TOKEN });
-    expect(result).toMatchObject({ complete: true, passed: false, capturedVars: CAPTURED });
+    expect(result).toMatchObject({ complete: true, outcome: 'failed', capturedVars: CAPTURED });
     expect(result.errors).toEqual([
       {
         kind: 'assertion',
@@ -118,7 +121,7 @@ describe('parseBrunoReport', () => {
 
   it('reports a pre-request script error, with no status or snapshot because nothing was sent', () => {
     const result = parseBrunoReport(load('script-error'), { stepPath: STEP_03, token: TOKEN });
-    expect(result.passed).toBe(false);
+    expect(result.outcome).toBe('failed');
     expect(result.errors).toHaveLength(1);
     expect(result.errors[0]).toMatchObject({ kind: 'exception', field: null, observed: null });
     expect(result.errors[0].message).toMatch(/^Run "01 - 1st Student is valid" first/);
@@ -127,11 +130,99 @@ describe('parseBrunoReport', () => {
     expect(result.capturedVars).toEqual({});
   });
 
-  it('reports an unreachable API as an exception with Bruno’s message', () => {
+  it('reports a connection error as unreachable', () => {
     const result = parseBrunoReport(load('unreachable'), { stepPath: STEP_01, token: TOKEN });
-    expect(result.errors).toEqual([exception('connect ECONNREFUSED 127.0.0.1:9', null)]);
-    expect(result.responseStatus).toBeNull();
-    expect(result.responseSnapshot).toBeNull();
+    expect(result).toEqual({
+      complete: false,
+      outcome: 'unreachable',
+      errors: [exception("Couldn't reach the Ed-Fi API: connect ECONNREFUSED 127.0.0.1:9", null)],
+      responseStatus: null,
+      responseSnapshot: null,
+      capturedVars: null,
+      capturedVarsRejectedKeys: null,
+    });
+  });
+
+  it.each([
+    'ECONNREFUSED',
+    'ENOTFOUND',
+    'EAI_AGAIN',
+    'ETIMEDOUT',
+    'ECONNRESET',
+    'EHOSTUNREACH',
+    'ENETUNREACH',
+  ])('treats %s as unreachable', (code) => {
+    const report = load('unreachable');
+    report[0].results[1].error = `getaddrinfo ${code} ods.example.org`;
+    const result = parseBrunoReport(report, { stepPath: STEP_01, token: TOKEN });
+    expect(result.outcome).toBe('unreachable');
+    expect(result.errors[0].message).toBe(
+      `Couldn't reach the Ed-Fi API: getaddrinfo ${code} ods.example.org`,
+    );
+  });
+
+  it('keeps a TLS error as a failed exception', () => {
+    const report = load('unreachable');
+    report[0].results[1].error = 'self-signed certificate';
+    const result = parseBrunoReport(report, { stepPath: STEP_01, token: TOKEN });
+    expect(result).toMatchObject({ complete: true, outcome: 'failed' });
+    expect(result.errors).toEqual([exception('self-signed certificate', null)]);
+  });
+
+  it('keeps an HTTP answer as failed even when the error names a connection code', () => {
+    const report = load('not-found-throw');
+    report[0].results[1].response.status = 503;
+    report[0].results[1].error = 'ECONNRESET';
+    const result = parseBrunoReport(report, { stepPath: STEP_03, token: TOKEN });
+    expect(result).toMatchObject({ complete: true, outcome: 'failed', responseStatus: 503 });
+  });
+
+  it('redacts the token in the unreachable message', () => {
+    const report = load('unreachable');
+    report[0].results[1].error = `connect ECONNREFUSED ${TOKEN}`;
+    const result = parseBrunoReport(report, { stepPath: STEP_01, token: TOKEN });
+    expect(result.errors[0].message).toContain('[REDACTED]');
+    expect(result.errors[0].message).not.toContain(TOKEN);
+  });
+
+  it('timeoutReport gives an unreachable result with the timeout in seconds', () => {
+    const result = timeoutReport(45000);
+    expect(result).toEqual({
+      complete: false,
+      outcome: 'unreachable',
+      errors: [
+        {
+          kind: 'exception',
+          field: null,
+          expected: null,
+          observed: null,
+          message: "The Ed-Fi API didn't answer within 45 seconds.",
+        },
+      ],
+      responseStatus: null,
+      responseSnapshot: null,
+      capturedVars: null,
+      capturedVarsRejectedKeys: null,
+    });
+  });
+
+  it('incompleteRunReport stays failed with the new message', () => {
+    expect(incompleteRunReport()).toMatchObject({
+      complete: false,
+      outcome: 'failed',
+      errors: [exception(INCOMPLETE_RUN_MESSAGE, null)],
+    });
+    expect(INCOMPLETE_RUN_MESSAGE).toBe(
+      "The step didn't finish. Try again; if it keeps happening, contact your Admin App administrator.",
+    );
+  });
+
+  it('maps each outcome to its step status', () => {
+    expect(STEP_STATUS_BY_OUTCOME).toEqual({
+      passed: CERT_STEP_STATUS.success,
+      failed: CERT_STEP_STATUS.failed,
+      unreachable: CERT_STEP_STATUS.unreachable,
+    });
   });
 
   it('treats a missing report as an incomplete run', () => {
@@ -157,7 +248,7 @@ describe('parseBrunoReport', () => {
     const report = load('step-passed');
     report[0].results[2].request.data = 'not json';
     const result = parseBrunoReport(report, { stepPath: STEP_01, token: TOKEN });
-    expect(result).toMatchObject({ complete: true, passed: true, capturedVars: null });
+    expect(result).toMatchObject({ complete: true, outcome: 'passed', capturedVars: null });
   });
 
   it('ignores captured values when the capture request itself failed, so stored values survive', () => {
@@ -165,14 +256,14 @@ describe('parseBrunoReport', () => {
     report[0].results[2].status = 'error';
     report[0].results[2].error = 'boom';
     const result = parseBrunoReport(report, { stepPath: STEP_01, token: TOKEN });
-    expect(result).toMatchObject({ complete: true, passed: true, capturedVars: null });
+    expect(result).toMatchObject({ complete: true, outcome: 'passed', capturedVars: null });
   });
 
   it('ignores captured values when the capture request is missing', () => {
     const report = load('step-passed');
     report[0].results.splice(2, 1);
     const result = parseBrunoReport(report, { stepPath: STEP_01, token: TOKEN });
-    expect(result).toMatchObject({ complete: true, passed: true, capturedVars: null });
+    expect(result).toMatchObject({ complete: true, outcome: 'passed', capturedVars: null });
   });
 
   it('reports the keys of a rejected capture body (never the values)', () => {
@@ -187,7 +278,7 @@ describe('parseBrunoReport', () => {
     const report = load('step-passed');
     report[0].results[2].request.data = JSON.stringify({ a: 'fine', b: `Bearer ${TOKEN}`, c: 1 });
     const result = parseBrunoReport(report, { stepPath: STEP_01, token: TOKEN });
-    expect(result).toMatchObject({ complete: true, passed: true, capturedVars: null });
+    expect(result).toMatchObject({ complete: true, outcome: 'passed', capturedVars: null });
     expect(result.capturedVarsRejectedKeys).toEqual(['a', 'b', 'c']);
     expect(JSON.stringify(result)).not.toContain(TOKEN);
   });
@@ -196,7 +287,7 @@ describe('parseBrunoReport', () => {
     const report = load('step-passed');
     report[0].results[2].request.data = JSON.stringify({ a: 'fine', [`k-${TOKEN}`]: 1 });
     const result = parseBrunoReport(report, { stepPath: STEP_01, token: TOKEN });
-    expect(result).toMatchObject({ complete: true, passed: true, capturedVars: null });
+    expect(result).toMatchObject({ complete: true, outcome: 'passed', capturedVars: null });
     expect(result.capturedVarsRejectedKeys).toEqual(['a', '[REDACTED]']);
     expect(JSON.stringify(result)).not.toContain(TOKEN);
   });
@@ -319,7 +410,7 @@ describe('parseBrunoReport exception and assertion paths', () => {
 
     const result = parseBrunoReport(report, { stepPath: STEP_03, token: TOKEN });
 
-    expect(result).toMatchObject({ passed: false, responseStatus: null });
+    expect(result).toMatchObject({ outcome: 'failed', responseStatus: null });
     expect(result.errors).toEqual([exception('The step was skipped.', null)]);
   });
 
