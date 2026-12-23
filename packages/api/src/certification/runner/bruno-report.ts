@@ -154,7 +154,6 @@ export const timeoutReport = (timeoutMs: number): ParsedBrunoReport =>
     ),
   ]);
 
-/** A request that was never sent: Bruno reports no HTTP status, and a connection error code. */
 const isUnreachableStep = (step: ReportResult): boolean =>
   typeof step.response?.status !== 'number' &&
   CONNECTION_ERROR_PATTERN.test(typeof step.error === 'string' ? step.error : '');

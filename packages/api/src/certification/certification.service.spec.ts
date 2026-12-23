@@ -512,7 +512,7 @@ describe('CertificationService.runStep', () => {
     ['unreachable', 'unreachable'],
   ])(
     'writes the artifact tag and commit on the step and the log entry (%s)',
-    async (_status, reportName) => {
+    async (status, reportName) => {
       (readBrunoReport as jest.Mock).mockResolvedValue(fixture(reportName));
 
       await run();
@@ -521,7 +521,9 @@ describe('CertificationService.runStep', () => {
         artifactTag: 'v2.1.0',
         artifactCommit: 'f41d657ff1dcb6522264b4bcfe1628f04eb09cc3',
       };
-      expect(em.ScenarioStep.save).toHaveBeenCalledWith(expect.objectContaining(artifact));
+      expect(em.ScenarioStep.save).toHaveBeenCalledWith(
+        expect.objectContaining({ status, ...artifact }),
+      );
       expect(em[StepRunLog.name].insert).toHaveBeenCalledWith(expect.objectContaining(artifact));
     },
   );

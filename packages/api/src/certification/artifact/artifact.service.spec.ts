@@ -1136,6 +1136,20 @@ describe('ArtifactService: commit', () => {
     expect(fs.existsSync(commitFile())).toBe(false);
   });
 
+  it('stays ready with a null commit and no .commit when both metadata URLs are not found', async () => {
+    writeCache();
+    global.fetch = jest.fn().mockResolvedValue({ ok: false, status: 404 });
+    const warn = jest.spyOn(asInternal(svc).logger, 'warn');
+
+    await svc.ensureRuntimeReady();
+    await asInternal(svc).commitRefresh;
+
+    expect(svc.runtimeState).toBe('ready');
+    expect(svc.currentCommit).toBeNull();
+    expect(warn).toHaveBeenCalled();
+    expect(fs.existsSync(commitFile())).toBe(false);
+  });
+
   it('falls back to the sis metadata when the combined one is not found', async () => {
     writeCache();
     global.fetch = jest

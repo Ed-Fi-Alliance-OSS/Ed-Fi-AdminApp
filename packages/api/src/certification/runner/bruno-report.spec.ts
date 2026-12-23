@@ -169,13 +169,16 @@ describe('parseBrunoReport', () => {
     expect(result.errors).toEqual([exception('self-signed certificate', null)]);
   });
 
-  it('keeps an HTTP answer as failed even when the error names a connection code', () => {
-    const report = load('not-found-throw');
-    report[0].results[1].response.status = 503;
-    report[0].results[1].error = 'ECONNRESET';
-    const result = parseBrunoReport(report, { stepPath: STEP_03, token: TOKEN });
-    expect(result).toMatchObject({ complete: true, outcome: 'failed', responseStatus: 503 });
-  });
+  it.each([401, 503])(
+    'keeps an HTTP %i answer as failed even when the error names a connection code',
+    (status) => {
+      const report = load('not-found-throw');
+      report[0].results[1].response.status = status;
+      report[0].results[1].error = 'ECONNRESET';
+      const result = parseBrunoReport(report, { stepPath: STEP_03, token: TOKEN });
+      expect(result).toMatchObject({ complete: true, outcome: 'failed', responseStatus: status });
+    },
+  );
 
   it('redacts the token in the unreachable message', () => {
     const report = load('unreachable');
