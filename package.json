@@ -85,7 +85,7 @@
     "dayjs": "^1.11.23",
     "express": "^5.3.0",
     "express-session": "^1.17.3",
-    "framer-motion": "^14.14.0",
+    "framer-motion": "^15.0.3",
     "jose": "^6.3.1",
     "jotai": "^3.1.0",
     "js-cookie": "^3.0.8",
