@@ -46,6 +46,10 @@ describeWithRuntime(
           res.end();
           return;
         }
+        if (req.url?.includes('studentUniqueId=HANG_UP')) {
+          req.socket.destroy();
+          return;
+        }
         res.setHeader('Content-Type', 'application/json');
         if (req.url?.startsWith('/data/v3/ed-fi/students?')) {
           res.end(JSON.stringify(req.url.includes('studentUniqueId=S1') ? [student()] : []));
@@ -126,6 +130,22 @@ describeWithRuntime(
       const updated = await runStep(STEP_03, {}, step01.capturedVars ?? {});
       expect(updated).toMatchObject({ complete: true, outcome: 'passed', errors: [] });
     }, 120_000);
+
+    it('saves a connection the server drops before answering as unreachable', async () => {
+      const result = await runStep(STEP_01, { studentUniqueId: 'HANG_UP' }, {});
+      expect(result).toMatchObject({
+        complete: false,
+        outcome: 'unreachable',
+        responseStatus: null,
+        capturedVars: null,
+      });
+      expect(result.errors).toEqual([
+        expect.objectContaining({
+          kind: 'exception',
+          message: "Couldn't reach the Ed-Fi API: socket hang up",
+        }),
+      ]);
+    }, 60_000);
 
     it('explains the missing dependency when step 03 runs without captured values', async () => {
       const result = await runStep(STEP_03, {}, {});

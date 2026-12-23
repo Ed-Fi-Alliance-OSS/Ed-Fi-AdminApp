@@ -56,7 +56,11 @@ export interface ParsedBrunoReport {
 export const INCOMPLETE_RUN_MESSAGE =
   "The step didn't finish. Try again; if it keeps happening, contact your Admin App administrator.";
 
-const CONNECTION_ERROR_PATTERN = new RegExp(`\\b(${CONNECTION_ERROR_CODES.join('|')})\\b`);
+// Bruno stores Node's message, not its code: an ECONNRESET before any answer reads "socket hang up".
+const CONNECTION_RESET_MESSAGE = 'socket hang up';
+const CONNECTION_ERROR_PATTERN = new RegExp(
+  `\\b(${[...CONNECTION_ERROR_CODES, CONNECTION_RESET_MESSAGE].join('|')})\\b`,
+);
 
 const MAX_MESSAGE_LENGTH = 1000;
 const MAX_DETAIL_LENGTH = 500;

@@ -162,6 +162,14 @@ describe('parseBrunoReport', () => {
     );
   });
 
+  it('treats a socket hang up as unreachable', () => {
+    const report = load('unreachable');
+    report[0].results[1].error = 'socket hang up';
+    const result = parseBrunoReport(report, { stepPath: STEP_01, token: TOKEN });
+    expect(result.outcome).toBe('unreachable');
+    expect(result.errors[0].message).toBe("Couldn't reach the Ed-Fi API: socket hang up");
+  });
+
   it('keeps a TLS error as a failed exception', () => {
     const report = load('unreachable');
     report[0].results[1].error = 'self-signed certificate';
@@ -170,16 +178,17 @@ describe('parseBrunoReport', () => {
     expect(result.errors).toEqual([exception('self-signed certificate', null)]);
   });
 
-  it.each([401, 503])(
-    'keeps an HTTP %i answer as failed even when the error names a connection code',
-    (status) => {
-      const report = load('not-found-throw');
-      report[0].results[1].response.status = status;
-      report[0].results[1].error = 'ECONNRESET';
-      const result = parseBrunoReport(report, { stepPath: STEP_03, token: TOKEN });
-      expect(result).toMatchObject({ complete: true, outcome: 'failed', responseStatus: status });
-    },
-  );
+  it.each([
+    [401, 'ECONNRESET'],
+    [503, 'ECONNRESET'],
+    [503, 'socket hang up'],
+  ])('keeps an HTTP %i answer as failed even when the error reads "%s"', (status, error) => {
+    const report = load('not-found-throw');
+    report[0].results[1].response.status = status;
+    report[0].results[1].error = error;
+    const result = parseBrunoReport(report, { stepPath: STEP_03, token: TOKEN });
+    expect(result).toMatchObject({ complete: true, outcome: 'failed', responseStatus: status });
+  });
 
   it('redacts the token in the unreachable message', () => {
     const report = load('unreachable');
