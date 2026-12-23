@@ -9,7 +9,11 @@ export type SisVersion = (typeof SUPPORTED_SIS_VERSIONS)[number];
 export const isSupportedSisVersion = (version: string): version is SisVersion =>
   (SUPPORTED_SIS_VERSIONS as readonly string[]).includes(version);
 
-export const CERT_STEP_STATUS = { success: 'success', failed: 'failed' } as const;
+export const CERT_STEP_STATUS = {
+  success: 'success',
+  failed: 'failed',
+  unreachable: 'unreachable',
+} as const;
 export type CertStepStatus = (typeof CERT_STEP_STATUS)[keyof typeof CERT_STEP_STATUS];
 
 export const CERT_SCENARIO_STATUS = {

@@ -20,7 +20,7 @@ import {
   statusByScenarioIdOf,
   takenScenarioPathChoices,
 } from './certification-readiness';
-import { CertScenarioStatus } from './certification-step-run.dto';
+import { CERT_STEP_STATUS, CertScenarioStatus } from './certification-step-run.dto';
 
 const core = (stepId: number): ReadinessStep => ({
   stepId,
@@ -38,6 +38,7 @@ const REQUIRED_SCENARIO = { isOptional: false };
 const OPTIONAL_SCENARIO = { isOptional: true };
 const success = (stepId: number) => ({ stepId, status: 'success' });
 const failed = (stepId: number) => ({ stepId, status: 'failed' });
+const unreachable = (stepId: number) => ({ stepId, status: CERT_STEP_STATUS.unreachable });
 
 const RECOVERY_STEPS: ReadinessStep[] = [
   core(1),
@@ -147,6 +148,28 @@ describe('deriveScenarioStatus', () => {
       deriveScenarioStatus(REQUIRED_SCENARIO, steps, [success(1), success(8), failed(9)]),
     ).toBe('completed');
   });
+
+  it('keeps a scenario in progress when a core step is unreachable', () => {
+    expect(
+      deriveScenarioStatus(REQUIRED_SCENARIO, [core(1), core(2)], [success(1), unreachable(2)]),
+    ).toBe('inprogress');
+  });
+
+  it('does not fail a path group whose only run step is unreachable', () => {
+    expect(
+      deriveScenarioStatus(REQUIRED_SCENARIO, RECOVERY_STEPS, [
+        success(1),
+        success(10),
+        unreachable(8),
+      ]),
+    ).toBe('inprogress');
+  });
+
+  it('does not count an unreachable step as passed', () => {
+    expect(
+      deriveScenarioStatus(REQUIRED_SCENARIO, [core(1), core(2)], [unreachable(1), unreachable(2)]),
+    ).toBe('inprogress');
+  });
 });
 
 describe('notRequiredStepIds', () => {
@@ -185,6 +208,12 @@ describe('notRequiredStepIds', () => {
   it('is empty when both scenario-level choices were taken', () => {
     const taken = new Map([['staff-delivery', new Set([1, 2])]]);
     expect(notRequiredStepIds(REQUIRED_SCENARIO, RECOVERY_STEPS, [], taken)).toEqual(new Set());
+  });
+
+  it('does not take a path choice whose step is unreachable', () => {
+    expect(
+      notRequiredStepIds(REQUIRED_SCENARIO, RECOVERY_STEPS, [unreachable(8), success(14)]),
+    ).toEqual(new Set());
   });
 });
 
