@@ -164,6 +164,31 @@ describe('CertificationReviewStepsPage', () => {
     expect(within(banner).getByText('Enroll a student')).toBeTruthy();
   });
 
+  it('shows an unreachable step as Environment unreachable', () => {
+    mockReviewRun.mockReturnValue(
+      ready({
+        data: {
+          ...data,
+          scenarios: [
+            {
+              ...data.scenarios[0],
+              steps: [
+                {
+                  ...data.scenarios[0].steps[1],
+                  result: { ...data.scenarios[0].steps[1].result!, status: 'unreachable' },
+                },
+              ],
+            },
+            data.scenarios[1],
+          ],
+        },
+      }),
+    );
+    render(<CertificationReviewStepsPage />);
+
+    expect(within(stepRow('Read the student')).getByText('Environment unreachable')).toBeTruthy();
+  });
+
   it('lists the steps with Passed, Failed and Not executed, never Successful', () => {
     render(<CertificationReviewStepsPage />);
     const table = screen.getByRole('table', { name: 'Steps' });

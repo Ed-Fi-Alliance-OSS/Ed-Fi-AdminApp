@@ -8,6 +8,7 @@ import {
   fetchAdminApiInfo,
   validateAdminApiUrl,
   resolveTenantNames,
+  OdsApiUnreachableException,
 } from './api-metadata-utils';
 import { ValidationHttpException } from './customExceptions';
 import { OdsApiMeta, PostSbEnvironmentDto } from '@edanalytics/models';
@@ -311,6 +312,74 @@ describe('api-metadata-utils', () => {
       });
 
       await expect(fetchOdsApiMetadata(dto)).rejects.toThrow(ValidationHttpException);
+    });
+
+    describe('when the request failed', () => {
+      const axiosError = (message: string, code: string, response?: { status: number }) =>
+        Object.assign(new Error(message), { isAxiosError: true, code, response });
+      const discoveryMessage = (error: ValidationHttpException) =>
+        JSON.stringify(error.getResponse());
+
+      beforeEach(() => {
+        mockedAxios.isAxiosError.mockImplementation(
+          (e: unknown): e is never => (e as { isAxiosError?: boolean })?.isAxiosError === true,
+        );
+      });
+
+      it('throws OdsApiUnreachableException with the connection detail when no response came back', async () => {
+        mockedAxios.get.mockRejectedValue(
+          axiosError('connect ECONNREFUSED ::1:443', 'ECONNREFUSED'),
+        );
+
+        const error = await fetchOdsApiMetadata(dto).catch((e) => e);
+
+        expect(error).toBeInstanceOf(OdsApiUnreachableException);
+        expect(error).toBeInstanceOf(ValidationHttpException);
+        expect(error.reason).toEqual({ timedOut: false, detail: 'connect ECONNREFUSED ::1:443' });
+        expect(discoveryMessage(error)).toContain('odsApiDiscoveryUrl');
+        expect(discoveryMessage(error)).toContain(
+          'Failed to connect to Ed-Fi API Discovery URL. Please check the URL and ensure it is valid.',
+        );
+      });
+
+      it('marks a timeout as timedOut, keeping the timeout message', async () => {
+        mockedAxios.get.mockRejectedValue(axiosError('timeout of 5000ms exceeded', 'ECONNABORTED'));
+
+        const error = await fetchOdsApiMetadata(dto).catch((e) => e);
+
+        expect(error).toBeInstanceOf(OdsApiUnreachableException);
+        expect(error.reason.timedOut).toBe(true);
+        expect(discoveryMessage(error)).toContain(
+          'Connection to Ed-Fi API Discovery URL timed out. Please ensure the URL is correct and the server is reachable.',
+        );
+      });
+
+      it.each([
+        ['a TLS error', 'self-signed certificate', 'DEPTH_ZERO_SELF_SIGNED_CERT'],
+        ['too many redirects', 'Maximum number of redirects exceeded', 'ERR_FR_TOO_MANY_REDIRECTS'],
+        ['an unsupported protocol', 'Unsupported protocol ftp:', 'ERR_BAD_REQUEST'],
+      ])(
+        'keeps a plain ValidationHttpException for %s with no response',
+        async (_, message, code) => {
+          mockedAxios.get.mockRejectedValue(axiosError(message, code));
+
+          const error = await fetchOdsApiMetadata(dto).catch((e) => e);
+
+          expect(error).toBeInstanceOf(ValidationHttpException);
+          expect(error).not.toBeInstanceOf(OdsApiUnreachableException);
+        },
+      );
+
+      it('keeps a plain ValidationHttpException when the server answered with an error', async () => {
+        mockedAxios.get.mockRejectedValue(
+          axiosError('Request failed with status code 503', 'ERR_BAD_RESPONSE', { status: 503 }),
+        );
+
+        const error = await fetchOdsApiMetadata(dto).catch((e) => e);
+
+        expect(error).toBeInstanceOf(ValidationHttpException);
+        expect(error).not.toBeInstanceOf(OdsApiUnreachableException);
+      });
     });
 
     it('should throw ValidationHttpException with timeout message on ECONNABORTED error', async () => {

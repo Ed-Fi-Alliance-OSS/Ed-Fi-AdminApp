@@ -78,6 +78,20 @@ describe('CertificationStepResult', () => {
     ).toBeTruthy();
   });
 
+  it('shows an unreachable optional step with its exception and no optional note', () => {
+    render(
+      <CertificationStepResult
+        run={{ ...exceptionRun, status: 'unreachable' }}
+        isRunning={false}
+        isOptional
+      />,
+    );
+
+    expect(screen.getByText('Environment unreachable')).toBeTruthy();
+    expect(screen.getByText(/^No Student found, or multiple records/)).toBeTruthy();
+    expect(screen.queryByText(/doesn't affect the scenario result/)).toBeNull();
+  });
+
   it('adds no optional note to a failed required step or a passed optional one', () => {
     const { unmount } = renderResult(exceptionRun);
     expect(screen.queryByText(/doesn't affect the scenario result/)).toBeNull();

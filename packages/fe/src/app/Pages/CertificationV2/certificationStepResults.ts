@@ -8,17 +8,21 @@ import { isUserInputParameter } from './certificationCatalog';
 
 export type StatusDisplay = { label: string; textColor: string; dotColor: string };
 
-export type StepDisplayStatus = 'notExecuted' | 'running' | 'success' | 'failed';
+export type StepDisplayStatus = 'notExecuted' | 'running' | 'success' | 'failed' | 'unreachable';
 
 /**
- * The one place a step status gets its label and colours. New states (such as
- * "Environment unreachable" in AC-654) are added here only.
+ * The one place a step status gets its label and colours. New states are added here only.
  */
 export const STEP_STATUS_DISPLAY: Record<StepDisplayStatus, StatusDisplay> = {
   notExecuted: { label: 'Not executed', textColor: 'gray.600', dotColor: 'gray.400' },
   running: { label: 'Running', textColor: 'blue.600', dotColor: 'blue.500' },
   success: { label: 'Successful', textColor: 'green.700', dotColor: 'green.500' },
   failed: { label: 'Failed', textColor: 'red.600', dotColor: 'red.500' },
+  unreachable: {
+    label: 'Environment unreachable',
+    textColor: 'yellow.800',
+    dotColor: 'yellow.500',
+  },
 };
 
 /** An unknown saved status shows as failed: it must never look like a pass. */
@@ -28,7 +32,8 @@ export const toDisplayStatus = (
 ): StepDisplayStatus => {
   if (isRunning) return 'running';
   if (saved === undefined) return 'notExecuted';
-  return saved === 'success' ? 'success' : 'failed';
+  if (saved === 'success' || saved === 'unreachable') return saved;
+  return 'failed';
 };
 
 export const NOT_REQUIRED_LABEL = 'Not required';
@@ -62,7 +67,8 @@ export const stepRowDisplay = (
   return isOptional && status === 'failed' ? OPTIONAL_STEP_FAILED_DISPLAY : displays[status];
 };
 
-export type ScenarioDisplayStatus = Exclude<StepDisplayStatus, 'running'> | 'inProgress';
+export type ScenarioDisplayStatus =
+  Exclude<StepDisplayStatus, 'running' | 'unreachable'> | 'inProgress';
 
 /**
  * Same labels/colours as `STEP_STATUS_DISPLAY`, plus the scenario-only "in progress" state.

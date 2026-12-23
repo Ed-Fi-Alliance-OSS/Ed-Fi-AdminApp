@@ -39,6 +39,12 @@ export class StepRunLog {
   @Column({ type: 'int', nullable: true })
   responseStatus: number | null;
 
+  @Column({ type: 'varchar', length: 255, nullable: true })
+  artifactTag: string | null;
+
+  @Column({ type: 'varchar', length: 40, nullable: true })
+  artifactCommit: string | null;
+
   @Column()
   ranAt: Date;
 

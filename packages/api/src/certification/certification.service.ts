@@ -4,7 +4,6 @@ import {
   CERT_RUN_COMMENT_KIND,
   CERT_RUN_WITHDRAW_MESSAGES,
   CERT_RUN_STATUS,
-  CERT_STEP_STATUS,
   CERT_RUN_CLOSED_STATUSES,
   CertificationStepRunDto,
   CertModel,
@@ -54,17 +53,19 @@ import { InjectRepository } from '@nestjs/typeorm';
 import config from 'config';
 import fs from 'fs';
 import { DataSource, EntityManager, FindOptionsWhere, In, IsNull, Not, Repository } from 'typeorm';
-import { ValidationHttpException } from '../utils';
+import { OdsApiUnreachableException, ValidationHttpException } from '../utils';
 import { ArtifactService } from './artifact/artifact.service';
 import { CertificationTarget, CertificationTargetService } from './certification-target.service';
 import { RunLimiter } from './run-limiter';
 import { buildBrunoArgs, runBrunoCli } from './runner/bruno-cli';
 import {
   cleanMessage,
-  incompleteRunReport,
+  connectionErrorReport,
   ParsedBrunoReport,
   parseBrunoReport,
   readBrunoReport,
+  STEP_STATUS_BY_OUTCOME,
+  timeoutReport,
 } from './runner/bruno-report';
 import { CapturedVars, sanitizeCapturedVars } from './runner/captured-vars';
 import { pickNeededVars, restoredStepVars, withoutUnchangedInjected } from './runner/needed-vars';
@@ -229,6 +230,8 @@ export const transitionRun = async (
   });
 };
 
+type ArtifactStamp = { artifactTag: string | null; artifactCommit: string | null };
+
 type RunProgress = {
   scenario: ReadinessScenario;
   catalogScenarios: ReadinessScenario[];
@@ -381,19 +384,17 @@ export class CertificationService {
       throw new ValidationHttpException(...inputErrors);
     }
 
-    const target = await this.targetService.resolve({
-      sbEnvironment: params.sbEnvironment,
-      edfiTenant: params.edfiTenant,
-      odsId: certificationRun.odsId,
-    });
-
     const slot = this.runLimiter.tryAcquire(
       `${certificationRun.certificationRunId}:${step.scenarioId}`,
     );
     if (slot === 'busy-key') throw new ConflictException(CERT_RUN_MESSAGES.busyScenario);
     if (slot === 'at-capacity') throw new ServiceUnavailableException(CERT_RUN_MESSAGES.atCapacity);
+    const artifact = {
+      artifactTag: this.artifactService.currentRef ?? null,
+      artifactCommit: this.artifactService.currentCommit,
+    };
     try {
-      const parsed = await this.execute(step, certificationRun, target, params, {
+      const parsed = await this.resolveAndExecute(step, certificationRun, params, {
         collectionRoot,
         injectedVars,
       });
@@ -404,10 +405,33 @@ export class CertificationService {
         parsed,
         injectedVars,
         params.userId,
+        artifact,
       );
     } finally {
       slot.release();
     }
+  }
+
+  private async resolveAndExecute(
+    step: StepCatalog,
+    certificationRun: CertificationRun,
+    params: RunStepParams,
+    context: { collectionRoot: string; injectedVars: CapturedVars },
+  ): Promise<ParsedBrunoReport> {
+    let target: CertificationTarget;
+    try {
+      target = await this.targetService.resolve({
+        sbEnvironment: params.sbEnvironment,
+        edfiTenant: params.edfiTenant,
+        odsId: certificationRun.odsId,
+      });
+    } catch (error) {
+      if (!(error instanceof OdsApiUnreachableException)) throw error;
+      return error.reason.timedOut
+        ? timeoutReport(positiveNumber(config.EDFI_URLS_TIMEOUT_MS, 5000))
+        : connectionErrorReport(error.reason.detail, params.token);
+    }
+    return this.execute(step, certificationRun, target, params, context);
   }
 
   /** The catalog is the allowlist: only enabled, runnable steps of the run's own, current catalog version run. */
@@ -670,14 +694,14 @@ export class CertificationService {
         timeoutMs,
       });
       const parsed = cli.timedOut
-        ? incompleteRunReport()
+        ? timeoutReport(timeoutMs)
         : parseBrunoReport(await readBrunoReport(workspace.reportPath), {
             stepPath: workspace.stepPath,
             token,
           });
       this.logger.log(
         `Certification step ${step.stepId} finished: exit=${cli.exitCode} timedOut=${cli.timedOut} ` +
-          `complete=${parsed.complete} passed=${parsed.passed} ms=${Date.now() - startedAt}`,
+          `complete=${parsed.complete} outcome=${parsed.outcome} ms=${Date.now() - startedAt}`,
       );
       if (parsed.capturedVarsRejectedKeys) {
         this.logger.warn(
@@ -708,11 +732,12 @@ export class CertificationService {
     parsed: ParsedBrunoReport,
     injectedVars: CapturedVars,
     userId: number,
+    artifact: ArtifactStamp,
   ): Promise<CertificationStepRunDto> {
     const { certificationRunId } = certificationRun;
     const { stepId, scenarioId } = step;
     const ranAt = new Date();
-    const status = parsed.passed ? CERT_STEP_STATUS.success : CERT_STEP_STATUS.failed;
+    const status = STEP_STATUS_BY_OUTCOME[parsed.outcome];
 
     return this.dataSource.transaction(async (em) => {
       // Lock the run before writing evidence, serializing this save with status decisions.
@@ -735,6 +760,7 @@ export class CertificationService {
           // Always written, so a re-run that sent nothing never keeps a stale status or snapshot.
           responseStatus: parsed.responseStatus,
           responseSnapshot: parsed.responseSnapshot,
+          ...artifact,
         }),
       );
 
@@ -746,6 +772,7 @@ export class CertificationService {
         responseStatus: parsed.responseStatus,
         ranAt,
         userId,
+        ...artifact,
       });
 
       const errors = em.getRepository(ScenarioStepError);

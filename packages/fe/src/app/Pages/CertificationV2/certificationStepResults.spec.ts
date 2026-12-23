@@ -40,8 +40,13 @@ describe('toDisplayStatus', () => {
   it.each([
     ['success', 'success'],
     ['failed', 'failed'],
+    ['unreachable', 'unreachable'],
   ] as const)('maps a saved %s status', (saved, expected) => {
     expect(toDisplayStatus(saved, false)).toBe(expected);
+  });
+
+  it('shows an unreachable step as running while it runs', () => {
+    expect(toDisplayStatus('unreachable', true)).toBe('running');
   });
 
   it('never shows an unknown saved status as successful', () => {
@@ -56,7 +61,16 @@ describe('STEP_STATUS_DISPLAY', () => {
       'Running',
       'Successful',
       'Failed',
+      'Environment unreachable',
     ]);
+  });
+
+  it('shows an unreachable step in yellow', () => {
+    expect(STEP_STATUS_DISPLAY.unreachable).toEqual({
+      label: 'Environment unreachable',
+      textColor: 'yellow.800',
+      dotColor: 'yellow.500',
+    });
   });
 });
 
@@ -77,6 +91,12 @@ describe('stepRowDisplay', () => {
     expect(display.textColor).not.toBe(STEP_STATUS_DISPLAY.failed.textColor);
     expect(stepRowDisplay('success', { isOptional: true, isNotRequired: false })).toBe(
       STEP_STATUS_DISPLAY.success,
+    );
+  });
+
+  it('shows an optional unreachable step as unreachable, not as an optional failure', () => {
+    expect(stepRowDisplay('unreachable', { isOptional: true, isNotRequired: false })).toBe(
+      STEP_STATUS_DISPLAY.unreachable,
     );
   });
 
