@@ -112,6 +112,7 @@ describe('CertificationService.runStep', () => {
   let artifactService: {
     runtimeState: ArtifactRuntimeState;
     currentRef: string;
+    currentCommit: string | null;
     collectionRoot: jest.Mock;
     brunoCliPath: string;
   };
@@ -201,6 +202,7 @@ describe('CertificationService.runStep', () => {
     artifactService = {
       runtimeState: 'ready',
       currentRef: 'v2.1.0',
+      currentCommit: 'f41d657ff1dcb6522264b4bcfe1628f04eb09cc3',
       collectionRoot: jest.fn((model: string) => (model === 'MTSS' ? '/mtss' : '/sis')),
       brunoCliPath: '/sis/bru.js',
     };
@@ -451,28 +453,89 @@ describe('CertificationService.runStep', () => {
     );
   });
 
-  it('keeps the stored captured values when the run does not complete', async () => {
+  it('saves a timed-out run as unreachable and keeps the stored captured values', async () => {
     (runBrunoCli as jest.Mock).mockResolvedValue({
       exitCode: null,
       timedOut: true,
       stderrTail: '',
     });
-    em.ScenarioStep.find.mockResolvedValue([{ stepId: 101, status: 'failed' }]);
+    em.ScenarioStep.find.mockResolvedValue([{ stepId: 101, status: 'unreachable' }]);
 
     const result = await run();
 
-    expect(result.status).toBe('failed');
+    expect(result.status).toBe('unreachable');
     expect(result.errors).toEqual([
       {
         kind: 'exception',
         field: null,
         expected: null,
         observed: null,
-        message: INCOMPLETE_RUN_MESSAGE,
+        message: "The Ed-Fi API didn't answer within 45 seconds.",
       },
     ]);
     expect(em.CertificationRunScenario.save).toHaveBeenCalledWith(
       expect.objectContaining({ capturedVars: { firstStudentUniqueId: 'old' } }),
+    );
+  });
+
+  it('saves a connection error as unreachable and leaves captured values alone', async () => {
+    (readBrunoReport as jest.Mock).mockResolvedValue(fixture('unreachable'));
+    em.ScenarioStep.find.mockResolvedValue([{ stepId: 101, status: 'unreachable' }]);
+
+    const result = await run();
+
+    expect(result.status).toBe('unreachable');
+    expect(em.ScenarioStep.save).toHaveBeenCalledWith(
+      expect.objectContaining({ status: 'unreachable' }),
+    );
+    expect(em[StepRunLog.name].insert).toHaveBeenCalledWith(
+      expect.objectContaining({ status: 'unreachable' }),
+    );
+    expect(em.CertificationRunScenario.save).toHaveBeenCalledWith(
+      expect.objectContaining({ capturedVars: { firstStudentUniqueId: 'old' } }),
+    );
+  });
+
+  it('saves an incomplete run that did not time out as failed', async () => {
+    (readBrunoReport as jest.Mock).mockResolvedValue(null);
+    em.ScenarioStep.find.mockResolvedValue([{ stepId: 101, status: 'failed' }]);
+
+    const result = await run();
+
+    expect(result.status).toBe('failed');
+    expect(result.errors).toEqual([expect.objectContaining({ message: INCOMPLETE_RUN_MESSAGE })]);
+  });
+
+  it.each([
+    ['success', 'step-passed'],
+    ['failed', 'partial-record'],
+    ['unreachable', 'unreachable'],
+  ])(
+    'writes the artifact tag and commit on the step and the log entry (%s)',
+    async (_status, reportName) => {
+      (readBrunoReport as jest.Mock).mockResolvedValue(fixture(reportName));
+
+      await run();
+
+      const artifact = {
+        artifactTag: 'v2.1.0',
+        artifactCommit: 'f41d657ff1dcb6522264b4bcfe1628f04eb09cc3',
+      };
+      expect(em.ScenarioStep.save).toHaveBeenCalledWith(expect.objectContaining(artifact));
+      expect(em[StepRunLog.name].insert).toHaveBeenCalledWith(expect.objectContaining(artifact));
+    },
+  );
+
+  it('writes a null commit when the artifact commit is unknown', async () => {
+    artifactService.currentCommit = null;
+
+    await run();
+
+    expect(em.ScenarioStep.save).toHaveBeenCalledWith(
+      expect.objectContaining({ artifactTag: 'v2.1.0', artifactCommit: null }),
+    );
+    expect(em[StepRunLog.name].insert).toHaveBeenCalledWith(
+      expect.objectContaining({ artifactTag: 'v2.1.0', artifactCommit: null }),
     );
   });
 
@@ -809,6 +872,8 @@ describe('CertificationService.runStep', () => {
       responseStatus: 200,
       ranAt: expect.any(Date),
       userId: 9,
+      artifactTag: 'v2.1.0',
+      artifactCommit: 'f41d657ff1dcb6522264b4bcfe1628f04eb09cc3',
     });
     expect(em[StepRunLog.name].insert.mock.calls[0][0].ranAt).toBe(savedStepRun.runAt);
   });

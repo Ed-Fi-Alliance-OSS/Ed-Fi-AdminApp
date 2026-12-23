@@ -60,11 +60,11 @@ import { RunLimiter } from './run-limiter';
 import { buildBrunoArgs, runBrunoCli } from './runner/bruno-cli';
 import {
   cleanMessage,
-  incompleteRunReport,
   ParsedBrunoReport,
   parseBrunoReport,
   readBrunoReport,
   STEP_STATUS_BY_OUTCOME,
+  timeoutReport,
 } from './runner/bruno-report';
 import { CapturedVars, sanitizeCapturedVars } from './runner/captured-vars';
 import { pickNeededVars, restoredStepVars, withoutUnchangedInjected } from './runner/needed-vars';
@@ -229,6 +229,8 @@ export const transitionRun = async (
   });
 };
 
+type ArtifactStamp = { artifactTag: string | null; artifactCommit: string | null };
+
 type RunProgress = {
   scenario: ReadinessScenario;
   catalogScenarios: ReadinessScenario[];
@@ -392,6 +394,10 @@ export class CertificationService {
     );
     if (slot === 'busy-key') throw new ConflictException(CERT_RUN_MESSAGES.busyScenario);
     if (slot === 'at-capacity') throw new ServiceUnavailableException(CERT_RUN_MESSAGES.atCapacity);
+    const artifact = {
+      artifactTag: this.artifactService.currentRef ?? null,
+      artifactCommit: this.artifactService.currentCommit,
+    };
     try {
       const parsed = await this.execute(step, certificationRun, target, params, {
         collectionRoot,
@@ -404,6 +410,7 @@ export class CertificationService {
         parsed,
         injectedVars,
         params.userId,
+        artifact,
       );
     } finally {
       slot.release();
@@ -670,7 +677,7 @@ export class CertificationService {
         timeoutMs,
       });
       const parsed = cli.timedOut
-        ? incompleteRunReport()
+        ? timeoutReport(timeoutMs)
         : parseBrunoReport(await readBrunoReport(workspace.reportPath), {
             stepPath: workspace.stepPath,
             token,
@@ -708,6 +715,7 @@ export class CertificationService {
     parsed: ParsedBrunoReport,
     injectedVars: CapturedVars,
     userId: number,
+    artifact: ArtifactStamp,
   ): Promise<CertificationStepRunDto> {
     const { certificationRunId } = certificationRun;
     const { stepId, scenarioId } = step;
@@ -735,6 +743,7 @@ export class CertificationService {
           // Always written, so a re-run that sent nothing never keeps a stale status or snapshot.
           responseStatus: parsed.responseStatus,
           responseSnapshot: parsed.responseSnapshot,
+          ...artifact,
         }),
       );
 
@@ -746,6 +755,7 @@ export class CertificationService {
         responseStatus: parsed.responseStatus,
         ranAt,
         userId,
+        ...artifact,
       });
 
       const errors = em.getRepository(ScenarioStepError);
