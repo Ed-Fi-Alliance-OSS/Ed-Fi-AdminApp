@@ -55,6 +55,7 @@ type ArtifactServiceInternal = {
   ensureRuntime(): Promise<void>;
   installRuntimeDependencies(): Promise<void>;
   ensureEnvironmentFiles(): void;
+  commitRefresh: Promise<void> | undefined;
 };
 
 const asInternal = (svc: ArtifactService): ArtifactServiceInternal =>
@@ -889,6 +890,7 @@ describe('ArtifactService: combined artifact and collections', () => {
   it('restores the persisted collections when the cached runtime is reused', async () => {
     cacheRuntime();
     fs.writeFileSync(path.join(tmpRoot, '.collections.json'), '["SIS","MTSS"]');
+    fs.writeFileSync(path.join(tmpRoot, '.commit'), 'f41d657ff1dcb6522264b4bcfe1628f04eb09cc3');
     global.fetch = jest.fn();
 
     await svc.ensureRuntimeReady();
@@ -996,5 +998,186 @@ describe('ArtifactService: combined artifact and collections', () => {
       'SIS',
     ]);
     expect(warn).toHaveBeenCalled();
+  });
+});
+
+describe('ArtifactService: commit', () => {
+  const fakeZip = makeZipBuffer();
+  const correctHash = sha256(fakeZip);
+  const COMMIT = 'f41d657ff1dcb6522264b4bcfe1628f04eb09cc3';
+  let svc: ArtifactService;
+  let tmpRoot: string;
+
+  const metadataResponse = (extra: object = {}) => ({
+    ok: true,
+    json: async () => ({
+      zipFileName: 'certification-v2.2.0.zip',
+      sha256: correctHash,
+      gitCommitSha: COMMIT,
+      ...extra,
+    }),
+  });
+  const zipResponse = () => ({
+    ok: true,
+    arrayBuffer: async () => new Uint8Array(fakeZip).buffer,
+  });
+  const commitFile = () => path.join(tmpRoot, '.commit');
+  const writeCache = (commit?: string) => {
+    fs.mkdirSync(path.join(tmpRoot, 'node_modules'), { recursive: true });
+    fs.writeFileSync(path.join(tmpRoot, '.ref'), 'v2.2.0', 'utf8');
+    fs.writeFileSync(path.join(tmpRoot, '.checksum'), correctHash, 'utf8');
+    if (commit !== undefined) {
+      fs.writeFileSync(commitFile(), commit, 'utf8');
+    }
+  };
+  const newService = (onDownloadError: 'error' | 'warning' = 'error') => {
+    process.env.CERT_BRUNO_ON_DOWNLOAD_ERROR = onDownloadError;
+    const created = new ArtifactService();
+    asInternal(created).runtimeRoot = tmpRoot;
+    return created;
+  };
+
+  beforeEach(() => {
+    Object.assign(process.env, {
+      ...VALID_ENV,
+      CERT_BRUNO_SRC_REF: 'v2.2.0',
+      CERT_BRUNO_SRC_CHECKSUM: correctHash,
+    });
+    tmpRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'artifact-commit-'));
+    svc = newService();
+  });
+
+  afterEach(() => {
+    fs.rmSync(tmpRoot, { recursive: true, force: true });
+  });
+
+  const downloadWith = async (metadata: object) => {
+    global.fetch = jest
+      .fn()
+      .mockResolvedValueOnce(metadataResponse(metadata))
+      .mockResolvedValueOnce(zipResponse());
+    jest.spyOn(asInternal(svc), 'extractArtifact').mockResolvedValue(undefined);
+    jest.spyOn(asInternal(svc), 'installRuntimeDependencies').mockResolvedValue(undefined);
+    await svc.ensureRuntimeReady();
+  };
+
+  it('is the metadata gitCommitSha after a verified download, persisted to .commit', async () => {
+    await downloadWith({});
+
+    expect(svc.currentCommit).toBe(COMMIT);
+    expect(fs.readFileSync(commitFile(), 'utf8')).toBe(COMMIT);
+  });
+
+  it.each([
+    ['missing', undefined],
+    ['too short', 'abc'],
+    ['not hex', 'g'.repeat(40)],
+  ])(
+    'is null, without failing the download, when gitCommitSha is %s',
+    async (_label, gitCommitSha) => {
+      await downloadWith({ gitCommitSha });
+
+      expect(svc.runtimeState).toBe('ready');
+      expect(svc.currentCommit).toBeNull();
+      expect(fs.existsSync(commitFile())).toBe(false);
+    },
+  );
+
+  it('reads .commit on a cache hit without fetching', async () => {
+    writeCache(COMMIT);
+    global.fetch = jest.fn();
+
+    await svc.ensureRuntimeReady();
+
+    expect(svc.runtimeState).toBe('ready');
+    expect(svc.currentCommit).toBe(COMMIT);
+    expect(global.fetch).not.toHaveBeenCalled();
+  });
+
+  it('is ready before the background refetch finishes when .commit is missing', async () => {
+    writeCache();
+    global.fetch = jest.fn().mockReturnValue(new Promise(() => undefined));
+
+    await svc.ensureRuntimeReady();
+
+    expect(svc.runtimeState).toBe('ready');
+    expect(svc.currentCommit).toBeNull();
+  });
+
+  it('accepts the refetched commit when the metadata sha256 matches CERT_BRUNO_SRC_CHECKSUM', async () => {
+    writeCache();
+    global.fetch = jest.fn().mockResolvedValue(metadataResponse());
+
+    await svc.ensureRuntimeReady();
+    await asInternal(svc).commitRefresh;
+
+    expect(svc.currentCommit).toBe(COMMIT);
+    expect(fs.readFileSync(commitFile(), 'utf8')).toBe(COMMIT);
+  });
+
+  it('ignores the refetched commit when the metadata sha256 differs from CERT_BRUNO_SRC_CHECKSUM', async () => {
+    writeCache();
+    global.fetch = jest.fn().mockResolvedValue(metadataResponse({ sha256: 'f'.repeat(64) }));
+
+    await svc.ensureRuntimeReady();
+    await asInternal(svc).commitRefresh;
+
+    expect(svc.currentCommit).toBeNull();
+    expect(fs.existsSync(commitFile())).toBe(false);
+  });
+
+  it('falls back to the sis metadata when the combined one is not found', async () => {
+    writeCache();
+    global.fetch = jest
+      .fn()
+      .mockResolvedValueOnce({ ok: false, status: 404 })
+      .mockResolvedValueOnce(metadataResponse());
+
+    await svc.ensureRuntimeReady();
+    await asInternal(svc).commitRefresh;
+
+    expect(svc.currentCommit).toBe(COMMIT);
+    expect(String((global.fetch as jest.Mock).mock.calls[1][0])).toMatch(
+      /\/sis-v2\.2\.0\.metadata\.json$/,
+    );
+  });
+
+  describe.each(['error', 'warning'] as const)('refetch failure in %s mode', (mode) => {
+    it.each([
+      ['an HTTP error', () => jest.fn().mockResolvedValue({ ok: false, status: 503 })],
+      ['a rejected fetch', () => jest.fn().mockRejectedValue(new Error('network down'))],
+      [
+        'a timeout',
+        () => jest.fn().mockRejectedValue(new DOMException('timed out', 'TimeoutError')),
+      ],
+      ['invalid metadata', () => jest.fn().mockResolvedValue(metadataResponse({ sha256: 'zz' }))],
+    ])('stays ready with a null commit on %s', async (_label, makeFetch) => {
+      svc = newService(mode);
+      writeCache();
+      global.fetch = makeFetch();
+      const warn = jest.spyOn(asInternal(svc).logger, 'warn');
+
+      await svc.ensureRuntimeReady();
+      await asInternal(svc).commitRefresh;
+
+      expect(svc.runtimeState).toBe('ready');
+      expect(svc.currentCommit).toBeNull();
+      expect(warn).toHaveBeenCalled();
+    });
+  });
+
+  it('refetches with a 10-second timeout signal', async () => {
+    writeCache();
+    global.fetch = jest.fn().mockResolvedValue(metadataResponse());
+    const timeout = jest.spyOn(AbortSignal, 'timeout');
+
+    await svc.ensureRuntimeReady();
+    await asInternal(svc).commitRefresh;
+
+    expect(global.fetch).toHaveBeenCalledWith(
+      expect.any(String),
+      expect.objectContaining({ signal: expect.any(AbortSignal) }),
+    );
+    expect(timeout).toHaveBeenCalledWith(10_000);
   });
 });

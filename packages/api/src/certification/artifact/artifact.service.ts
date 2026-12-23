@@ -13,11 +13,18 @@ export type CertificationCollection = { certificationType: CertModel; root: stri
 
 export type ArtifactRuntimeState = 'loading' | 'ready' | 'failed';
 
-type ArtifactMetadata = { zipFileName: string; sha256: string; collections?: string[] };
+type ArtifactMetadata = {
+  zipFileName: string;
+  sha256: string;
+  collections?: string[];
+  gitCommitSha?: unknown;
+};
 
 const CERT_MODEL_VALUES: readonly string[] = Object.values(CERT_MODEL);
 const ZIP_FILE_NAME = /^[A-Za-z0-9._+-]+\.zip$/;
 const SHA256_HEX = /^[a-f0-9]{64}$/i;
+const GIT_COMMIT_SHA = /^[0-9a-f]{40}$/i;
+const COMMIT_REFRESH_TIMEOUT_MS = 10_000;
 const NPM_CI_TIMEOUT_MS = 10 * 60 * 1000;
 // npm prints its error code first and the debug-log path last; keep both ends.
 const NPM_CI_STDERR_HEAD_CHARS = 2048;
@@ -58,6 +65,8 @@ export class ArtifactService implements BeforeApplicationShutdown {
   private state: ArtifactRuntimeState = 'loading';
   private readonly shutdown = new AbortController();
   private downloadedCollections: string[] = [CERT_MODEL.sis];
+  private commit: string | null = null;
+  private commitRefresh: Promise<void> | undefined;
 
   beforeApplicationShutdown(): void {
     this.shutdown.abort();
@@ -87,6 +96,10 @@ export class ArtifactService implements BeforeApplicationShutdown {
   /** The configured artifact download ref (e.g. 'v2.1.0'), or undefined if not set. */
   get currentRef(): string | undefined {
     return this.targetDownloadRef;
+  }
+
+  get currentCommit(): string | null {
+    return this.commit;
   }
 
   get runtimeState(): ArtifactRuntimeState {
@@ -156,6 +169,10 @@ export class ArtifactService implements BeforeApplicationShutdown {
         `Bruno runtime up-to-date (ref: ${this.targetDownloadRef}), skipping download.`,
       );
       this.downloadedCollections = this.readPersistedCollections();
+      this.commit = this.validCommit(this.readPersistedFile(this.commitFilePath));
+      if (!this.commit) {
+        this.commitRefresh = this.refreshCommit();
+      }
       this.state = 'ready';
       return;
     }
@@ -186,6 +203,7 @@ export class ArtifactService implements BeforeApplicationShutdown {
     this.ensureEnvironmentFiles();
     this.writePersistedRef();
     this.writePersistedChecksum();
+    this.writePersistedCommit();
     this.state = 'ready';
     this.logger.log('Bruno runtime ready');
   }
@@ -305,6 +323,56 @@ export class ArtifactService implements BeforeApplicationShutdown {
     return null;
   }
 
+  private async refreshCommit(): Promise<void> {
+    try {
+      const metadata = await this.fetchMetadataForCommit();
+      if (!metadata) {
+        return;
+      }
+      const error = this.metadataError(metadata);
+      if (error) {
+        this.logger.warn(`Cannot refresh scenario commit: ${error}`);
+        return;
+      }
+      if (metadata.sha256 !== this.expectedChecksum) {
+        this.logger.warn('Cannot refresh scenario commit: metadata sha256 does not match');
+        return;
+      }
+      this.commit = this.validCommit(metadata.gitCommitSha);
+      if (this.commit) {
+        this.writePersistedCommit();
+      } else {
+        this.logger.warn('Artifact metadata has no valid gitCommitSha; scenario commit is unknown');
+      }
+    } catch (err) {
+      this.logger.warn(`Cannot refresh scenario commit: ${err}`);
+    }
+  }
+
+  private async fetchMetadataForCommit(): Promise<ArtifactMetadata | null> {
+    const ref = this.targetDownloadRef;
+    const urls = [
+      `${this.BASE_URL}/${ref}/certification-${ref}.metadata.json`,
+      `${this.BASE_URL}/${ref}/sis-${ref}.metadata.json`,
+    ];
+    for (const url of urls) {
+      const res = await fetch(url, { signal: AbortSignal.timeout(COMMIT_REFRESH_TIMEOUT_MS) });
+      if (res.ok) {
+        return (await res.json()) as ArtifactMetadata;
+      }
+      if (res.status !== 404) {
+        this.logger.warn(`Cannot refresh scenario commit (HTTP ${res.status}): ${url}`);
+        return null;
+      }
+    }
+    this.logger.warn('Cannot refresh scenario commit: artifact metadata not found');
+    return null;
+  }
+
+  private validCommit(value: unknown): string | null {
+    return typeof value === 'string' && GIT_COMMIT_SHA.test(value) ? value : null;
+  }
+
   private async downloadArtifact(): Promise<Buffer | null> {
     if (!this.targetDownloadRef) {
       this.handleDownloadError('Cannot download artifact: no valid source ref is configured.');
@@ -333,6 +401,10 @@ export class ArtifactService implements BeforeApplicationShutdown {
       return null;
     }
     this.downloadedCollections = this.validCollectionNames(metadata.collections);
+    this.commit = this.validCommit(metadata.gitCommitSha);
+    if (!this.commit) {
+      this.logger.warn('Artifact metadata has no valid gitCommitSha; scenario commit is unknown');
+    }
 
     const zipUrl = `${this.BASE_URL}/${this.targetDownloadRef}/${metadata.zipFileName}`;
     this.logger.log(`Downloading artifact ZIP from: ${zipUrl}`);
@@ -422,6 +494,10 @@ export class ArtifactService implements BeforeApplicationShutdown {
     return path.join(this.runtimeRoot, '.ref');
   }
 
+  private get commitFilePath(): string {
+    return path.join(this.runtimeRoot, '.commit');
+  }
+
   private get checksumFilePath(): string {
     return path.join(this.runtimeRoot, '.checksum');
   }
@@ -494,6 +570,17 @@ export class ArtifactService implements BeforeApplicationShutdown {
       fs.writeFileSync(this.refFilePath, this.targetDownloadRef ?? '', 'utf8');
     } catch (err) {
       this.logger.warn(`Failed to write .ref file: ${err}`);
+    }
+  }
+
+  private writePersistedCommit(): void {
+    if (!this.commit) {
+      return;
+    }
+    try {
+      fs.writeFileSync(this.commitFilePath, this.commit, 'utf8');
+    } catch (err) {
+      this.logger.warn(`Failed to write .commit file: ${err}`);
     }
   }
 
