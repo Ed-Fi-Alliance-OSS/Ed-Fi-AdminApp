@@ -6,9 +6,9 @@ import {
   SbaaTableAllInOne,
 } from '@edanalytics/common-ui';
 import {
-  CERT_MODEL_NAME,
   CERT_RUN_STATUS_LABELS,
   CertificationRunHistoryRowDto,
+  certModelName,
   isRunnableCertModel,
 } from '@edanalytics/models';
 import { useMemo } from 'react';
@@ -47,7 +47,7 @@ export const RunHistoryPage = () => {
         ...run,
         id: run.runId,
         dataStore: `${run.environmentName} · ${run.tenantName} · ${run.dataStoreName}`,
-        modelName: CERT_MODEL_NAME[run.certificationModel],
+        modelName: certModelName(run.certificationModel),
         statusLabel: CERT_RUN_STATUS_LABELS[run.status],
         startedLabel: new Date(run.createdAt).toLocaleString(),
       })),
@@ -104,7 +104,7 @@ export const RunHistoryPage = () => {
             size="sm"
             variant="outline"
             colorScheme="primary"
-            aria-label={`Open ${CERT_MODEL_NAME[row.original.certificationModel]} run on ${row.original.dataStoreName}`}
+            aria-label={`Open ${certModelName(row.original.certificationModel)} run on ${row.original.dataStoreName}`}
           >
             Open
           </Button>

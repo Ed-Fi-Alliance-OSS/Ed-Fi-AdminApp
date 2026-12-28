@@ -12,6 +12,7 @@ import {
   SUPPORTED_CERT_MODELS,
   canExecuteSteps,
   canTransitionRun,
+  certModelName,
   certRunAlreadyOpenMessage,
   certRunModelNotRunnableMessage,
   isOpenRunStatus,
@@ -173,6 +174,11 @@ describe('run serializers', () => {
 
   it('names each Certification Model', () => {
     expect(CERT_MODEL_NAME).toEqual({ SIS: 'SIS', MTSS: 'MTSS', ASSESSMENTS: 'Assessments' });
+  });
+
+  it('names a model it does not know as it is stored', () => {
+    expect(certModelName('ASSESSMENTS')).toBe('Assessments');
+    expect(certModelName('LEGACY')).toBe('LEGACY');
   });
 
   it('keeps only the exposed run fields', () => {

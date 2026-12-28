@@ -98,7 +98,9 @@ The script ends with a table of the team's runs: ID, model, status, `completed` 
 
 Sign in as a vendor of that team and open `/as/<teamId>/certification/run-history`. You should
 see five rows, newest first. Each progress bar and "X / Y scenarios completed" should match the
-`completed` and `total` the script printed. **Open** goes to the run's Scenarios page.
+`completed` and `total` the script printed, except for the ASSESSMENTS run: it has no scenarios
+in the app, so its progress is "—". **Open** goes to the run's Scenarios page, or to the
+Assessments page for the ASSESSMENTS run.
 
 ### If the insert fails
 

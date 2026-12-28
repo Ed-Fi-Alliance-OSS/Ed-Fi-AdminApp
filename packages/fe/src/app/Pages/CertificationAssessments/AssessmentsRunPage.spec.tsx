@@ -112,6 +112,7 @@ describe('AssessmentsRunPage', () => {
 
     expect(sbEnvironmentQueries.getOne).toHaveBeenCalledWith({ id: 1, teamId: 2 });
     expect(useQuery).toHaveBeenCalledWith({ queryKey: ['sb-environment'] });
+    expect(screen.getByText('Data Store')).toBeTruthy();
   });
 
   it('lists the one required artifact, the mapping workbook, as Missing', () => {

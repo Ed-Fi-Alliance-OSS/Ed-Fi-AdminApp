@@ -97,7 +97,7 @@ export class CertificationRunsController {
 }
 
 /**
- * The team's run history, and one run by its ID alone. The Scenarios page's address only has the
+ * The team's run history, and one run by its ID alone. The run page's address only has the
  * run, so this is how the page learns the run's environment, tenant and data store.
  */
 @ApiTags('Certification')

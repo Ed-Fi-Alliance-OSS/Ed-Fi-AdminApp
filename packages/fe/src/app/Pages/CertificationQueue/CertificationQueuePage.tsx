@@ -6,9 +6,9 @@ import {
   SbaaTableAllInOne,
 } from '@edanalytics/common-ui';
 import {
-  CERT_MODEL_NAME,
   CERT_RUN_STATUS_LABELS,
   CertificationQueueRunDto,
+  certModelName,
   isRunnableCertModel,
 } from '@edanalytics/models';
 import { useQueryClient } from '@tanstack/react-query';
@@ -72,7 +72,7 @@ export const CertificationQueuePage = () => {
       {
         id: 'certificationModel',
         header: 'Model',
-        accessorFn: (run) => CERT_MODEL_NAME[run.certificationModel],
+        accessorFn: (run) => certModelName(run.certificationModel),
       },
       {
         id: 'scenarios',

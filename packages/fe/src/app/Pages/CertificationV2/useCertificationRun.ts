@@ -18,7 +18,7 @@ export const toRunId = (value: string | undefined): number | undefined => {
 };
 
 /**
- * One certification run (AC-651). The Scenarios page's address only has the run ID, so this is
+ * One certification run (AC-651). The run page's address only has the run ID, so this is
  * how it learns the run's environment, tenant, data store and Certification Model. A run the
  * user may not see is a 404, which goes to the route error page.
  */

@@ -36,6 +36,10 @@ export const CERT_MODEL_NAME: Record<CertModel, string> = {
   [CERT_MODEL.assessments]: 'Assessments',
 };
 
+/** The column is free text, so a model from an older release is shown as stored. */
+export const certModelName = (certificationModel: string): string =>
+  CERT_MODEL_NAME[certificationModel as CertModel] ?? certificationModel;
+
 /**
  * Approved, Rejected and Withdrawn. A run in any other status is open, and a data store has at
  * most one open run per Certification Model. The unique indexes on cert.certification_run repeat
@@ -144,7 +148,7 @@ export class PostCertificationRunDto {
   certificationModel: CertModel;
 }
 
-/** One certification run, with what its Scenarios page needs to show and to call the API. */
+/** One certification run, with what its page needs to show and to call the API. */
 export class CertificationRunDto {
   @Expose()
   runId: number;
