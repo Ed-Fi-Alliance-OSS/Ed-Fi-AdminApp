@@ -9,7 +9,6 @@ import {
   FormLabel,
   HStack,
   Select,
-  SimpleGrid,
   Spinner,
   Table,
   Tbody,
@@ -28,12 +27,12 @@ import {
   notRequiredScenarioIds,
   scenarioNameWithoutPath,
 } from '@edanalytics/models';
-import { ReactNode, useMemo, useState } from 'react';
+import { useMemo, useState } from 'react';
 import { useNavigate, useParams } from 'react-router';
-import { getOdsTerminology } from '../../helpers';
 import { certificationRunExecutionPath, myProductsPath } from '../../routes/paths';
 import { CertificationAuthenticateForm } from './CertificationAuthenticateForm';
 import { CertificationRunAuditHistory } from './CertificationRunAuditHistory';
+import { CertificationRunFacts } from './CertificationRunFacts';
 import { CertificationRunReviewBar } from './CertificationRunReviewBar';
 import { CertificationRunReviewerComments } from './CertificationRunReviewerComments';
 import { CertificationStatusIndicator } from './CertificationStatusIndicator';
@@ -41,7 +40,6 @@ import { isAuthValidFor, useCertificationAuth } from './CertificationAuthContext
 import { useCanWithdrawCertificationRun } from './useCanWithdrawCertificationRun';
 import { useCertificationSelection } from './useCertificationSelection';
 import {
-  CERTIFICATION_TYPE_LABEL,
   displayNameOf,
   formatArtifactVersion,
   pathLabelOf,
@@ -76,15 +74,6 @@ const withPathGroupsTogether = <T extends ScenarioOrder>(scenarios: T[]): T[] =>
   }
   return ordered;
 };
-
-const RunFact = ({ label, children }: { label: string; children: ReactNode }) => (
-  <Box>
-    <Text fontSize="sm" color="gray.600">
-      {label}
-    </Text>
-    <Text fontWeight="semibold">{children}</Text>
-  </Box>
-);
 
 /**
  * The scenarios of one certification run (AC-651). The run in the address fixes the
@@ -202,26 +191,7 @@ export const CertificationScenariosPage = () => {
   return (
     <PageTemplate title={TITLE}>
       <chakra.form w="full">
-        <SimpleGrid
-          role="group"
-          aria-label="Certification run"
-          columns={{ base: 2, lg: 4 }}
-          spacing={4}
-          mb={4}
-          p={4}
-          border="1px solid"
-          borderColor="gray.200"
-          borderRadius="md"
-        >
-          <RunFact label="Environment">{run.environmentName}</RunFact>
-          <RunFact label="Tenant">{run.tenantName}</RunFact>
-          <RunFact label={getOdsTerminology(catalog.sbEnvironment?.version).singular}>
-            {run.dataStoreName}
-          </RunFact>
-          <RunFact label="Certification Model">
-            {CERTIFICATION_TYPE_LABEL[run.certificationModel]}
-          </RunFact>
-        </SimpleGrid>
+        <CertificationRunFacts run={run} environmentVersion={catalog.sbEnvironment?.version} />
 
         <CertificationRunReviewBar
           teamId={teamId}
