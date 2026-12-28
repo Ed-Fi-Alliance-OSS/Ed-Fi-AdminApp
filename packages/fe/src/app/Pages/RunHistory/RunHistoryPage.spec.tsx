@@ -163,6 +163,21 @@ describe('RunHistoryPage', () => {
     expect(document.body.textContent).not.toContain('NaN');
   });
 
+  it('shows an Assessments run with "—" and no progress bar when it has no scenarios', () => {
+    mockUseRunHistory.mockReturnValue({
+      data: [row({ certificationModel: 'ASSESSMENTS', completedScenarios: 0, totalScenarios: 0 })],
+      isLoading: false,
+      error: null,
+    });
+    render(<RunHistoryPage />);
+    const rowElement = screen.getAllByRole('row')[0];
+    expect(rowElement.textContent).toContain('Assessments');
+    expect(rowElement.textContent).toContain('—');
+    expect(rowElement.textContent).not.toContain('scenarios completed');
+    expect(screen.queryByRole('progressbar')).toBeNull();
+    expect(screen.getByRole('link', { name: 'Open Assessments run on EdFi_Ods_1' })).toBeTruthy();
+  });
+
   it('formats Started like Last updated on the dashboard', () => {
     render(<RunHistoryPage />);
     expect(document.body.textContent).toContain(

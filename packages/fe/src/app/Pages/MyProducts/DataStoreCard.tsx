@@ -1,5 +1,5 @@
 import { Box, Button, Code, Divider, Flex, Heading, Text } from '@chakra-ui/react';
-import { CertificationTeamDashboardDataStoreDto } from '@edanalytics/models';
+import { CERT_MODEL_NAME, CertificationTeamDashboardDataStoreDto } from '@edanalytics/models';
 import { Link as RouterLink } from 'react-router';
 import { certificationRunPath } from '../../routes/paths';
 import { CertificationRunStatusBadge } from '../CertificationV2/CertificationRunStatusBadge';
@@ -25,7 +25,7 @@ export const DataStoreCard = ({
         <Divider />
         <Flex justify="space-between" align="center" py={3} gap={4}>
           <Text fontWeight="semibold" flexShrink={0}>
-            {run.certificationModel}
+            {CERT_MODEL_NAME[run.certificationModel]}
           </Text>
           <Flex align="center" gap={4} minW={0}>
             <CertificationRunStatusBadge status={run.status} truncate />
@@ -36,7 +36,7 @@ export const DataStoreCard = ({
               size="sm"
               variant="outline"
               colorScheme="primary"
-              aria-label={`Open ${run.certificationModel} run on ${dataStore.dataStoreName}`}
+              aria-label={`Open ${CERT_MODEL_NAME[run.certificationModel]} run on ${dataStore.dataStoreName}`}
             >
               Open
             </Button>

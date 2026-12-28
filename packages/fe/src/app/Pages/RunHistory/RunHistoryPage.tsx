@@ -5,7 +5,12 @@ import {
   SbaaColumnDef,
   SbaaTableAllInOne,
 } from '@edanalytics/common-ui';
-import { CERT_RUN_STATUS_LABELS, CertificationRunHistoryRowDto } from '@edanalytics/models';
+import {
+  CERT_MODEL_NAME,
+  CERT_RUN_STATUS_LABELS,
+  CertificationRunHistoryRowDto,
+  isRunnableCertModel,
+} from '@edanalytics/models';
 import { useMemo } from 'react';
 import { Link as RouterLink, useParams } from 'react-router';
 import { certificationRunPath } from '../../routes/paths';
@@ -13,9 +18,12 @@ import { CertificationRunStatusBadge } from '../CertificationV2/CertificationRun
 import { useCanSeeCertification } from '../MyProducts/useCanSeeCertification';
 import { useTeamRunHistory } from './useTeamRunHistory';
 
+const EMPTY = '—';
+
 type RunHistoryTableRow = CertificationRunHistoryRowDto & {
   id: number;
   dataStore: string;
+  modelName: string;
   statusLabel: string;
   startedLabel: string;
 };
@@ -39,6 +47,7 @@ export const RunHistoryPage = () => {
         ...run,
         id: run.runId,
         dataStore: `${run.environmentName} · ${run.tenantName} · ${run.dataStoreName}`,
+        modelName: CERT_MODEL_NAME[run.certificationModel],
         statusLabel: CERT_RUN_STATUS_LABELS[run.status],
         startedLabel: new Date(run.createdAt).toLocaleString(),
       })),
@@ -48,7 +57,7 @@ export const RunHistoryPage = () => {
   const columns = useMemo<SbaaColumnDef<RunHistoryTableRow>[]>(
     () => [
       { accessorKey: 'dataStore', header: 'Data store' },
-      { accessorKey: 'certificationModel', header: 'Model' },
+      { accessorKey: 'modelName', header: 'Model' },
       {
         accessorKey: 'statusLabel',
         header: 'Status',
@@ -58,20 +67,26 @@ export const RunHistoryPage = () => {
         id: 'progress',
         accessorFn: (run) => percentComplete(run.completedScenarios, run.totalScenarios),
         header: 'Progress',
-        cell: ({ row }) => (
-          <Box minW="160px">
-            <Progress
-              size="sm"
-              borderRadius="full"
-              colorScheme="green"
-              aria-label={progressLabel(row.original)}
-              value={percentComplete(row.original.completedScenarios, row.original.totalScenarios)}
-            />
-            <Text fontSize="sm" color="gray.600" mt={1}>
-              {progressLabel(row.original)}
-            </Text>
-          </Box>
-        ),
+        cell: ({ row }) =>
+          isRunnableCertModel(row.original.certificationModel) ? (
+            <Box minW="160px">
+              <Progress
+                size="sm"
+                borderRadius="full"
+                colorScheme="green"
+                aria-label={progressLabel(row.original)}
+                value={percentComplete(
+                  row.original.completedScenarios,
+                  row.original.totalScenarios,
+                )}
+              />
+              <Text fontSize="sm" color="gray.600" mt={1}>
+                {progressLabel(row.original)}
+              </Text>
+            </Box>
+          ) : (
+            EMPTY
+          ),
       },
       {
         accessorKey: 'startedLabel',
@@ -89,7 +104,7 @@ export const RunHistoryPage = () => {
             size="sm"
             variant="outline"
             colorScheme="primary"
-            aria-label={`Open ${row.original.certificationModel} run on ${row.original.dataStoreName}`}
+            aria-label={`Open ${CERT_MODEL_NAME[row.original.certificationModel]} run on ${row.original.dataStoreName}`}
           >
             Open
           </Button>

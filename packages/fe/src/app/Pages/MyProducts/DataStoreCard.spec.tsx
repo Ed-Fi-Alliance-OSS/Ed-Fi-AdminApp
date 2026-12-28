@@ -54,6 +54,17 @@ describe('DataStoreCard', () => {
     ]);
   });
 
+  it('names an Assessments run and links it like the others', () => {
+    const assessmentsStore = {
+      ...(dataStore as object),
+      runs: [{ runId: 58, certificationModel: 'ASSESSMENTS', status: 'DRAFT' }],
+    } as never;
+    render(<DataStoreCard teamId={7} dataStore={assessmentsStore} />);
+    expect(screen.getByText('Assessments')).toBeTruthy();
+    const link = screen.getByRole('link', { name: 'Open Assessments run on EdFi_Ods_1' });
+    expect(link.getAttribute('href')).toBe('/as/7/certification/runs/58');
+  });
+
   it('shortens a long status badge instead of pushing Open out of a narrow card', () => {
     const longStatusStore = {
       ...(dataStore as object),

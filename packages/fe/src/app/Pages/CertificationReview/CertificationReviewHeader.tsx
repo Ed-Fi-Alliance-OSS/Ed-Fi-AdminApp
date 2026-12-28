@@ -1,5 +1,5 @@
 import { Box, SimpleGrid, Text } from '@chakra-ui/react';
-import { CertificationReviewRunDto } from '@edanalytics/models';
+import { CERT_MODEL_NAME, CertificationReviewRunDto } from '@edanalytics/models';
 import { ReactNode } from 'react';
 import { CertificationRunStatusBadge } from '../CertificationV2/CertificationRunStatusBadge';
 
@@ -37,7 +37,7 @@ export const CertificationReviewHeader = ({ run }: { run: CertificationReviewRun
       {run.environmentName} / {run.tenantName}
     </RunFact>
     <RunFact label="Data store">{run.dataStoreName ?? '—'}</RunFact>
-    <RunFact label="Certification Model">{run.certificationModel}</RunFact>
+    <RunFact label="Certification Model">{CERT_MODEL_NAME[run.certificationModel]}</RunFact>
     <RunFact label="Status">
       <CertificationRunStatusBadge status={run.status} />
     </RunFact>

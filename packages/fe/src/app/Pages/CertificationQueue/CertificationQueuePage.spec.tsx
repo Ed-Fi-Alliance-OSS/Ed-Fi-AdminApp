@@ -211,6 +211,37 @@ describe('CertificationQueuePage', () => {
     ).toBeInTheDocument();
   });
 
+  it('shows "—" with no progress bar for an Assessments run in Draft', () => {
+    setup({
+      data: {
+        rows: [
+          run({
+            certificationModel: 'ASSESSMENTS',
+            status: 'DRAFT',
+            scenariosSucceeded: 0,
+            scenariosTotal: 0,
+          }),
+        ],
+        total: 1,
+      },
+    });
+    render(<CertificationQueuePage />);
+    const row = within(rowOf(0));
+    expect(row.getByText('Assessments')).toBeInTheDocument();
+    expect(row.getByText('—', { selector: 'td' })).toBeInTheDocument();
+    expect(row.queryByRole('progressbar')).toBeNull();
+    expect(row.getByRole('button', { name: 'Open' })).toBeDisabled();
+    const scenarios = capturedColumns.find((column) => column.id === 'scenarios');
+    expect(scenarios?.accessorFn?.(run({ certificationModel: 'ASSESSMENTS' }))).toBe('—');
+  });
+
+  it('keeps "0 of 0" and a progress bar for a SIS run without scenarios', () => {
+    setup({ data: { rows: [run({ scenariosSucceeded: 0, scenariosTotal: 0 })], total: 1 } });
+    render(<CertificationQueuePage />);
+    expect(within(rowOf(0)).getByText('0 of 0')).toBeInTheDocument();
+    expect(within(rowOf(0)).getByRole('progressbar')).toBeInTheDocument();
+  });
+
   it('renders "—" for a missing team and a missing data store', () => {
     setup({ data: { rows: [run({ teamName: null, dataStore: null })], total: 1 } });
     render(<CertificationQueuePage />);

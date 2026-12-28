@@ -5,7 +5,12 @@ import {
   SbaaColumnDef,
   SbaaTableAllInOne,
 } from '@edanalytics/common-ui';
-import { CERT_RUN_STATUS_LABELS, CertificationQueueRunDto } from '@edanalytics/models';
+import {
+  CERT_MODEL_NAME,
+  CERT_RUN_STATUS_LABELS,
+  CertificationQueueRunDto,
+  isRunnableCertModel,
+} from '@edanalytics/models';
 import { useQueryClient } from '@tanstack/react-query';
 import { useMemo } from 'react';
 import { Link as RouterLink } from 'react-router';
@@ -64,13 +69,21 @@ export const CertificationQueuePage = () => {
         header: 'Vendor',
         accessorFn: (run) => run.teamName ?? EMPTY,
       },
-      { accessorKey: 'certificationModel', header: 'Model' },
+      {
+        id: 'certificationModel',
+        header: 'Model',
+        accessorFn: (run) => CERT_MODEL_NAME[run.certificationModel],
+      },
       {
         id: 'scenarios',
         header: 'Scenarios succeeded',
-        accessorFn: (run) => `${run.scenariosSucceeded} of ${run.scenariosTotal}`,
+        accessorFn: (run) =>
+          isRunnableCertModel(run.certificationModel)
+            ? `${run.scenariosSucceeded} of ${run.scenariosTotal}`
+            : EMPTY,
         sortFn: (a, b) => a.original.scenariosSucceeded - b.original.scenariosSucceeded,
         cell: ({ row }) => {
+          if (!isRunnableCertModel(row.original.certificationModel)) return EMPTY;
           const { scenariosSucceeded, scenariosTotal } = row.original;
           const label = `${scenariosSucceeded} of ${scenariosTotal}`;
           return (
