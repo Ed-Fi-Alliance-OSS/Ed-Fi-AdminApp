@@ -17,6 +17,7 @@ import {
   SUPPORTED_CERT_MODELS,
   canExecuteSteps,
   isOpenRunStatus,
+  isRunnableCertModel,
   toCertificationLatestRunDto,
   toCertificationRunCommentDto,
   toCertificationRunDto,
@@ -220,6 +221,35 @@ export class CertificationRunsService {
     return catalogUnavailableError(this.catalogService.syncState);
   }
 
+  private async findActiveCatalog(
+    certificationModel: CertModel,
+    odsDsVersion: string | undefined,
+  ): Promise<CatalogVersion> {
+    // The run records the catalog it was started with; without one there are no scenarios to run.
+    const currentRef = this.artifactService.currentRef;
+    if (!currentRef) throw new CertificationRuntimeFailedException();
+    const { runtimeState } = this.artifactService;
+    if (runtimeState !== 'ready') throw runtimeUnavailableError(runtimeState);
+    // Catalogs are named by data standard major (v5), so the environment picks its own. Taking
+    // whichever is newest would give a 6.x environment a run with no scenarios that fit it.
+    const major = Number.parseInt(odsDsVersion ?? '', 10);
+    const catalogVersion = Number.isInteger(major)
+      ? await this.catalogVersionRepository.findOne({
+          where: {
+            isActive: true,
+            certificationType: certificationModel,
+            artifactVersion: currentRef,
+            dataStandardVersion: `v${major}`,
+          },
+          order: { catalogVersionId: 'DESC' },
+        })
+      : null;
+    if (!catalogVersion) {
+      throw await this.catalogMissError(certificationModel, currentRef, odsDsVersion);
+    }
+    return catalogVersion;
+  }
+
   /**
    * Creates a Draft run of one Certification Model on one data store. A data store has at most
    * one open run per model, so a second one is refused with 409.
@@ -235,28 +265,9 @@ export class CertificationRunsService {
     const ods = await this.odsRepository.findOneBy({ id: odsId, edfiTenantId: edfiTenant.id });
     if (!ods) throw new NotFoundException();
 
-    // The run records the catalog it was started with; without one there are no scenarios to run.
-    const currentRef = this.artifactService.currentRef;
-    if (!currentRef) throw new CertificationRuntimeFailedException();
-    const { runtimeState } = this.artifactService;
-    if (runtimeState !== 'ready') throw runtimeUnavailableError(runtimeState);
-    // Catalogs are named by data standard major (v5), so the environment picks its own. Taking
-    // whichever is newest would give a 6.x environment a run with no scenarios that fit it.
-    const major = Number.parseInt(sbEnvironment.odsDsVersion ?? '', 10);
-    const catalogVersion = Number.isInteger(major)
-      ? await this.catalogVersionRepository.findOne({
-          where: {
-            isActive: true,
-            certificationType: certificationModel,
-            artifactVersion: currentRef,
-            dataStandardVersion: `v${major}`,
-          },
-          order: { catalogVersionId: 'DESC' },
-        })
+    const catalogVersion = isRunnableCertModel(certificationModel)
+      ? await this.findActiveCatalog(certificationModel, sbEnvironment.odsDsVersion)
       : null;
-    if (!catalogVersion) {
-      throw await this.catalogMissError(certificationModel, currentRef, sbEnvironment.odsDsVersion);
-    }
 
     const where = openRunWhere(edfiTenant.id, odsId, certificationModel);
     const alreadyOpen = () =>
@@ -273,7 +284,7 @@ export class CertificationRunsService {
             edfiTenantId: edfiTenant.id,
             odsId,
             certificationModel,
-            catalogVersionId: catalogVersion.catalogVersionId,
+            catalogVersionId: catalogVersion?.catalogVersionId ?? null,
             createdById: userId,
             teamId,
             status: CERT_RUN_STATUS.DRAFT,
@@ -284,7 +295,7 @@ export class CertificationRunsService {
           event: CERT_RUN_EVENT.CREATED,
           fromStatus: null,
           toStatus: CERT_RUN_STATUS.DRAFT,
-          catalogVersionId: catalogVersion.catalogVersionId,
+          catalogVersionId: catalogVersion?.catalogVersionId ?? null,
           userId,
           certificationRunCommentId: null,
           createdAt: new Date(),
