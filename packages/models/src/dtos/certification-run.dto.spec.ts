@@ -2,6 +2,7 @@ import 'reflect-metadata';
 import { plainToInstance } from 'class-transformer';
 import { validate } from 'class-validator';
 import {
+  CERT_MODEL_NAME,
   CERT_REVIEW_QUEUE_STATUSES,
   CERT_RUN_CATALOG_OUTDATED,
   CERT_RUN_CATALOG_OUTDATED_WITHDRAW_HINT,
@@ -151,14 +152,27 @@ describe('run serializers', () => {
     expect(certRunAlreadyOpenMessage('SIS')).toBe('A SIS run is already open for this data store.');
   });
 
+  it('says an Assessments run is already open', () => {
+    expect(certRunAlreadyOpenMessage('ASSESSMENTS')).toBe(
+      'An Assessments run is already open for this data store.',
+    );
+    expect(certRunAlreadyOpenMessage('MTSS')).toBe(
+      'A MTSS run is already open for this data store.',
+    );
+  });
+
   it('says a model whose scenarios cannot run yet is not available', () => {
     expect(certRunModelNotRunnableMessage('MTSS')).toBe(
       "Running MTSS scenarios isn't available yet.",
     );
   });
 
-  it('lists SIS and MTSS as supported Certification Models', () => {
-    expect(SUPPORTED_CERT_MODELS).toEqual(['SIS', 'MTSS']);
+  it('supports every Certification Model', () => {
+    expect(SUPPORTED_CERT_MODELS).toEqual(['SIS', 'MTSS', 'ASSESSMENTS']);
+  });
+
+  it('names each Certification Model', () => {
+    expect(CERT_MODEL_NAME).toEqual({ SIS: 'SIS', MTSS: 'MTSS', ASSESSMENTS: 'Assessments' });
   });
 
   it('keeps only the exposed run fields', () => {

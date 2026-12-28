@@ -563,7 +563,7 @@ describe('CertificationRunsService', () => {
     });
 
     it('refuses a Certification Model that is not available yet', async () => {
-      await expect(create({ certificationModel: 'ASSESSMENTS' })).rejects.toThrow(
+      await expect(create({ certificationModel: 'OTHER' })).rejects.toThrow(
         ValidationHttpException,
       );
       expect(runRepository.save).not.toHaveBeenCalled();
