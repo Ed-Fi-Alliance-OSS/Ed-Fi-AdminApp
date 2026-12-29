@@ -45,6 +45,10 @@ type MockColumn = {
   accessorFn?: (row: Record<string, unknown>) => unknown;
   header: string;
   filterFn?: string;
+  sortFn?: (
+    a: { original: Record<string, unknown> },
+    b: { original: Record<string, unknown> },
+  ) => number;
   meta?: { type?: string };
   cell?: (info: { row: { original: Record<string, unknown> } }) => React.ReactNode;
 };
@@ -233,6 +237,19 @@ describe('CertificationQueuePage', () => {
     expect(row.getByRole('button', { name: 'Open' })).toBeDisabled();
     const scenarios = capturedColumns.find((column) => column.id === 'scenarios');
     expect(scenarios?.accessorFn?.(run({ certificationModel: 'ASSESSMENTS' }))).toBe('—');
+  });
+
+  it('sorts an Assessments run as zero scenarios, whatever its stored counts', () => {
+    setup({ data: { rows: [run()], total: 1 } });
+    render(<CertificationQueuePage />);
+    const scenarios = capturedColumns.find((column) => column.id === 'scenarios');
+    const assessments = {
+      original: run({ certificationModel: 'ASSESSMENTS', scenariosSucceeded: 45 }),
+    };
+    const sis = (scenariosSucceeded: number) => ({ original: run({ scenariosSucceeded }) });
+    expect(scenarios?.sortFn?.(assessments, sis(1))).toBeLessThan(0);
+    expect(scenarios?.sortFn?.(assessments, sis(0))).toBe(0);
+    expect(scenarios?.sortFn?.(sis(1), sis(40))).toBeLessThan(0);
   });
 
   it('keeps "0 of 0" and a progress bar for a SIS run without scenarios', () => {

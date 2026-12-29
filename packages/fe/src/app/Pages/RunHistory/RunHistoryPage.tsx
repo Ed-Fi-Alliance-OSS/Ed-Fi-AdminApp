@@ -65,7 +65,10 @@ export const RunHistoryPage = () => {
       },
       {
         id: 'progress',
-        accessorFn: (run) => percentComplete(run.completedScenarios, run.totalScenarios),
+        accessorFn: (run) =>
+          isRunnableCertModel(run.certificationModel)
+            ? percentComplete(run.completedScenarios, run.totalScenarios)
+            : 0,
         header: 'Progress',
         cell: ({ row }) =>
           isRunnableCertModel(row.original.certificationModel) ? (

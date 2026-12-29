@@ -2,7 +2,8 @@
 --
 -- Gives one team five certification runs on one data store, in different statuses and with
 -- different progress, so the team's Run history page has something to show: newest first, each
--- with a progress bar ("X / Y scenarios completed") and an Open link.
+-- with a progress bar ("X / Y scenarios completed") and an Open link. The ASSESSMENTS run shows "—"
+-- instead of a progress bar.
 --
 --   status             model        started       completed scenarios
 --   APPROVED           SIS          30 days ago   all

@@ -38,6 +38,9 @@ type QueueTableRow = CertificationQueueRunDto & {
   statusLabel: string;
 };
 
+const sortableSucceeded = (run: CertificationQueueRunDto) =>
+  isRunnableCertModel(run.certificationModel) ? run.scenariosSucceeded : 0;
+
 export const CertificationQueuePage = () => {
   const queryClient = useQueryClient();
   // Until the privilege cache arrives authorize() is false, which must not read as "not allowed".
@@ -81,7 +84,7 @@ export const CertificationQueuePage = () => {
           isRunnableCertModel(run.certificationModel)
             ? `${run.scenariosSucceeded} of ${run.scenariosTotal}`
             : EMPTY,
-        sortFn: (a, b) => a.original.scenariosSucceeded - b.original.scenariosSucceeded,
+        sortFn: (a, b) => sortableSucceeded(a.original) - sortableSucceeded(b.original),
         cell: ({ row }) => {
           if (!isRunnableCertModel(row.original.certificationModel)) return EMPTY;
           const { scenariosSucceeded, scenariosTotal } = row.original;

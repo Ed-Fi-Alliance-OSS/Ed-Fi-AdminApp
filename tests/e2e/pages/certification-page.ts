@@ -362,7 +362,7 @@ class CertificationPage {
    * Chooses SIS as the Certification Model and waits for the data store's open runs to load: 'open'
    * when SIS already has an open run, 'free' when SIS is selected and Start Run is enabled. Start Run
    * stays disabled while the lookup is pending. SIS must still be the value when Start Run enables:
-   * if the lookup finds SIS open after it was chosen, the app falls back to the only other model.
+   * if the lookup finds SIS open after it was chosen, the app drops the choice.
    */
   private async chooseSisModel(): Promise<'open' | 'free'> {
     const model = this.modal.getByLabel('Certification Model', { exact: true });

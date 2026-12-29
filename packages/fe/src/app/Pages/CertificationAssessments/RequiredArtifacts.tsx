@@ -34,6 +34,10 @@ const VALIDATE_HELP =
 
 const UNSET = '—';
 
+const STATUS_BADGE: Record<RequiredArtifact['status'], { label: string; colorScheme: string }> = {
+  MISSING: { label: 'Missing', colorScheme: 'orange' },
+};
+
 const ArtifactRow = ({ artifact }: { artifact: RequiredArtifact }) => (
   <Tr>
     <Td>
@@ -43,7 +47,9 @@ const ArtifactRow = ({ artifact }: { artifact: RequiredArtifact }) => (
       </Text>
     </Td>
     <Td>
-      <Badge colorScheme="orange">Missing</Badge>
+      <Badge colorScheme={STATUS_BADGE[artifact.status].colorScheme}>
+        {STATUS_BADGE[artifact.status].label}
+      </Badge>
     </Td>
     <Td>{UNSET}</Td>
     <Td>{UNSET}</Td>
