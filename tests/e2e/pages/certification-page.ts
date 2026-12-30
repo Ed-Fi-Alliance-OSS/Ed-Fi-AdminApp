@@ -62,13 +62,12 @@ class CertificationPage {
    */
   async requestCertification(creds: OdsCredentials, environmentName: string): Promise<void> {
     await expect(this.requestButton).toBeVisible({ timeout: API_FETCH_TIMEOUT_MS });
-    await this.requestButton.click();
-    await expect(this.modal).toBeVisible({ timeout: UI_RENDER_TIMEOUT_MS });
 
     // Until the open runs arrive SIS can be chosen even if it is open; the app then drops it.
+    // The popup can ask for them as it opens, when every list has a single option.
     const [latestRuns] = await Promise.all([
       this.latestRunsResponse(),
-      this.selectDataStore(environmentName),
+      this.openModalOnDataStore(environmentName),
     ]);
     expect(latestRuns.ok(), `Reading the open runs answered ${latestRuns.status()}`).toBe(true);
     const runs = (await latestRuns.json()) as LatestRun[];
@@ -99,7 +98,9 @@ class CertificationPage {
     });
   }
 
-  private async selectDataStore(environmentName: string) {
+  private async openModalOnDataStore(environmentName: string) {
+    await this.requestButton.click();
+    await expect(this.modal).toBeVisible({ timeout: UI_RENDER_TIMEOUT_MS });
     await this.selectOption('Environment', (label) => label.startsWith(environmentName));
     await this.selectOption('Tenant');
     await this.selectOption('ODS');
@@ -108,7 +109,7 @@ class CertificationPage {
   private latestRunsResponse(): Promise<Response> {
     return this.page.waitForResponse(
       (response) => /\/certification\/runs\/latest\?/.test(response.url()),
-      { timeout: 3 * API_FETCH_TIMEOUT_MS },
+      { timeout: UI_RENDER_TIMEOUT_MS + 3 * API_FETCH_TIMEOUT_MS },
     );
   }
 
