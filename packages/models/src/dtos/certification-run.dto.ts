@@ -30,6 +30,16 @@ export const CERT_RUN_STATUS_LABELS: Record<CertRunStatus, string> = {
 export const CERT_MODEL = { sis: 'SIS', mtss: 'MTSS', assessments: 'ASSESSMENTS' } as const;
 export type CertModel = (typeof CERT_MODEL)[keyof typeof CERT_MODEL];
 
+export const CERT_MODEL_NAME: Record<CertModel, string> = {
+  [CERT_MODEL.sis]: 'SIS',
+  [CERT_MODEL.mtss]: 'MTSS',
+  [CERT_MODEL.assessments]: 'Assessments',
+};
+
+/** The column is free text, so a model from an older release is shown as stored. */
+export const certModelName = (certificationModel: string): string =>
+  CERT_MODEL_NAME[certificationModel as CertModel] ?? certificationModel;
+
 /**
  * Approved, Rejected and Withdrawn. A run in any other status is open, and a data store has at
  * most one open run per Certification Model. The unique indexes on cert.certification_run repeat
@@ -97,8 +107,10 @@ export class CertificationRunSummaryDto {
 }
 
 /** Why a run can't be started: the data store already has an open run of the model. */
-export const certRunAlreadyOpenMessage = (certificationModel: CertModel): string =>
-  `A ${certificationModel} run is already open for this data store.`;
+export const certRunAlreadyOpenMessage = (certificationModel: CertModel): string => {
+  const article = certificationModel === CERT_MODEL.assessments ? 'An' : 'A';
+  return `${article} ${CERT_MODEL_NAME[certificationModel]} run is already open for this data store.`;
+};
 
 export const certRunModelNotRunnableMessage = (certificationModel: CertModel): string =>
   `Running ${certificationModel} scenarios isn't available yet.`;
@@ -114,8 +126,12 @@ export const CERT_RUN_CATALOG_OUTDATED =
 export const CERT_RUN_CATALOG_OUTDATED_WITHDRAW_HINT =
   'Withdraw it to start a new run on the current release.';
 
-/** The Certification Models a vendor can start a run for. Others appear when their stories are done. */
-export const SUPPORTED_CERT_MODELS: readonly CertModel[] = [CERT_MODEL.sis, CERT_MODEL.mtss];
+/** The Certification Models a vendor can start a run for. */
+export const SUPPORTED_CERT_MODELS: readonly CertModel[] = [
+  CERT_MODEL.sis,
+  CERT_MODEL.mtss,
+  CERT_MODEL.assessments,
+];
 
 /**
  * Body of POST .../certification/runs. The team and tenant come from the route, and the user
@@ -132,7 +148,7 @@ export class PostCertificationRunDto {
   certificationModel: CertModel;
 }
 
-/** One certification run, with what its Scenarios page needs to show and to call the API. */
+/** One certification run, with what its page needs to show and to call the API. */
 export class CertificationRunDto {
   @Expose()
   runId: number;

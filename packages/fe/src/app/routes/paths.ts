@@ -89,7 +89,7 @@ function replaceKeyIds(path: string, ids: Record<string, Id>) {
 /** The team's My products page. */
 export const myProductsPath = (asId: Id) => replaceKeyIds(asTeamPaths.myProducts.index, { asId });
 
-/** The Scenarios page of one certification run. Team-only: a run always belongs to a team. */
+/** The page of one certification run. Team-only: a run always belongs to a team. */
 export const certificationRunPath = (asId: Id, runId: Id) =>
   replaceKeyIds(asTeamPaths.certification.run, { asId, runId });
 

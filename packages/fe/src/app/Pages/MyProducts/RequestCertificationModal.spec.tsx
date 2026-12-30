@@ -311,8 +311,11 @@ describe('RequestCertificationModal', () => {
     const mtssOpen = {
       MTSS: { certificationModel: 'MTSS', runId: 8, status: 'DRAFT', isOpen: true },
     };
+    const assessmentsOpen = {
+      ASSESSMENTS: { certificationModel: 'ASSESSMENTS', runId: 9, status: 'DRAFT', isOpen: true },
+    };
 
-    it('lists SIS and MTSS, both enabled', () => {
+    it('lists every model, all enabled', () => {
       setup();
 
       const options = Array.from(select('Certification Model').options);
@@ -320,12 +323,13 @@ describe('RequestCertificationModal', () => {
         'Select Certification Model',
         'SIS',
         'MTSS / Interventions',
+        'Assessments',
       ]);
       expect(options.every((o) => !o.disabled)).toBe(true);
     });
 
-    it('chooses SIS for me when MTSS already has an open run', () => {
-      setup({ auth: validAuth(10, 5), latestByModel: mtssOpen });
+    it('chooses the only model left for me', () => {
+      setup({ auth: validAuth(10, 5), latestByModel: { ...mtssOpen, ...assessmentsOpen } });
 
       expect(select('Certification Model').value).toBe('SIS');
       expect(startButton().disabled).toBe(false);
@@ -342,7 +346,10 @@ describe('RequestCertificationModal', () => {
     });
 
     it('disables a model whose run on the data store is open, and says why', () => {
-      setup({ auth: validAuth(10, 5), latestByModel: { ...open, ...mtssOpen } });
+      setup({
+        auth: validAuth(10, 5),
+        latestByModel: { ...open, ...mtssOpen, ...assessmentsOpen },
+      });
 
       const sis = select('Certification Model').options[1];
       expect(sis.disabled).toBe(true);
@@ -351,8 +358,47 @@ describe('RequestCertificationModal', () => {
         'MTSS / Interventions (a run is already open)',
       );
       expect(select('Certification Model').options[2].value).toBe('MTSS');
+      expect(select('Certification Model').options[3].disabled).toBe(true);
+      expect(select('Certification Model').options[3].text).toBe(
+        'Assessments (a run is already open)',
+      );
       expect(select('Certification Model').value).toBe('');
       expect(screen.getByText('A SIS run is already open for this data store.')).toBeTruthy();
+      expect(
+        screen.getByText('An Assessments run is already open for this data store.'),
+      ).toBeTruthy();
+      expect(startButton().disabled).toBe(true);
+    });
+
+    it('starts an Assessments run without asking for credentials', () => {
+      mutate.mockImplementation((_variables, options) => options.onSuccess({ runId: 9 }));
+      setup();
+      choose('Certification Model', 'ASSESSMENTS');
+
+      expect(screen.queryByTestId('auth-form')).toBeNull();
+      expect(startButton().disabled).toBe(false);
+      fireEvent.click(startButton());
+
+      expect(mutate).toHaveBeenCalledWith(
+        { teamId: 2, edfiTenantId: 10, body: { odsId: 5, certificationModel: 'ASSESSMENTS' } },
+        expect.anything(),
+      );
+      expect(mockNavigate).toHaveBeenCalledWith('/as/2/certification/runs/9');
+    });
+
+    it('drops Assessments when the data store changes to one with an open Assessments run', () => {
+      setup({ lists: { ...single, odss: byId(ods(5), ods(6)) } });
+      (useLatestCertificationRuns as jest.Mock).mockImplementation(({ odsId }) => ({
+        latestByModel: odsId === 6 ? assessmentsOpen : {},
+        isPending: false,
+      }));
+      choose('Data Store', 5);
+      choose('Certification Model', 'ASSESSMENTS');
+      expect(startButton().disabled).toBe(false);
+
+      choose('Data Store', 6);
+
+      expect(select('Certification Model').value).toBe('');
       expect(startButton().disabled).toBe(true);
     });
 

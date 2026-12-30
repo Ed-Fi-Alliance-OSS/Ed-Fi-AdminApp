@@ -244,6 +244,12 @@ describe('CertificationReviewPage', () => {
     expect(fact('Sent')).toContain(new Date('2026-11-12T10:00:00.000Z').toLocaleString());
   });
 
+  it('names an Assessments run in the model fact', () => {
+    setup(review({ certificationModel: 'ASSESSMENTS' }));
+    render(<CertificationReviewPage />);
+    expect(fact('Certification Model')).toContain('Assessments');
+  });
+
   it('shows "—" for a run without a team, a data store or a sent date', () => {
     setup(review({ teamName: null, dataStoreName: null, submittedAt: null }));
     render(<CertificationReviewPage />);

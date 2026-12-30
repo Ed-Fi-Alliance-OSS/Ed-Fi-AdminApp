@@ -25,6 +25,15 @@ jest.mock('../../routes/paths', () => ({
   certificationRunPath: (asId: number, runId: number) => `/as/${asId}/certification/runs/${runId}`,
 }));
 
+type MockColumn = {
+  accessorKey?: string;
+  id?: string;
+  accessorFn?: (row: Record<string, unknown>) => unknown;
+  cell?: (info: { row: { original: Record<string, unknown> } }) => React.ReactNode;
+};
+
+let capturedColumns: MockColumn[] = [];
+
 jest.mock('@edanalytics/common-ui', () => ({
   PageContentCard: ({ children }: { children: React.ReactNode }) => <section>{children}</section>,
   SbaaTableAllInOne: ({
@@ -32,28 +41,27 @@ jest.mock('@edanalytics/common-ui', () => ({
     columns,
   }: {
     data: Record<string, unknown>[];
-    columns: {
-      accessorKey?: string;
-      id?: string;
-      cell?: (info: { row: { original: Record<string, unknown> } }) => React.ReactNode;
-    }[];
-  }) => (
-    <table>
-      <tbody>
-        {data.map((original) => (
-          <tr key={String(original.id)}>
-            {columns.map((column) => (
-              <td key={column.accessorKey ?? column.id}>
-                {column.cell
-                  ? column.cell({ row: { original } })
-                  : String(original[column.accessorKey as string])}
-              </td>
-            ))}
-          </tr>
-        ))}
-      </tbody>
-    </table>
-  ),
+    columns: MockColumn[];
+  }) => {
+    capturedColumns = columns;
+    return (
+      <table>
+        <tbody>
+          {data.map((original) => (
+            <tr key={String(original.id)}>
+              {columns.map((column) => (
+                <td key={column.accessorKey ?? column.id}>
+                  {column.cell
+                    ? column.cell({ row: { original } })
+                    : String(original[column.accessorKey as string])}
+                </td>
+              ))}
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    );
+  },
   PageTemplate: ({ title, children }: { title?: React.ReactNode; children?: React.ReactNode }) => (
     <div>
       <h1>{title}</h1>
@@ -84,6 +92,7 @@ const row = (overrides: object = {}) => ({
 describe('RunHistoryPage', () => {
   beforeEach(() => {
     jest.clearAllMocks();
+    capturedColumns = [];
     mockUseParams.mockReturnValue({ asId: '7' });
     mockUseCanSee.mockReturnValue({ canSee: true, isLoading: false, error: null });
     mockUseRunHistory.mockReturnValue({ data: [row()], isLoading: false, error: null });
@@ -161,6 +170,33 @@ describe('RunHistoryPage', () => {
     expect(screen.getByText('0 / 0 scenarios completed')).toBeTruthy();
     expect(screen.getByRole('progressbar').getAttribute('aria-valuenow')).toBe('0');
     expect(document.body.textContent).not.toContain('NaN');
+  });
+
+  it('shows an Assessments run with "—" and no progress bar when it has no scenarios', () => {
+    mockUseRunHistory.mockReturnValue({
+      data: [row({ certificationModel: 'ASSESSMENTS', completedScenarios: 0, totalScenarios: 0 })],
+      isLoading: false,
+      error: null,
+    });
+    render(<RunHistoryPage />);
+    const rowElement = screen.getAllByRole('row')[0];
+    expect(rowElement.textContent).toContain('Assessments');
+    expect(rowElement.textContent).toContain('—');
+    expect(rowElement.textContent).not.toContain('scenarios completed');
+    expect(screen.queryByRole('progressbar')).toBeNull();
+    expect(screen.getByRole('link', { name: 'Open Assessments run on EdFi_Ods_1' })).toBeTruthy();
+  });
+
+  it('sorts an Assessments run as zero progress, whatever its stored counts', () => {
+    render(<RunHistoryPage />);
+    const progress = capturedColumns.find((column) => column.id === 'progress');
+    const assessments = row({
+      certificationModel: 'ASSESSMENTS',
+      completedScenarios: 30,
+      totalScenarios: 30,
+    });
+    expect(progress?.accessorFn?.(assessments)).toBe(0);
+    expect(progress?.accessorFn?.(row())).toBe(40);
   });
 
   it('formats Started like Last updated on the dashboard', () => {

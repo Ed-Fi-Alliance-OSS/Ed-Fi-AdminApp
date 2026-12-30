@@ -75,6 +75,17 @@ describe('CertificationRunsCard', () => {
     expect(within(table).getByText('In review')).toBeTruthy();
   });
 
+  it('names an Assessments run', () => {
+    render(
+      <CertificationRunsCard
+        title="Waiting for review"
+        list={list([run({ certificationModel: 'ASSESSMENTS' })])}
+        timeColumn="Waiting"
+      />,
+    );
+    expect(within(screen.getByRole('table')).getByText('Assessments')).toBeTruthy();
+  });
+
   it('times a picked-up run from when it was sent to review, not from the pick-up', () => {
     render(
       <CertificationRunsCard

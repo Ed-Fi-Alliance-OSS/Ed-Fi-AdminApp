@@ -1,7 +1,8 @@
 import type { RouteObject } from 'react-router';
 import { CertificationLayout } from '../Pages/CertificationV2/CertificationAuthContext';
 import { CertificationPageExecution } from '../Pages/CertificationV2/CertificationPageExecution';
-import { CertificationScenariosPage } from '../Pages/CertificationV2/CertificationScenariosPage';
+import { CertificationRunBreadcrumb } from '../Pages/CertificationV2/CertificationRunBreadcrumb';
+import { CertificationRunPage } from '../Pages/CertificationV2/CertificationRunPage';
 import { MyProductsPage } from '../Pages/MyProducts/MyProductsPage';
 import { RunHistoryPage } from '../Pages/RunHistory/RunHistoryPage';
 import { certificationTeamRoutes } from './certification-team.routes';
@@ -14,8 +15,11 @@ jest.mock('../Pages/CertificationV2/CertificationAuthContext', () => ({
 jest.mock('../Pages/CertificationV2/CertificationPageExecution', () => ({
   CertificationPageExecution: () => null,
 }));
-jest.mock('../Pages/CertificationV2/CertificationScenariosPage', () => ({
-  CertificationScenariosPage: () => null,
+jest.mock('../Pages/CertificationV2/CertificationRunPage', () => ({
+  CertificationRunPage: () => null,
+}));
+jest.mock('../Pages/CertificationV2/CertificationRunBreadcrumb', () => ({
+  CertificationRunBreadcrumb: () => null,
 }));
 // paths.ts only needs useNavContext from the helpers barrel, which pulls in ESM-only modules.
 jest.mock('../helpers', () => ({ useNavContext: jest.fn() }));
@@ -44,10 +48,11 @@ describe('certificationTeamRoutes', () => {
     expect(myProductsRoute.handle.crumb()).toBe('My products');
   });
 
-  it("serves a run's Scenarios page at /as/:asId/certification/runs/:runId", () => {
+  it("serves a run's page at /as/:asId/certification/runs/:runId", () => {
     expect(scenariosRoute.path).toBe('/as/:asId/certification/runs/:runId');
-    expect(scenariosRoute.element).toMatchObject({ type: CertificationScenariosPage });
-    expect(scenariosRoute.handle.crumb()).toBe('Scenarios');
+    expect(scenariosRoute.element).toMatchObject({ type: CertificationRunPage });
+    expect(scenariosRoute.handle.crumb).toBe(CertificationRunBreadcrumb);
+    expect(scenariosRoute.handle.fallbackCrumb()).toBe('Certification run');
   });
 
   it("serves a run's steps page under its Scenarios page", () => {

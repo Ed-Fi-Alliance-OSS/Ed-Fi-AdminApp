@@ -1,6 +1,10 @@
 import { Table, TableContainer, Tbody, Td, Text, Th, Thead, Tr } from '@chakra-ui/react';
 import { ContentSection, PageContentCard } from '@edanalytics/common-ui';
-import { CertificationDashboardListDto, CertificationDashboardRunDto } from '@edanalytics/models';
+import {
+  CertificationDashboardListDto,
+  CertificationDashboardRunDto,
+  certModelName,
+} from '@edanalytics/models';
 import { ReactNode } from 'react';
 import { CertificationRunStatusBadge } from '../CertificationV2/CertificationRunStatusBadge';
 import { formatWaiting } from './formatWaiting';
@@ -74,7 +78,7 @@ export const CertificationRunRow = ({
   <Tr>
     <Td>{row.teamName ?? EMPTY}</Td>
     <Td>{row.dataStore ?? `${row.sbEnvironmentName} / ${row.edfiTenantName}`}</Td>
-    <Td>{row.certificationModel}</Td>
+    <Td>{certModelName(row.certificationModel)}</Td>
     <Td>
       <CertificationRunStatusBadge status={row.status} />
     </Td>

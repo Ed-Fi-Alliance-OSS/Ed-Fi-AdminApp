@@ -1,7 +1,8 @@
 import { RouteObject } from 'react-router';
 import { CertificationLayout } from '../Pages/CertificationV2/CertificationAuthContext';
 import { CertificationPageExecution } from '../Pages/CertificationV2/CertificationPageExecution';
-import { CertificationScenariosPage } from '../Pages/CertificationV2/CertificationScenariosPage';
+import { CertificationRunBreadcrumb } from '../Pages/CertificationV2/CertificationRunBreadcrumb';
+import { CertificationRunPage } from '../Pages/CertificationV2/CertificationRunPage';
 import { MyProductsPage } from '../Pages/MyProducts/MyProductsPage';
 import { RunHistoryPage } from '../Pages/RunHistory/RunHistoryPage';
 import { routeDefinitions } from './paths';
@@ -9,7 +10,7 @@ import { routeDefinitions } from './paths';
 /**
  * The team's certification pages (AC-651). One pathless parent holds the in-memory ODS token:
  * it is validated in the Request New Certification popup on My products and must survive
- * moving to the run's Scenarios page and on to its steps. Leaving these pages drops it.
+ * moving to the run's page and on to its steps. Leaving these pages drops it.
  * The children keep absolute paths, like every other team route.
  */
 const certificationRoute: RouteObject = {
@@ -27,8 +28,8 @@ const certificationRoute: RouteObject = {
     },
     {
       path: routeDefinitions.asTeam.certification.run,
-      element: <CertificationScenariosPage />,
-      handle: { crumb: () => 'Scenarios' },
+      element: <CertificationRunPage />,
+      handle: { crumb: CertificationRunBreadcrumb, fallbackCrumb: () => 'Certification run' },
     },
     {
       path: routeDefinitions.asTeam.certification.runExecution,

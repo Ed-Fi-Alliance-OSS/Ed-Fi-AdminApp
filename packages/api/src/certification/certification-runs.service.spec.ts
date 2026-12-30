@@ -563,7 +563,7 @@ describe('CertificationRunsService', () => {
     });
 
     it('refuses a Certification Model that is not available yet', async () => {
-      await expect(create({ certificationModel: 'ASSESSMENTS' })).rejects.toThrow(
+      await expect(create({ certificationModel: 'OTHER' })).rejects.toThrow(
         ValidationHttpException,
       );
       expect(runRepository.save).not.toHaveBeenCalled();
@@ -627,6 +627,72 @@ describe('CertificationRunsService', () => {
       await expect(result).rejects.toBeInstanceOf(CertificationRuntimeFailedException);
       await expect(result).rejects.toThrow(CERT_RUN_MESSAGES.runtimeFailed);
       expect(runRepository.save).not.toHaveBeenCalled();
+    });
+
+    describe('Assessments, which has no catalog', () => {
+      const createAssessments = () => create({ certificationModel: 'ASSESSMENTS' });
+
+      it('creates a Draft run and its history entry with no catalog version', async () => {
+        const dto = await createAssessments();
+
+        expect(dto).toMatchObject({
+          runId: 7,
+          certificationModel: 'ASSESSMENTS',
+          status: 'DRAFT',
+          catalogVersionId: null,
+          dataStandardVersion: null,
+        });
+        expect(dataSource.transaction).toHaveBeenCalledTimes(1);
+        expect(runRepository.save).toHaveBeenCalledWith({
+          edfiTenantId: 10,
+          odsId: 5,
+          certificationModel: 'ASSESSMENTS',
+          catalogVersionId: null,
+          createdById: 42,
+          teamId: 2,
+          status: 'DRAFT',
+        });
+        expect(eventInsert).toHaveBeenCalledWith(
+          expect.objectContaining({ event: 'CREATED', catalogVersionId: null, userId: 42 }),
+        );
+        expect(catalogVersionRepository.findOne).not.toHaveBeenCalled();
+      });
+
+      it.each(['loading', 'failed'] as const)('starts while the runtime is %s', async (state) => {
+        artifactService.runtimeState = state;
+        await expect(createAssessments()).resolves.toMatchObject({ runId: 7 });
+      });
+
+      it('starts when no artifact is configured', async () => {
+        artifactService.currentRef = undefined;
+        await expect(createAssessments()).resolves.toMatchObject({ runId: 7 });
+      });
+
+      it('refuses a second open run', async () => {
+        runRepository.findOne.mockResolvedValue(storedRun({ certificationModel: 'ASSESSMENTS' }));
+
+        const result = createAssessments();
+        await expect(result).rejects.toThrow(ConflictException);
+        await expect(result).rejects.toThrow(
+          'An Assessments run is already open for this data store.',
+        );
+        expect(runRepository.save).not.toHaveBeenCalled();
+      });
+
+      it('answers 409 and leaves no history entry when another request wins the insert', async () => {
+        runRepository.findOne.mockResolvedValueOnce(null).mockResolvedValueOnce(storedRun());
+        runRepository.save.mockRejectedValue(new Error('duplicate key'));
+
+        await expect(createAssessments()).rejects.toThrow(ConflictException);
+        expect(eventInsert).not.toHaveBeenCalled();
+      });
+
+      it('refuses a data store that is not in the tenant', async () => {
+        odsRepository.findOneBy.mockResolvedValue(null);
+
+        await expect(createAssessments()).rejects.toThrow(NotFoundException);
+        expect(runRepository.save).not.toHaveBeenCalled();
+      });
     });
   });
 

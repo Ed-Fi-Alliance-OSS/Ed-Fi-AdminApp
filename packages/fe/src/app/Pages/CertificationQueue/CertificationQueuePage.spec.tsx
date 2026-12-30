@@ -45,6 +45,10 @@ type MockColumn = {
   accessorFn?: (row: Record<string, unknown>) => unknown;
   header: string;
   filterFn?: string;
+  sortFn?: (
+    a: { original: Record<string, unknown> },
+    b: { original: Record<string, unknown> },
+  ) => number;
   meta?: { type?: string };
   cell?: (info: { row: { original: Record<string, unknown> } }) => React.ReactNode;
 };
@@ -209,6 +213,50 @@ describe('CertificationQueuePage', () => {
     expect(
       row.getByText(new Date('2026-11-12T10:00:00.000Z').toLocaleString()),
     ).toBeInTheDocument();
+  });
+
+  it('shows "—" with no progress bar for an Assessments run in Draft', () => {
+    setup({
+      data: {
+        rows: [
+          run({
+            certificationModel: 'ASSESSMENTS',
+            status: 'DRAFT',
+            scenariosSucceeded: 0,
+            scenariosTotal: 0,
+          }),
+        ],
+        total: 1,
+      },
+    });
+    render(<CertificationQueuePage />);
+    const row = within(rowOf(0));
+    expect(row.getByText('Assessments')).toBeInTheDocument();
+    expect(row.getByText('—', { selector: 'td' })).toBeInTheDocument();
+    expect(row.queryByRole('progressbar')).toBeNull();
+    expect(row.getByRole('button', { name: 'Open' })).toBeDisabled();
+    const scenarios = capturedColumns.find((column) => column.id === 'scenarios');
+    expect(scenarios?.accessorFn?.(run({ certificationModel: 'ASSESSMENTS' }))).toBe('—');
+  });
+
+  it('sorts an Assessments run as zero scenarios, whatever its stored counts', () => {
+    setup({ data: { rows: [run()], total: 1 } });
+    render(<CertificationQueuePage />);
+    const scenarios = capturedColumns.find((column) => column.id === 'scenarios');
+    const assessments = {
+      original: run({ certificationModel: 'ASSESSMENTS', scenariosSucceeded: 45 }),
+    };
+    const sis = (scenariosSucceeded: number) => ({ original: run({ scenariosSucceeded }) });
+    expect(scenarios?.sortFn?.(assessments, sis(1))).toBeLessThan(0);
+    expect(scenarios?.sortFn?.(assessments, sis(0))).toBe(0);
+    expect(scenarios?.sortFn?.(sis(1), sis(40))).toBeLessThan(0);
+  });
+
+  it('keeps "0 of 0" and a progress bar for a SIS run without scenarios', () => {
+    setup({ data: { rows: [run({ scenariosSucceeded: 0, scenariosTotal: 0 })], total: 1 } });
+    render(<CertificationQueuePage />);
+    expect(within(rowOf(0)).getByText('0 of 0')).toBeInTheDocument();
+    expect(within(rowOf(0)).getByRole('progressbar')).toBeInTheDocument();
   });
 
   it('renders "—" for a missing team and a missing data store', () => {
