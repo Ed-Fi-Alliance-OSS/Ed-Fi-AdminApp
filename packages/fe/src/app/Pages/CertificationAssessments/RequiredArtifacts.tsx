@@ -84,15 +84,17 @@ const ArtifactRow = ({
   return (
     <Tr>
       <Td>
-        <Text fontWeight="semibold">{name}</Text>
-        <Text fontSize="sm" color="gray.600">
-          {DESCRIPTIONS[artifact.kind]}
-        </Text>
-        {artifact.fileName && (
-          <Text fontFamily="mono" fontSize="sm" overflowWrap="anywhere">
-            {artifact.fileName}
+        <Box minW="14.5rem">
+          <Text fontWeight="semibold">{name}</Text>
+          <Text fontSize="sm" color="gray.600">
+            {DESCRIPTIONS[artifact.kind]}
           </Text>
-        )}
+          {artifact.fileName && (
+            <Text fontFamily="mono" fontSize="sm" overflowWrap="anywhere">
+              {artifact.fileName}
+            </Text>
+          )}
+        </Box>
       </Td>
       <Td>
         <Badge colorScheme={STATUS_COLORS[artifact.status]}>
@@ -206,7 +208,11 @@ export const RequiredArtifacts = ({
         </Alert>
       )}
 
-      <Table size="sm" aria-label="Required artifacts">
+      <Table
+        size="sm"
+        aria-label="Required artifacts"
+        sx={{ 'th, td': { px: 1 }, 'th:first-of-type, td:first-of-type': { pl: 3 } }}
+      >
         <Thead>
           <Tr>
             <Th>Artifact</Th>
