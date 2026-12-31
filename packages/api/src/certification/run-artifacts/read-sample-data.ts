@@ -1,5 +1,6 @@
 import { CERT_ARTIFACT_MESSAGES, ParsedTable } from '@edanalytics/models';
 import { CsvError, parse } from 'csv-parse/sync';
+import { completeRows } from './complete-rows';
 import {
   hasText,
   isPdf,
@@ -9,6 +10,8 @@ import {
   refuse,
   UploadedArtifact,
 } from './uploaded-artifact';
+
+export const MAX_ADDED_CELLS = 5_000_000;
 
 const decode = (content: Buffer): string => {
   try {
@@ -64,7 +67,11 @@ export const readSampleData = ({
     return refuse(CERT_ARTIFACT_MESSAGES.sampleType);
   }
 
-  const parsed = parseCsv(decode(content));
+  const text = completeRows(decode(content), MAX_ADDED_CELLS);
+  if (text === null) {
+    return refuse(CERT_ARTIFACT_MESSAGES.sampleExpandsTooBig);
+  }
+  const parsed = parseCsv(text);
   if (parsed.ok === false) {
     return parsed;
   }

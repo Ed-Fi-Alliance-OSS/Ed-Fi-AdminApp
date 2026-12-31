@@ -63,6 +63,8 @@ export type ArtifactProblemsData = { problems: string[] };
 
 const BYTES_PER_MB = 1024 * 1024;
 
+export const maxFileBytes = (mb: number): number => Math.floor(mb * BYTES_PER_MB);
+
 const roundedUpMb = (bytes: number): number => Math.ceil((bytes / BYTES_PER_MB) * 10) / 10;
 
 const tooBig = (mb: number): string => `Files can be up to ${mb} MB.`;
@@ -75,7 +77,7 @@ export const CERT_ARTIFACT_MESSAGES = {
   empty: 'The file is empty.',
   workbookType: 'The mapping workbook must be an Excel file (.xlsx).',
   workbookUnreadable:
-    "The workbook can't be read. Open it in Excel, save it again as .xlsx, and upload it.",
+    "The workbook can't be read. Open it in Excel, save it again as .xlsx, and upload it. If it has a chart on its own sheet, remove that sheet.",
   workbookExpandsTooBig:
     "The workbook is too big once it's opened. Remove what the template doesn't need, and upload it again.",
   noSheet: (sheet: string): string => `The workbook has no "${sheet}" sheet.`,
@@ -90,7 +92,9 @@ export const CERT_ARTIFACT_MESSAGES = {
   sampleType: 'Sample data must be a CSV file (.csv).',
   sampleNoColumns: 'The file has no column names in its first row.',
   sampleNoRows: 'The file has no rows of data.',
-  sampleRowLength: (line: number): string => `Line ${line} doesn't have one value for each column.`,
+  sampleExpandsTooBig:
+    'The file is too big once its short rows are completed. Remove the columns that have no data, and upload it again.',
+  sampleRowLength: (line: number): string => `Line ${line} has more values than there are columns.`,
   sampleUnreadable: (line: number): string =>
     `The file can't be read as CSV. Check the quotes near line ${line}.`,
   notEditable: "Files can't be changed in this run's current status.",

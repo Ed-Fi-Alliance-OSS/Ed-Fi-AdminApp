@@ -5,6 +5,7 @@ import {
   CERT_RUN_ARTIFACT_KIND,
   CERT_RUN_ARTIFACT_STATUS,
   CertificationRunArtifactDto,
+  maxFileBytes,
   toCertificationRunArtifactsDto,
 } from '../index';
 
@@ -29,6 +30,15 @@ describe('toCertificationRunArtifactsDto', () => {
   });
 });
 
+describe('maxFileBytes', () => {
+  it.each([
+    [5, 5_242_880],
+    [0.3, 314_572],
+  ])('gives the whole bytes of %d MB', (mb, bytes) => {
+    expect(maxFileBytes(mb)).toBe(bytes);
+  });
+});
+
 describe('CERT_ARTIFACT_MESSAGES', () => {
   const M = CERT_ARTIFACT_MESSAGES;
 
@@ -44,6 +54,7 @@ describe('CERT_ARTIFACT_MESSAGES', () => {
       M.sampleType,
       M.sampleNoColumns,
       M.sampleNoRows,
+      M.sampleExpandsTooBig,
       M.notEditable,
       M.notAssessmentsRun,
       M.assessmentNotListed,
@@ -51,13 +62,14 @@ describe('CERT_ARTIFACT_MESSAGES', () => {
       'Choose a file to upload.',
       'The file is empty.',
       'The mapping workbook must be an Excel file (.xlsx).',
-      "The workbook can't be read. Open it in Excel, save it again as .xlsx, and upload it.",
+      "The workbook can't be read. Open it in Excel, save it again as .xlsx, and upload it. If it has a chart on its own sheet, remove that sheet.",
       "The workbook is too big once it's opened. Remove what the template doesn't need, and upload it again.",
       'The "Assessments" sheet lists no assessment.',
       'The "Assessments" sheet has an assessment name over 255 characters.',
       'Sample data must be a CSV file (.csv).',
       'The file has no column names in its first row.',
       'The file has no rows of data.',
+      'The file is too big once its short rows are completed. Remove the columns that have no data, and upload it again.',
       "Files can't be changed in this run's current status.",
       'Only an Assessments run takes these files.',
       "The mapping workbook doesn't list this assessment.",
@@ -79,7 +91,7 @@ describe('CERT_ARTIFACT_MESSAGES', () => {
     expect(M.sampleIsExcel('ela.xlsx')).toBe(
       'ela.xlsx is an Excel file. Sample data must be a CSV file: in Excel, choose File > Save As > CSV (Comma delimited), and upload the CSV file.',
     );
-    expect(M.sampleRowLength(3)).toBe("Line 3 doesn't have one value for each column.");
+    expect(M.sampleRowLength(3)).toBe('Line 3 has more values than there are columns.');
     expect(M.sampleUnreadable(3)).toBe(
       "The file can't be read as CSV. Check the quotes near line 3.",
     );

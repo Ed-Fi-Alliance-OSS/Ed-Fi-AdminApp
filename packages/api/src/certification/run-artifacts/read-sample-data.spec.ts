@@ -1,6 +1,6 @@
 import 'reflect-metadata';
 import { CERT_ARTIFACT_MESSAGES } from '@edanalytics/models';
-import { readSampleData } from './read-sample-data';
+import { MAX_ADDED_CELLS, readSampleData } from './read-sample-data';
 
 const readCsv = (content: string | Buffer, fileName = 'ela.csv') =>
   readSampleData({ fileName, content: Buffer.from(content as string) });
@@ -51,13 +51,56 @@ describe('readSampleData', () => {
     expect(readCsv(' a ,b\n x ,2\n')).toEqual(table(['a', 'b'], [[' x ', '2']]));
   });
 
+  it('completes the rows whose last commas Excel left out', () => {
+    const fullRows = Array.from({ length: 16 }, (_, i) => `${i},x,`);
+    const shortRows = ['16,x', '17,x'];
+
+    expect(readCsv(['a,b,c', ...fullRows, ...shortRows, ''].join('\r\n'))).toEqual(
+      table(
+        ['a', 'b', 'c'],
+        Array.from({ length: 18 }, (_, i) => [`${i}`, 'x', '']),
+      ),
+    );
+  });
+
   it.each([
-    ['a short row', 'a,b\n1,2\n1\n4,5\n', 3],
+    ['between full rows', 'a,b,c\n1,2,3\n4\n7,8,9\n', ['4', '', '']],
+    ['with a quoted comma', 'a,b,c\n1,2,3\n"4,5"\n7,8,9\n', ['4,5', '', '']],
+    ['with quotes in a cell', 'a,b,c\n1,2,3\n"4 ""x"", y"\n7,8,9\n', ['4 "x", y', '', '']],
+    [
+      'with a quoted line break',
+      'a,b,c\r\n1,2,3\r\n4,"5\r\n\r\n6"\r\n7,8,9',
+      ['4', '5\r\n\r\n6', ''],
+    ],
+  ])('completes a short row %s', (_, content, completed) => {
+    expect(readCsv(content)).toEqual(
+      table(['a', 'b', 'c'], [['1', '2', '3'], completed, ['7', '8', '9']]),
+    );
+  });
+
+  it('completes a last row that has no line break', () => {
+    expect(readCsv('\n\na,b\n1')).toEqual(table(['a', 'b'], [['1', '']]));
+  });
+
+  it('refuses short rows that would grow far beyond the file', () => {
+    const columns = 10_001;
+    const header = `a${','.repeat(columns - 1)}\n`;
+    const rows = (count: number) => '1\n'.repeat(count);
+    const mostRows = MAX_ADDED_CELLS / (columns - 1);
+
+    expect(readCsv(header + rows(mostRows + 1))).toEqual(
+      refusal(CERT_ARTIFACT_MESSAGES.sampleExpandsTooBig),
+    );
+  });
+
+  it.each([
     ['a long row', 'a,b\n1,2\n1,2,3\n4,5\n', 3],
-    ['a short row after a blank line', 'a,b\n\n1,2\n\n1\n', 5],
-    ['a short row after a quoted line break', 'a,b\r\n"x\r\ny",2\r\n1\r\n', 4],
-    ['a short row that has a line break', 'a,b\n1,2\n"x\ny"\n4,5\n', 3],
-    ['a short row after an accented letter', 'é,b\n1,2\n1\n', 3],
+    ['a long row with an empty last cell', 'a,b\n1,2,\n', 2],
+    ['a long row after a short row', 'a,b,c\r\n1\r\n1,2,3,4\r\n', 3],
+    ['a long row after a blank line', 'a,b\n\n1,2\n\n1,2,3\n', 5],
+    ['a long row after a quoted line break', 'a,b\r\n"x\r\ny",2\r\n1,2,3\r\n', 4],
+    ['a long row that has a line break', 'a,b\n1,2\n"x\ny",2,3\n4,5\n', 3],
+    ['a long row after an accented letter', 'é,b\n1,2\n1,2,3\n', 3],
   ])('refuses %s with its line', (_, content, line) => {
     expect(readCsv(content)).toEqual(refusal(CERT_ARTIFACT_MESSAGES.sampleRowLength(line)));
   });
@@ -65,6 +108,7 @@ describe('readSampleData', () => {
   it.each([
     ['in the last row', 'a,b\n"1,2'],
     ['before more rows', 'a,b\n"1,2\n3,4\n5,6\n'],
+    ['of a short row', 'a,b,c\n1,"2\n3,4\n'],
   ])('refuses an unclosed quote on line 2 %s', (_, content) => {
     expect(readCsv(content)).toEqual(refusal(CERT_ARTIFACT_MESSAGES.sampleUnreadable(2)));
   });
@@ -75,6 +119,7 @@ describe('readSampleData', () => {
     ['only blank lines', '\n\n', CERT_ARTIFACT_MESSAGES.sampleNoColumns],
     ['only a header', 'a,b,c\n', CERT_ARTIFACT_MESSAGES.sampleNoRows],
     ['a header and empty rows', 'a,b,c\n,,\n , ,\n', CERT_ARTIFACT_MESSAGES.sampleNoRows],
+    ['a header and short empty rows', 'a,b,c\n,\n""\n', CERT_ARTIFACT_MESSAGES.sampleNoRows],
   ])('refuses a file with %s', (_, content, problem) => {
     expect(readCsv(content)).toEqual(refusal(problem));
   });

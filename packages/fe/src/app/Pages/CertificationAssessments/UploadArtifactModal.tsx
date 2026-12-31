@@ -27,12 +27,12 @@ import {
   CERT_ARTIFACT_MESSAGES,
   CERT_RUN_ARTIFACT_KIND,
   CertificationRunArtifactDto,
+  maxFileBytes,
 } from '@edanalytics/models';
 import { Fragment, useEffect, useId, useRef, useState } from 'react';
 import { artifactName } from './useRunArtifacts';
 import { readUploadError, useUploadRunArtifact } from './useUploadRunArtifact';
 
-const BYTES_PER_MB = 1024 * 1024;
 const UPLOAD_FAILED = "The file couldn't be uploaded. Try again.";
 
 const fileProblem = (file: File, isWorkbook: boolean, maxFileMb: number) => {
@@ -42,7 +42,7 @@ const fileProblem = (file: File, isWorkbook: boolean, maxFileMb: number) => {
     if (/\.xlsx?$/i.test(file.name)) return CERT_ARTIFACT_MESSAGES.sampleIsExcel(file.name);
     if (!/\.csv$/i.test(file.name)) return CERT_ARTIFACT_MESSAGES.sampleType;
   }
-  return file.size > Math.floor(maxFileMb * BYTES_PER_MB)
+  return file.size > maxFileBytes(maxFileMb)
     ? CERT_ARTIFACT_MESSAGES.fileTooBig(file.name, file.size, maxFileMb)
     : undefined;
 };

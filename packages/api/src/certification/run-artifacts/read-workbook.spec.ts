@@ -563,6 +563,22 @@ describe('readWorkbook', () => {
       ).toMatchObject({ ok: true, content: { Product: { columns: ['x', 'x'] } } });
     });
 
+    it('refuses a file named like the prototype of an object', async () => {
+      const content = buildWorkbook(templateSheets(), {
+        __other__: strToU8('<a>'.repeat(10_000)),
+      });
+      const placeholder = Buffer.from('__other__');
+      let position = content.indexOf(placeholder);
+      while (position !== -1) {
+        content.write('__proto__', position);
+        position = content.indexOf(placeholder, position);
+      }
+
+      expect(await readWorkbook({ fileName: 'mapping.xlsx', content })).toEqual(
+        refusal(CERT_ARTIFACT_MESSAGES.workbookUnreadable),
+      );
+    });
+
     it('refuses two files with the same name', async () => {
       const content = buildWorkbook(templateSheets({ Product: [['a'], ['1']] }));
       content.write('sheet1.xml', content.indexOf('sheet3.xml'));

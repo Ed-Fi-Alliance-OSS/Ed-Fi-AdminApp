@@ -3,6 +3,8 @@ import { Unzip, UnzipInflate } from 'fflate';
 export type ZipFiles = Record<string, Uint8Array>;
 
 const CHUNK_BYTES = 16 * 1024;
+// As a key it replaces the prototype of a plain object, and `zipSync` then walks the file byte by byte.
+const PROTOTYPE_KEY = '__proto__';
 
 /** Null when the files go over a limit. The sizes that the zip declares are never used. */
 export const expandZip = (
@@ -21,6 +23,9 @@ export const expandZip = (
     }
     if (chunksByName.has(file.name)) {
       throw new Error('Two files have the same name');
+    }
+    if (file.name === PROTOTYPE_KEY) {
+      throw new Error('A file is named like the prototype of an object');
     }
     const chunks: Uint8Array[] = [];
     chunksByName.set(file.name, chunks);

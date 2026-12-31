@@ -4,6 +4,7 @@ import {
   CertRunArtifactKind,
   GetSessionDataDto,
   Ids,
+  maxFileBytes,
 } from '@edanalytics/models';
 import { EdfiTenant } from '@edanalytics/models-server';
 import {
@@ -50,7 +51,6 @@ import { CertificationRunsService } from './certification-runs.service';
 import { CertificationSupportInterceptor } from './certification-support.interceptor';
 import { UploadedArtifact } from './run-artifacts/uploaded-artifact';
 
-const BYTES_PER_MB = 1024 * 1024;
 // Above any assessment name in UTF-8; the library's default would let text fields fill memory.
 const MAX_FIELD_BYTES = 4096;
 
@@ -64,7 +64,7 @@ export const artifactUploadOptions = (): MulterModuleOptions => ({
   // Without it, the upload library reads file names as Latin-1.
   defParamCharset: 'utf8',
   limits: {
-    fileSize: Math.floor(maxArtifactMb() * BYTES_PER_MB),
+    fileSize: maxFileBytes(maxArtifactMb()),
     fieldSize: MAX_FIELD_BYTES,
   },
 });
@@ -117,7 +117,6 @@ const attachmentOf = (fileName: string): string => {
   return `attachment; filename="${ascii}"; filename*=UTF-8''${encoded}`;
 };
 
-/** The files of one Assessments run. A run of another team, tenant or data store is a 404. */
 @ApiTags('Certification')
 @UseInterceptors(SbEnvironmentEdfiTenantInterceptor, CertificationSupportInterceptor)
 @Controller(`${CERT_TENANT_PATH}/runs/:runId/artifacts`)

@@ -24,7 +24,7 @@ describe('CertificationRunArtifact1794000000013 (mssql)', () => {
       ['certificationRunArtifactId', 'INT IDENTITY(1,1) NOT NULL'],
       ['certificationRunId', 'INT NOT NULL'],
       ['kind', 'NVARCHAR(50) NOT NULL'],
-      ['assessmentName', "NVARCHAR(255) NOT NULL DEFAULT ''"],
+      ['assessmentName', "NVARCHAR(255) COLLATE Latin1_General_BIN2 NOT NULL DEFAULT ''"],
       ['fileName', 'NVARCHAR(255) NOT NULL'],
       ['content', 'VARBINARY(MAX) NOT NULL'],
       ['parsedContent', 'NVARCHAR(MAX) NOT NULL'],

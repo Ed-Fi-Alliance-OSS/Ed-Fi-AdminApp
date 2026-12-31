@@ -87,6 +87,27 @@ describe('expandZip', () => {
     expect(() => expandZip(zip, limits(1000))).toThrow();
   });
 
+  it('throws when a file is named like the prototype of an object', () => {
+    const zip = Buffer.from(zipSync({ __other__: strToU8('one') }));
+    zip.write('__proto__', zip.indexOf('__other__'));
+
+    expect(() => expandZip(zip, limits(1000))).toThrow();
+  });
+
+  it.each(['constructor', 'toString', 'hasOwnProperty', '7', 'a/__proto__'])(
+    'gives a file named %s like any other',
+    (name) => {
+      const zip = Buffer.from(zipSync({ 'a.xml': strToU8('one'), [name]: strToU8('two') }));
+
+      expect(Object.entries(expandZip(zip, limits(1000)) ?? {})).toEqual(
+        expect.arrayContaining([
+          ['a.xml', strToU8('one')],
+          [name, strToU8('two')],
+        ]),
+      );
+    },
+  );
+
   it.each([
     ['only a zip signature', Buffer.from('PK\x03\x04junk')],
     ['a zip that was cut', ZIP_OF_1000_BYTES.subarray(0, 40)],

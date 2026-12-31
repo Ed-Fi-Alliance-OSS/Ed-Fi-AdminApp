@@ -92,6 +92,10 @@ describe('assessments run files over HTTP', () => {
     artifacts.saveSampleData.mockResolvedValue(saved);
   });
 
+  afterEach(() => {
+    jest.restoreAllMocks();
+  });
+
   const put = (path: string) => request(app.getHttpServer()).put(`${BASE}/${path}`);
   const uploadedFile = () => artifacts.saveMappingWorkbook.mock.calls[0][1];
 
@@ -300,6 +304,5 @@ describe('assessments run files over HTTP', () => {
       expect(response.text).not.toContain('SECRET-VALUE');
     }
     spies.forEach((spy) => expect(JSON.stringify(spy.mock.calls)).not.toContain('SECRET-VALUE'));
-    jest.restoreAllMocks();
   });
 });
