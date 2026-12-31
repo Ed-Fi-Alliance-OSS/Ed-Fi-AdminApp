@@ -1,6 +1,11 @@
 import 'reflect-metadata';
 import { ChakraProvider } from '@chakra-ui/react';
-import { CertificationRunDto, CERT_RUN_STATUS } from '@edanalytics/models';
+import {
+  CERT_ARTIFACT_MESSAGES,
+  CERT_RUN_STATUS,
+  CertificationRunDto,
+  CertRunStatus,
+} from '@edanalytics/models';
 import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import { useQuery } from '@tanstack/react-query';
 import { sbEnvironmentQueries } from '../../api';
@@ -92,6 +97,23 @@ const mockArtifacts = (artifacts: object[] | undefined, isError = false) =>
     isError,
     refetch,
   });
+const uploadedSample = {
+  ...uploadedWorkbook,
+  kind: 'SAMPLE_DATA',
+  assessmentName: 'ELA Diagnostic',
+  artifactId: 13,
+  fileName: 'ela-sample.csv',
+};
+const VALIDATE_TEXT = /to validate them|Validating files/;
+const EDITABLE_STATUSES: CertRunStatus[] = [
+  CERT_RUN_STATUS.DRAFT,
+  CERT_RUN_STATUS.CHANGES_REQUESTED,
+];
+const LOCKED_STATUSES = Object.values(CERT_RUN_STATUS).filter(
+  (status) => !EDITABLE_STATUSES.includes(status),
+);
+const actionButtons = () =>
+  screen.getAllByRole('button', { name: /^(Upload|Replace) / }) as HTMLButtonElement[];
 const settledCache = { isLoading: false, isError: false };
 const uploadButton = () => screen.getByRole('button', { name: /^(Upload|Replace) / });
 
@@ -288,11 +310,33 @@ describe('AssessmentsRunPage', () => {
     expect(screen.getByText(SAMPLE_DATA_ALERT)).toBeTruthy();
   });
 
-  it("doesn't show the sample data alert once the run is withdrawn", () => {
-    render(page({ status: CERT_RUN_STATUS.WITHDRAWN }));
+  it.each(LOCKED_STATUSES)('locks the files of a %s run and keeps Download', async (status) => {
+    mockArtifacts([uploadedWorkbook, uploadedSample]);
+    const { unmount } = render(page({ status }));
 
+    const actions = actionButtons();
+    expect(actions).toHaveLength(2);
+    actions.forEach((action) => expect(action.disabled).toBe(true));
+    ['Mapping workbook', 'Sample data: ELA Diagnostic'].forEach((name) => {
+      const download = screen.getByRole('button', { name: `Download ${name}` });
+      expect((download as HTMLButtonElement).disabled).toBe(false);
+    });
+    expect(screen.queryByText(VALIDATE_TEXT)).toBeNull();
+    fireEvent.focus(actions[0].parentElement as HTMLElement);
+    expect(await screen.findByText(CERT_ARTIFACT_MESSAGES.notEditable)).toBeTruthy();
+    unmount();
+
+    mockArtifacts([missingWorkbook]);
+    render(page({ status }));
     expect(screen.queryByText(SAMPLE_DATA_ALERT)).toBeNull();
-    expect((uploadButton() as HTMLButtonElement).disabled).toBe(true);
+  });
+
+  it('lets the files of a run with changes requested be uploaded', () => {
+    render(page({ status: CERT_RUN_STATUS.CHANGES_REQUESTED }));
+
+    expect((uploadButton() as HTMLButtonElement).disabled).toBe(false);
+    expect(screen.getByText(SAMPLE_DATA_ALERT)).toBeTruthy();
+    expect(screen.getByText(VALIDATE_TEXT)).toBeTruthy();
   });
 
   it('goes back to My products and drops the token', () => {

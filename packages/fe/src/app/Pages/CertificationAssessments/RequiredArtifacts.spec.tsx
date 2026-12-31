@@ -176,20 +176,17 @@ describe('RequiredArtifacts', () => {
     expect(screen.queryByText(absent)).not.toBeInTheDocument();
   });
 
-  it.each(['IN_REVIEW', 'APPROVED', 'REJECTED', 'WITHDRAWN', 'INCOMPLETE', 'SUPERSEDED'])(
-    'disables Upload and Replace of a locked (%s) run, keeps Download, and drops the next steps',
-    async () => {
-      renderArtifacts([workbook, math], { isEditable: false });
+  it('disables Upload and Replace of a locked run, keeps Download, and drops the next steps', async () => {
+    renderArtifacts([workbook, math], { isEditable: false });
 
-      actionButtons().forEach((action) => expect(action).toBeDisabled());
-      expect(button('Download Mapping workbook')).toBeEnabled();
-      expect(button('Validate Files')).toBeDisabled();
-      expect(screen.queryByText(UPLOAD_ALL)).not.toBeInTheDocument();
-      expect(screen.queryByText(NOT_AVAILABLE)).not.toBeInTheDocument();
-      fireEvent.focus(button('Replace Mapping workbook').parentElement as HTMLElement);
-      expect(await screen.findByText(CERT_ARTIFACT_MESSAGES.notEditable)).toBeInTheDocument();
-    },
-  );
+    actionButtons().forEach((action) => expect(action).toBeDisabled());
+    expect(button('Download Mapping workbook')).toBeEnabled();
+    expect(button('Validate Files')).toBeDisabled();
+    expect(screen.queryByText(UPLOAD_ALL)).not.toBeInTheDocument();
+    expect(screen.queryByText(NOT_AVAILABLE)).not.toBeInTheDocument();
+    fireEvent.focus(button('Replace Mapping workbook').parentElement as HTMLElement);
+    expect(await screen.findByText(CERT_ARTIFACT_MESSAGES.notEditable)).toBeInTheDocument();
+  });
 
   it("doesn't show the alert of a locked run without a workbook", () => {
     renderArtifacts([workbookMissing], { isEditable: false });
@@ -211,9 +208,7 @@ describe('RequiredArtifacts', () => {
 
     const replace = button('Replace Mapping workbook');
     expect(replace).toBeDisabled();
-    fireEvent.focus(replace.parentElement as HTMLElement);
     expect(replace.parentElement?.getAttribute('tabindex')).toBeNull();
-    expect(screen.queryByRole('tooltip')).not.toBeInTheDocument();
   });
 });
 

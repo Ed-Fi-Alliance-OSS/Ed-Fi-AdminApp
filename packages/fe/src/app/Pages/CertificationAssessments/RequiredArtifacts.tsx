@@ -184,7 +184,6 @@ export const RequiredArtifacts = ({
   /** False once the vendor can't change the run, which hides what to do next. */
   isEditable: boolean;
   canUpload: boolean;
-  /** While true, a missing `canUpload` isn't reported as a refusal. */
   isPermissionUnknown: boolean;
   onUpload: (artifact: CertificationRunArtifactDto) => void;
   onDownload: (artifact: CertificationRunArtifactDto) => void;
