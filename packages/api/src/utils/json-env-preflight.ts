@@ -11,9 +11,10 @@ export const JSON_ENV_VARS: readonly string[] = [
   'SESSION_SECRET_VALUE',
   'SAMPLE_OIDC_CONFIG',
   'AUTH0_CONFIG_SECRET_VALUE',
-  // Not secrets, but mapped with __format json so they reach the throttler as numbers.
+  // Not secrets, but mapped with __format json so they arrive as numbers.
   'RATE_LIMIT_TTL',
   'RATE_LIMIT_LIMIT',
+  'CERT_ASSESSMENTS_MAX_FILE_MB',
 ];
 
 export function assertJsonEnvVarsParse(env: NodeJS.ProcessEnv = process.env): void {

@@ -44,4 +44,11 @@ describe('custom-environment-variables.js', () => {
   it('maps AUDIT_LOGGING_ENABLED to the AUDIT_LOGGING_ENABLED env var', () => {
     expect(customEnvironmentVariables.AUDIT_LOGGING_ENABLED).toBe('AUDIT_LOGGING_ENABLED');
   });
+
+  it('maps CERT_ASSESSMENTS_MAX_FILE_MB as a number', () => {
+    expect(customEnvironmentVariables.CERT_ASSESSMENTS_MAX_FILE_MB).toEqual({
+      __name: 'CERT_ASSESSMENTS_MAX_FILE_MB',
+      __format: 'json',
+    });
+  });
 });

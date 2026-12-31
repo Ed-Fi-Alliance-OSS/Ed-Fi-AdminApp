@@ -186,6 +186,7 @@ services:
       - CERT_BRUNO_ON_DOWNLOAD_ERROR=${CERT_BRUNO_ON_DOWNLOAD_ERROR:-warning}
       - CERT_BRUNO_RUN_TIMEOUT_MS=${CERT_BRUNO_RUN_TIMEOUT_MS:-45000}
       - CERT_BRUNO_MAX_CONCURRENT_RUNS=${CERT_BRUNO_MAX_CONCURRENT_RUNS:-2}
+      - CERT_ASSESSMENTS_MAX_FILE_MB=${CERT_ASSESSMENTS_MAX_FILE_MB:-5}
     extra_hosts:
       - 'localhost:host-gateway' # Allow container to access host's localhost
     restart: unless-stopped

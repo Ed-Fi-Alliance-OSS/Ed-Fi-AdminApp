@@ -224,4 +224,5 @@ module.exports = {
   CERT_BRUNO_ON_DOWNLOAD_ERROR: 'error', // 'error' | 'warning'. 'warning' is for development only: it lets the API start without a configured artifact. Certification refuses every run until the artifact is downloaded and verified, in either mode.
   CERT_BRUNO_RUN_TIMEOUT_MS: 45000, // Kill a certification step run after this many milliseconds. Must stay below the reverse proxy read timeout (nginx default 60s) since discovery and workspace setup run before Bruno
   CERT_BRUNO_MAX_CONCURRENT_RUNS: 2, // Simultaneous certification step runs per API instance
+  CERT_ASSESSMENTS_MAX_FILE_MB: 5, // Largest mapping workbook or sample data file a vendor can upload
 };

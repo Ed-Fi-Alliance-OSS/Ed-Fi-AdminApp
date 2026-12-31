@@ -16,6 +16,7 @@ import {
   StepRunLog,
 } from '@edanalytics/models-server';
 import { Module } from '@nestjs/common';
+import { MulterModule } from '@nestjs/platform-express';
 import { TypeOrmModule } from '@nestjs/typeorm';
 import { ArtifactModule } from './artifact/artifact.module';
 import { CatalogModule } from './catalog/catalog.module';
@@ -24,6 +25,10 @@ import { CertificationDashboardController } from './certification-dashboard.cont
 import { CertificationDashboardService } from './certification-dashboard.service';
 import { CertificationRunListController } from './certification-run-list.controller';
 import { CertificationRunListService } from './certification-run-list.service';
+import {
+  artifactUploadOptions,
+  CertificationRunArtifactsController,
+} from './certification-run-artifacts.controller';
 import { CertificationRunArtifactsService } from './certification-run-artifacts.service';
 import { CertificationReviewController } from './certification-review.controller';
 import { CertificationReviewService } from './certification-review.service';
@@ -46,6 +51,7 @@ import { CertificationTeamDashboardService } from './certification-team-dashboar
   imports: [
     ArtifactModule,
     CatalogModule,
+    MulterModule.registerAsync({ useFactory: artifactUploadOptions }),
     TypeOrmModule.forFeature([
       Ods,
       EdfiTenant,
@@ -70,6 +76,7 @@ import { CertificationTeamDashboardService } from './certification-team-dashboar
     CertificationCatalogController,
     CertificationDashboardController,
     CertificationRunListController,
+    CertificationRunArtifactsController,
     CertificationReviewController,
     CertificationRunsController,
     CertificationTeamRunsController,

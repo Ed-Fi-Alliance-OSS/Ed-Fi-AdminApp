@@ -133,7 +133,7 @@ export class CertificationRunsService {
               : (user?.displayName ?? CERT_FORMER_USER_NAME),
           comment: event.comment?.text ?? null,
           artifactVersion: catalogVersion?.artifactVersion ?? null,
-          detail: null,
+          detail: event.detail,
         };
       }),
     });

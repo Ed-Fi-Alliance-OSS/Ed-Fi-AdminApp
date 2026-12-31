@@ -875,6 +875,14 @@ describe('CertificationRunsService', () => {
       expect(page.items[0].actorName).toBe('Former user');
     });
 
+    it("returns the entry's detail, or null for an entry that has none", async () => {
+      const page = await read([
+        stored({ certificationRunEventId: 2, detail: 'mapping workbook (map.xlsx)' }),
+        stored({ certificationRunEventId: 1, detail: null }),
+      ]);
+      expect(page.items.map((item) => item.detail)).toEqual(['mapping workbook (map.xlsx)', null]);
+    });
+
     it('returns the comment text, or null when the comment has none or there is no comment', async () => {
       const page = await read([
         stored({ certificationRunEventId: 1, comment: { text: 'Fix step 3' } }),
