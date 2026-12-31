@@ -58,17 +58,22 @@ const Names = ({ names }: { names: readonly string[] }) => (
   </>
 );
 
+const [ASSESSMENTS_SHEET, DEFINITIONS_SHEET] = Object.keys(
+  ASSESSMENTS_TEMPLATE,
+) as (keyof typeof ASSESSMENTS_TEMPLATE)[];
+
 const WorkbookNeeds = () => (
   <Box mt={3} p={3} bg="gray.50" border="1px solid" borderColor="gray.200" borderRadius="md">
     <Text fontWeight="semibold">Your workbook needs:</Text>
     <UnorderedList>
       <ListItem>
-        an <Code fontSize="xs">Assessments</Code> sheet with an{' '}
-        <Names names={ASSESSMENTS_TEMPLATE.Assessments} /> column, listing at least one assessment;
+        an <Code fontSize="xs">{ASSESSMENTS_SHEET}</Code> sheet with an{' '}
+        <Names names={ASSESSMENTS_TEMPLATE[ASSESSMENTS_SHEET]} /> column, listing at least one
+        assessment;
       </ListItem>
       <ListItem>
-        an <Code fontSize="xs">ElementDefinitions</Code> sheet with the columns{' '}
-        <Names names={ASSESSMENTS_TEMPLATE.ElementDefinitions} />.
+        an <Code fontSize="xs">{DEFINITIONS_SHEET}</Code> sheet with the columns{' '}
+        <Names names={ASSESSMENTS_TEMPLATE[DEFINITIONS_SHEET]} />.
       </ListItem>
     </UnorderedList>
     <Text mt={1}>

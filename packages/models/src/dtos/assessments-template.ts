@@ -18,7 +18,8 @@ export const ASSESSMENTS_TEMPLATE = {
   ElementDefinitions: [ASSESSMENT_NAME_COLUMN, 'Element', 'Data Type', ED_FI_NAME_COLUMN],
 } as const;
 
-export const normalizeName = (name: string): string => name.trim().toLowerCase();
+export const normalizeName = (name: string): string =>
+  name.trim().replace(/\s+/g, ' ').toLowerCase();
 
 export const sameName = (a: string, b: string): boolean => normalizeName(a) === normalizeName(b);
 

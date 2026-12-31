@@ -327,6 +327,11 @@ describe('UploadArtifactModal', () => {
     expect(screen.getByText('new.xlsx')).toBeTruthy();
     expect(uploadButton().disabled).toBe(false);
     await waitFor(() => expect(document.activeElement).toBe(field()));
+
+    await user.click(uploadButton());
+
+    await waitFor(() => expect(put).toHaveBeenCalledTimes(3));
+    expect(sentForm(2).getAll('confirmedRemovals')).toEqual([]);
   });
 
   it('shows the message of a 409 that only has one', async () => {

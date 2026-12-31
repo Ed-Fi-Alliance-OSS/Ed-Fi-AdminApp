@@ -128,6 +128,11 @@ describe('readWorkbook', () => {
       [CERT_ARTIFACT_MESSAGES.repeatedAssessment('ELA')],
     ],
     [
+      'the same assessment with other inner whitespace',
+      templateSheets({ Assessments: assessmentsSheet('Reading Grade 3', 'Reading\nGrade  3') }),
+      [CERT_ARTIFACT_MESSAGES.repeatedAssessment('Reading Grade 3')],
+    ],
+    [
       'the same assessment three times',
       templateSheets({ Assessments: assessmentsSheet('Ela', 'ELA', 'ela') }),
       [CERT_ARTIFACT_MESSAGES.repeatedAssessment('Ela')],

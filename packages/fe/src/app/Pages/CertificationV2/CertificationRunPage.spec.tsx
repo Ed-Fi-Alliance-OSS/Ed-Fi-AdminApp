@@ -1,6 +1,6 @@
 import 'reflect-metadata';
 import { CertificationRunDto } from '@edanalytics/models';
-import { render, screen } from '@testing-library/react';
+import { fireEvent, render, screen } from '@testing-library/react';
 import { CertificationRunPage } from './CertificationRunPage';
 import { useCertificationRun } from './useCertificationRun';
 
@@ -20,12 +20,24 @@ jest.mock('./useCertificationRun', () => ({
 }));
 
 let mockAssessmentsProps: Record<string, unknown> | undefined;
-jest.mock('../CertificationAssessments/AssessmentsRunPage', () => ({
-  AssessmentsRunPage: (props: Record<string, unknown>) => {
-    mockAssessmentsProps = props;
-    return <div data-testid="assessments-page" />;
-  },
-}));
+jest.mock('../CertificationAssessments/AssessmentsRunPage', () => {
+  const { useState } = jest.requireActual('react');
+  return {
+    AssessmentsRunPage: (props: Record<string, unknown>) => {
+      mockAssessmentsProps = props;
+      // Stands for what the page holds about its run, such as an open upload popup.
+      const [isOpen, setOpen] = useState(false);
+      return (
+        <div data-testid="assessments-page">
+          <button type="button" onClick={() => setOpen(true)}>
+            open popup
+          </button>
+          {isOpen && <div role="dialog" />}
+        </div>
+      );
+    },
+  };
+});
 jest.mock('./CertificationScenariosPage', () => ({
   CertificationScenariosPage: () => <div data-testid="scenarios-page" />,
 }));
@@ -59,6 +71,24 @@ describe('CertificationRunPage', () => {
     expect(mockAssessmentsProps).toEqual({ teamId: 2, run });
     expect(screen.getByTestId('assessments-page')).toBeTruthy();
     expect(screen.queryByTestId('scenarios-page')).toBeNull();
+  });
+
+  it("drops the page's state when the address moves to another run", () => {
+    loadRun(runOf('ASSESSMENTS'));
+    const { rerender } = render(<CertificationRunPage />);
+    fireEvent.click(screen.getByRole('button', { name: 'open popup' }));
+
+    loadRun(runOf('ASSESSMENTS'));
+    rerender(<CertificationRunPage />);
+    expect(screen.getByRole('dialog')).toBeTruthy();
+
+    loadRun({ ...runOf('ASSESSMENTS'), runId: 8 });
+    rerender(<CertificationRunPage />);
+    expect(screen.queryByRole('dialog')).toBeNull();
+
+    loadRun(runOf('ASSESSMENTS'));
+    rerender(<CertificationRunPage />);
+    expect(screen.queryByRole('dialog')).toBeNull();
   });
 
   it.each(['SIS', 'MTSS'])('renders the Scenarios page for a %s run', (certificationModel) => {

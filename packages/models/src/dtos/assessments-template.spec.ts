@@ -35,6 +35,21 @@ describe('the assessments template', () => {
     expect(sameName('ELA', 'Math')).toBe(false);
   });
 
+  it.each(['Reading\nGrade 3', 'Reading\r\nGrade 3', 'Reading  Grade 3', 'reading \t grade 3 '])(
+    'compares names ignoring how inner whitespace is written, as in %j',
+    (name) => expect(sameName(name, 'Reading Grade 3')).toBe(true),
+  );
+
+  it('keeps words apart and the spelling of the listed names', () => {
+    expect(sameName('Reading Grade', 'ReadingGrade')).toBe(false);
+    expect(
+      listAssessments({ Assessments: table(['Assessment Type'], ['Reading\nGrade 3']) }),
+    ).toEqual(['Reading\nGrade 3']);
+  });
+
+  it('finds a column whose header has a line break', () =>
+    expect(findColumnIndex(table(['x', 'Assessment\r\nType']), 'Assessment Type')).toBe(1));
+
   it('finds the first column with the name, ignoring case and outer spaces', () =>
     expect(findColumnIndex(table(['x', ' data TYPE ', 'Data Type']), 'Data Type')).toBe(1));
 

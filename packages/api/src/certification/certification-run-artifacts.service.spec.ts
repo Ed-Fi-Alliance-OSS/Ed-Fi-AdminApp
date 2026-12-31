@@ -503,6 +503,18 @@ describe('CertificationRunArtifactsService', () => {
       expect(events()[0].detail).toBe('sample data, ELA (iready-ela.csv)');
     });
 
+    it("matches a name with a line break as multipart sends it, keeping the workbook's", async () => {
+      rows = [workbookRow(['Reading\nGrade 3'])];
+
+      const list = await saveSample('Reading\r\nGrade 3');
+
+      expect(rows[1].assessmentName).toBe('Reading\nGrade 3');
+      expect(list.artifacts[1]).toMatchObject({
+        assessmentName: 'Reading\nGrade 3',
+        status: 'PENDING_VALIDATION',
+      });
+    });
+
     it('saves and lists an assessment name with quotes, a slash and accents', async () => {
       const name = 'K-2 "Lectura/Español"';
       rows = [workbookRow([name])];
@@ -578,6 +590,14 @@ describe('CertificationRunArtifactsService', () => {
         sampleRow(4, 'Math'),
       ];
       await expect(removal(['ELA'], ['Math'])).resolves.toEqual(confirmationFor('Math', 'Science'));
+    });
+
+    it('accepts a removal whose line break multipart rewrote', async () => {
+      rows = [workbookRow(['Reading\nGrade 3']), sampleRow(2, 'Reading\nGrade 3')];
+
+      await saveWorkbook(['Math'], ['Reading\r\nGrade 3']);
+
+      expect(rows.map((row) => row.certificationRunArtifactId)).toEqual([1]);
     });
 
     it('asks nothing for a dropped assessment without a file', async () => {

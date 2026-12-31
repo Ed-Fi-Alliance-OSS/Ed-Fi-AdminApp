@@ -19,7 +19,7 @@ export const CertificationRunPage = () => {
     );
   }
   if (run?.certificationModel === CERT_MODEL.assessments) {
-    return <AssessmentsRunPage teamId={teamId} run={run} />;
+    return <AssessmentsRunPage key={run.runId} teamId={teamId} run={run} />;
   }
   return <CertificationScenariosPage />;
 };
