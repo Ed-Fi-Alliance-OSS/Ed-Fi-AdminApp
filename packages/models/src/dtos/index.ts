@@ -8,6 +8,8 @@ export * from './certification-queue.dto';
 export * from './certification-team-dashboard.dto';
 export * from './certification-review.dto';
 export * from './certification-run-event.dto';
+export * from './certification-run-artifact.dto';
+export * from './assessments-template';
 export * from './certification-readiness';
 export * from './certification-step-run.dto';
 export * from './certification-step-log.dto';

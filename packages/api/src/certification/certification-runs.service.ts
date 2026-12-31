@@ -15,7 +15,7 @@ import {
   CERT_SYSTEM_ACTOR_NAME,
   Ids,
   SUPPORTED_CERT_MODELS,
-  canExecuteSteps,
+  isRunEditable,
   isOpenRunStatus,
   isRunnableCertModel,
   toCertificationLatestRunDto,
@@ -133,6 +133,7 @@ export class CertificationRunsService {
               : (user?.displayName ?? CERT_FORMER_USER_NAME),
           comment: event.comment?.text ?? null,
           artifactVersion: catalogVersion?.artifactVersion ?? null,
+          detail: null,
         };
       }),
     });
@@ -392,7 +393,7 @@ export class CertificationRunsService {
       dataStoreName: certificationRun.ods?.displayName ?? '',
       certificationModel: certificationRun.certificationModel,
       status: certificationRun.status,
-      canExecuteSteps: canExecuteSteps(certificationRun.status),
+      canExecuteSteps: isRunEditable(certificationRun.status),
       catalogVersionId: certificationRun.catalogVersionId,
       dataStandardVersion: certificationRun.catalogVersion?.dataStandardVersion ?? null,
     });

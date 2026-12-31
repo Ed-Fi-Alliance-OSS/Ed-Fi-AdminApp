@@ -54,8 +54,8 @@ export const CERT_RUN_CLOSED_STATUSES: readonly CertRunStatus[] = [
 export const isOpenRunStatus = (status: CertRunStatus): boolean =>
   !CERT_RUN_CLOSED_STATUSES.includes(status);
 
-/** Steps run only while the vendor is working on the run. */
-export const canExecuteSteps = (status: CertRunStatus): boolean =>
+/** The run's steps and files change only while the vendor is working on it. */
+export const isRunEditable = (status: CertRunStatus): boolean =>
   status === CERT_RUN_STATUS.DRAFT || status === CERT_RUN_STATUS.CHANGES_REQUESTED;
 
 /** Each status and the statuses it may move to. Any other change is refused. */

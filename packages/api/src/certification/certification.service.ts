@@ -9,7 +9,7 @@ import {
   CertModel,
   CertRunStatus,
   CertScenarioStatus,
-  canExecuteSteps,
+  isRunEditable,
   canTransitionRun,
   countReadyScenarios,
   certRunAlreadyOpenMessage,
@@ -358,7 +358,7 @@ export class CertificationService {
     }
     // A safeguard behind the pages' disabled Run buttons (a stale tab, or a direct API call).
     // A run that doesn't exist was already refused: Start Run creates runs, a step run never does.
-    if (!canExecuteSteps(certificationRun.status)) {
+    if (!isRunEditable(certificationRun.status)) {
       throw new ConflictException(CERT_RUN_MESSAGES.runLocked);
     }
     if (

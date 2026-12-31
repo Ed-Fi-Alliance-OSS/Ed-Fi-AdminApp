@@ -10,12 +10,12 @@ import {
   CertRunStatus,
   PostCertificationRunDto,
   SUPPORTED_CERT_MODELS,
-  canExecuteSteps,
   canTransitionRun,
   certModelName,
   certRunAlreadyOpenMessage,
   certRunModelNotRunnableMessage,
   isOpenRunStatus,
+  isRunEditable,
   isRunnableCertModel,
   sendToReviewStatus,
   toCertificationLatestRunDto,
@@ -39,8 +39,8 @@ describe('certification run statuses', () => {
     });
   });
 
-  it.each(ALL)('canExecuteSteps(%s) is true only for Draft and Changes requested', (status) => {
-    expect(canExecuteSteps(status)).toBe(status === 'DRAFT' || status === 'CHANGES_REQUESTED');
+  it.each(ALL)('isRunEditable(%s) is true only for Draft and Changes requested', (status) => {
+    expect(isRunEditable(status)).toBe(status === 'DRAFT' || status === 'CHANGES_REQUESTED');
   });
 
   it.each(ALL)(
@@ -114,7 +114,7 @@ describe('withdrawing a run', () => {
   );
 
   it('never executes steps or queues a Withdrawn run', () => {
-    expect(canExecuteSteps('WITHDRAWN')).toBe(false);
+    expect(isRunEditable('WITHDRAWN')).toBe(false);
     expect(CERT_REVIEW_QUEUE_STATUSES).not.toContain('WITHDRAWN');
     expect(isReviewReadable('WITHDRAWN')).toBe(false);
   });

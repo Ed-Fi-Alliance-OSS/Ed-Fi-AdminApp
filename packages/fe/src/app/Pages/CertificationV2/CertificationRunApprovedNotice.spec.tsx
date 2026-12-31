@@ -25,6 +25,7 @@ const entry = (over: Partial<CertificationRunEventDto>): CertificationRunEventDt
   createdAt: '2026-11-20T15:30:00.000Z',
   actorName: 'Ann Vendor',
   comment: null,
+  detail: null,
   ...over,
 });
 

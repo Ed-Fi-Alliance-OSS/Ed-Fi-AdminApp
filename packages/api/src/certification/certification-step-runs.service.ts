@@ -6,7 +6,7 @@ import {
   CertificationStepRunsDto,
   CertificationStepSnapshotDto,
   CertStepErrorKind,
-  canExecuteSteps,
+  isRunEditable,
   CERT_FORMER_USER_NAME,
   CertificationStepLogPageDto,
   toCertificationScenarioStatusesDto,
@@ -145,7 +145,7 @@ export class CertificationStepRunsService {
       run: {
         runId: certificationRun.certificationRunId,
         status: certificationRun.status,
-        canExecuteSteps: canExecuteSteps(certificationRun.status),
+        canExecuteSteps: isRunEditable(certificationRun.status),
       },
       scenarios: rows.map((row) => ({
         scenarioId: row.scenarioId,

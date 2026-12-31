@@ -7,6 +7,7 @@ import {
   CertRunStatus,
   CertificationRunEventDto,
   certRunEventFor,
+  toCertificationRunEventDto,
   toCertificationRunEventPageDto,
 } from '../index';
 
@@ -65,6 +66,7 @@ describe('toCertificationRunEventPageDto', () => {
           actorName: 'Ana',
           comment: null,
           artifactVersion: null,
+          detail: null,
         },
       ],
       total: 1,
@@ -102,10 +104,34 @@ describe('VERSION_CHANGED', () => {
           actorName: 'System',
           comment: null,
           artifactVersion: 'v2.2.0',
+          detail: null,
         },
       ],
       total: 1,
     });
     expect(page.items[0].artifactVersion).toBe('v2.2.0');
+  });
+});
+
+describe('file events', () => {
+  it('labels the three file events', () => {
+    expect(CERT_RUN_EVENT_LABELS[CERT_RUN_EVENT.ARTIFACT_UPLOADED]).toBe('File uploaded');
+    expect(CERT_RUN_EVENT_LABELS[CERT_RUN_EVENT.ARTIFACT_REPLACED]).toBe('File replaced');
+    expect(CERT_RUN_EVENT_LABELS[CERT_RUN_EVENT.ARTIFACT_REMOVED]).toBe('File removed');
+  });
+
+  it('keeps the detail of an entry', () => {
+    const entry = toCertificationRunEventDto({
+      eventId: 3,
+      event: CERT_RUN_EVENT.ARTIFACT_UPLOADED,
+      fromStatus: CERT_RUN_STATUS.DRAFT,
+      toStatus: CERT_RUN_STATUS.DRAFT,
+      createdAt: '2026-01-03T00:00:00.000Z',
+      actorName: 'Ana',
+      comment: null,
+      artifactVersion: null,
+      detail: 'mapping.xlsx',
+    });
+    expect(entry.detail).toBe('mapping.xlsx');
   });
 });

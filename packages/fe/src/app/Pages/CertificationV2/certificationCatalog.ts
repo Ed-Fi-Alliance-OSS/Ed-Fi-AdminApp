@@ -4,7 +4,7 @@ import {
   CertificationCatalogVersionDto,
   CertificationStepDto,
   CertificationStepParameterDto,
-  canExecuteSteps,
+  isRunEditable,
 } from '@edanalytics/models';
 
 /**
@@ -48,7 +48,7 @@ export const selectCatalogVersion = (
 export const isStuckOnOldVersion = (
   isCatalogOutdated: boolean,
   status: CertRunStatus | undefined,
-): boolean => isCatalogOutdated && status !== undefined && canExecuteSteps(status);
+): boolean => isCatalogOutdated && status !== undefined && isRunEditable(status);
 
 /** "v2.1.0" -> "2.1.0", as in "Certification 2.1.0". */
 export const formatArtifactVersion = (artifactVersion: string) =>

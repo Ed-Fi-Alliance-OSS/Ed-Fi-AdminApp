@@ -23,6 +23,7 @@ const entry = (over: Partial<CertificationRunEventDto>): CertificationRunEventDt
   actorName: 'Ann Vendor',
   comment: null,
   artifactVersion: null,
+  detail: null,
   ...over,
 });
 
