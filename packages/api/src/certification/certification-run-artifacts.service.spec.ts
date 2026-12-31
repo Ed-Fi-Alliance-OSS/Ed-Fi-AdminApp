@@ -191,12 +191,15 @@ describe('CertificationRunArtifactsService', () => {
         return findOne(options);
       }),
       insert: jest.fn(async (value) => {
+        steps.push('write');
         rows.push({ certificationRunArtifactId: 100 + rows.length, ...value });
       }),
       update: jest.fn(async (where, value) => {
+        steps.push('write');
         rows.filter((row) => matches(row, where)).forEach((row) => Object.assign(row, value));
       }),
       delete: jest.fn(async (where) => {
+        steps.push('write');
         rows = rows.filter((row) => !matches(row, where));
       }),
     };
@@ -218,17 +221,21 @@ describe('CertificationRunArtifactsService', () => {
         listedRunId = params.runId;
         return builder;
       }),
-      getMany: jest.fn(async () =>
-        rows
+      getMany: jest.fn(async () => {
+        steps.push('list');
+        return rows
           .filter((row) => row.certificationRunId === listedRunId)
           .map(({ content: _content, parsedContent: _parsed, ...row }) => ({
             ...row,
             uploadedBy: users[row.uploadedById as number] ?? null,
-          })),
-      ),
+          }));
+      }),
     };
     artifactRepository = {
-      findOne: jest.fn(findOne),
+      findOne: jest.fn(async (options) => {
+        steps.push('outside');
+        return findOne(options);
+      }),
       createQueryBuilder: jest.fn(() => builder),
     };
     service = new CertificationRunArtifactsService(
@@ -425,11 +432,25 @@ describe('CertificationRunArtifactsService', () => {
       expect(dataSource.transaction).not.toHaveBeenCalled();
     });
 
-    it('locks the editable run before reading anything', async () => {
-      rows = [workbookRow(['ELA'])];
-      await saveSample('ELA');
-      expect(steps[0]).toBe('lock');
-      expect(steps.filter((step) => step === 'read').length).toBeGreaterThan(0);
+    it.each([
+      ['workbook', () => saveWorkbook(['ELA'], ['Math'])],
+      ['sample data', () => saveSample('ELA')],
+    ])(
+      'locks the run first, then reads for a %s upload through the transaction',
+      async (_name, save) => {
+        rows = [workbookRow(['ELA', 'Math']), sampleRow(2, 'ELA'), sampleRow(3, 'Math')];
+        await save();
+
+        const beforeList = steps.slice(0, steps.indexOf('list'));
+        expect(beforeList[0]).toBe('lock');
+        expect(beforeList).toContain('read');
+        expect(beforeList).not.toContain('outside');
+        expect(beforeList.filter((step) => step === 'lock')).toHaveLength(1);
+      },
+    );
+
+    it('locks by moving updatedAt on a run that is still editable', async () => {
+      await saveWorkbook(['ELA']);
       const [where, value] = runUpdate.mock.calls[0];
       expect(where.certificationRunId).toBe(7);
       expect(where.status.type).toBe('in');
