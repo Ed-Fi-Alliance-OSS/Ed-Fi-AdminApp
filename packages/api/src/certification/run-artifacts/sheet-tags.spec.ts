@@ -1,5 +1,6 @@
-import { MAX_TAG_BYTES, readTags } from './sheet-tags';
+import { readTags } from './sheet-tags';
 import { WorkbookTooBigError } from './workbook-too-big-error';
+import { MAX_TAG_BYTES } from './xml-tokens';
 
 const scan = (xml: string) => [...readTags(xml)];
 
@@ -43,6 +44,13 @@ describe('readTags', () => {
       const row = `<row r="1">${fillTo(MAX_TAG_BYTES + 1, '</row', ' ', '>')}`;
 
       expect(() => scan(row)).toThrow(WorkbookTooBigError);
+    });
+
+    it('accepts a text up to the limit and refuses one more', () => {
+      const text = 'x'.repeat(MAX_TAG_BYTES);
+
+      expect(scan(`<v>${text}</v>`)).toHaveLength(2);
+      expect(() => scan(`<v>${text}x</v>`)).toThrow(WorkbookTooBigError);
     });
 
     it('refuses a tag that is far over the limit', () => {

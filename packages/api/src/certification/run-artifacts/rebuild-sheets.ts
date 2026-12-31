@@ -2,6 +2,7 @@ import { strToU8 } from 'fflate';
 import { ZipFiles } from './expand-zip';
 import { readTags, SheetTag } from './sheet-tags';
 import { WorkbookTooBigError } from './workbook-too-big-error';
+import { hasLongToken } from './xml-tokens';
 
 type CellAttributes = { r?: string; s?: string; t?: string };
 type OpenCell = { row: number; column: number; attributes: string; start: number };
@@ -17,7 +18,7 @@ const STYLE = /^\d{1,7}$/;
 const CELL_TYPES = ['b', 'd', 'e', 'inlineStr', 'n', 's', 'str'];
 const LETTERS = 26;
 const CODE_BEFORE_A = 64;
-const WORKSHEET_ROOT = /^\s*(?:<\?xml[^<>?]*\?>)?\s*<(?:[^\s<>"'=/:]*:)?worksheet[\s/>]/;
+const WORKSHEET_ROOT = /^\s*(?:<\?xml[^<>?]*\?>\s*)?<(?:[^\s<>"'=/:]*:)?worksheet[\s/>]/;
 
 const refuseSheet = (): never => {
   throw new Error('The sheet cannot be judged');
@@ -189,8 +190,9 @@ const rebuildSheet = (xml: string): { xml: string; cells: number } => {
 
 /**
  * Gives the library plain worksheets that hold only the cells with content, so that its grid is
- * the one counted here. A file with sheet data that is no worksheet, like the values cached from
- * another workbook, is left out: if a sheet points at it, the library doesn't find it.
+ * the one counted here. Two kinds of files are left out, and the library fails if it needs one:
+ * those with sheet data that are no worksheet, like the values cached from another workbook, and
+ * those with a token that is slow to read. An image can look like that, and nothing needs it.
  */
 export const rebuildSheets = (files: ZipFiles, maxCells: number): ZipFiles => {
   const rebuilt: ZipFiles = {};
@@ -198,7 +200,9 @@ export const rebuildSheets = (files: ZipFiles, maxCells: number): ZipFiles => {
   for (const [name, content] of Object.entries(files)) {
     const xml = new TextDecoder().decode(content);
     if (!SHEET_DATA_TAG.test(xml)) {
-      rebuilt[name] = content;
+      if (!hasLongToken(xml)) {
+        rebuilt[name] = content;
+      }
     } else if (WORKSHEET_ROOT.test(xml)) {
       const sheet = rebuildSheet(xml);
       totalCells += sheet.cells;

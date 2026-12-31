@@ -1,8 +1,10 @@
 import { strFromU8, strToU8 } from 'fflate';
 import { rebuildSheets } from './rebuild-sheets';
+import { MAX_TAG_BYTES } from './xml-tokens';
 import { WorkbookTooBigError } from './workbook-too-big-error';
 
 const UNLIMITED = Number.MAX_SAFE_INTEGER;
+const SPACES = 5_000_000;
 const PATH = 'xl/sheet.xml';
 
 const rebuild = (sheetXml: string, maxCells = UNLIMITED) =>
@@ -140,6 +142,37 @@ describe('rebuildSheets', () => {
     ['a second sheetData', '</sheetData><sheetData><row r="1"/>'],
   ])('throws for %s', (_, rows) => {
     expect(() => rebuild(sheet(rows))).toThrow();
+  });
+
+  it('reads a file that starts with megabytes of spaces', () => {
+    const spaces = ' '.repeat(SPACES);
+
+    expect(rebuild(`${spaces}<sheetData/>`)).toEqual({});
+  });
+
+  describe('with a long token in a file without sheet data', () => {
+    const LONG = MAX_TAG_BYTES + 1;
+
+    it.each([
+      ['a tag', `<z ${'a="" '.repeat(LONG / 5)}/>`],
+      ['a tag with > in its values', `<z ${'a=">" '.repeat(LONG / 6)}/>`],
+      ['a declaration', `<!DOCTYPE ${'"" '.repeat(LONG / 3)}>`],
+      ['a comment', `<!--${'<a>'.repeat(LONG / 3)}-->`],
+      ['a CDATA section', `<![CDATA[${'<a>'.repeat(LONG / 3)}]]>`],
+      ['an instruction', `<?z ${'<a>'.repeat(LONG / 3)}?>`],
+      ['a text', 'x'.repeat(LONG)],
+      ['a tag without an end', `<z ${'a="" '.repeat(LONG / 5)}`],
+      ['a value without an end', `<z a="${'>'.repeat(LONG)}`],
+    ])('leaves the file out for %s', (_, token) => {
+      expect(rebuild(`<worksheet>${token}</worksheet>`)).toEqual({});
+    });
+
+    it('keeps a big file of short tokens', () => {
+      const tokens = '<a b=">">text</a><!-- < --><![CDATA[<]]><?z ?>'.repeat(20_000);
+      const files = { [PATH]: strToU8(`<!DOCTYPE a><sst>${tokens}</sst>`) };
+
+      expect(rebuildSheets(files, UNLIMITED)).toEqual(files);
+    });
   });
 
   it('leaves a UTF-16 sheet as it is, because the library cannot read it either', () => {

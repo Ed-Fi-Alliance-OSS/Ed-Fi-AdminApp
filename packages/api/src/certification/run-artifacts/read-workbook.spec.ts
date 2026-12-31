@@ -2,7 +2,7 @@ import 'reflect-metadata';
 import { CERT_ARTIFACT_MESSAGES, listAssessments } from '@edanalytics/models';
 import { strToU8, zipSync } from 'fflate';
 import { MAX_EXPANDED_BYTES, MAX_WORKBOOK_CELLS, readWorkbook } from './read-workbook';
-import { MAX_TAG_BYTES } from './sheet-tags';
+import { MAX_TAG_BYTES } from './xml-tokens';
 
 type Cell = string | number | boolean | Date | null;
 type Sheets = Record<string, Cell[][]>;
@@ -439,10 +439,10 @@ describe('readWorkbook', () => {
       ['spaces', ' '],
     ])('refuses a long shared string of %s that many cells use', async (_, character) => {
       const cells = Array.from(
-        { length: 100 },
+        { length: 200 },
         (__, i) => `<row r="${i + 1}"><c r="A${i + 1}" t="s"><v>0</v></c></row>`,
       );
-      const sharedStrings = `<sst><si><t>${character.repeat(1024 * 1024)}</t></si></sst>`;
+      const sharedStrings = `<sst><si><t>${character.repeat(200 * 1024)}</t></si></sst>`;
 
       expect(
         await readProductXml(sheetXml(cells.join('')), {
@@ -528,6 +528,34 @@ describe('readWorkbook', () => {
       expect(await readProductXml(sheetXml(longTag))).toEqual(
         refusal(CERT_ARTIFACT_MESSAGES.workbookExpandsTooBig),
       );
+    });
+
+    it('refuses a worksheet that hides a long tag by having no sheet data', async () => {
+      const longTag = `<z ${'a="" '.repeat(2_000_000)}/>`;
+
+      expect(await readProductXml(`<worksheet>${longTag}</worksheet>`)).toEqual(
+        refusal(CERT_ARTIFACT_MESSAGES.workbookUnreadable),
+      );
+    });
+
+    it.each(['xl/workbook.xml', 'xl/_rels/workbook.xml.rels'])(
+      'refuses a workbook with a long comment in %s',
+      async (path) => {
+        const comment = strToU8(`<!--${'x'.repeat(MAX_TAG_BYTES)}-->`);
+
+        expect(await readProductXml(sheetXml(HEADER), { [path]: comment })).toEqual(
+          refusal(CERT_ARTIFACT_MESSAGES.workbookUnreadable),
+        );
+      },
+    );
+
+    it('accepts an image whose bytes look like a long tag', async () => {
+      const image = new Uint8Array(MAX_TAG_BYTES * 2).fill(0x89);
+      image[10] = '<'.charCodeAt(0);
+
+      expect(
+        await readProductXml(sheetXml(HEADER), { 'xl/media/image1.png': image }),
+      ).toMatchObject({ ok: true, content: { Product: { columns: ['x', 'x'] } } });
     });
 
     it('refuses two files with the same name', async () => {
