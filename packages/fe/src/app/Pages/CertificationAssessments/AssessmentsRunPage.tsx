@@ -6,6 +6,7 @@ import {
   isRunEditable,
 } from '@edanalytics/models';
 import { useQuery } from '@tanstack/react-query';
+import { useState } from 'react';
 import { useNavigate } from 'react-router';
 import { sbEnvironmentQueries } from '../../api';
 import { teamEdfiTenantAuthConfig, useAuthorize, usePrivilegeCacheForConfig } from '../../helpers';
@@ -17,6 +18,7 @@ import { CertificationRunFacts } from '../CertificationV2/CertificationRunFacts'
 import { CertificationRunReviewerComments } from '../CertificationV2/CertificationRunReviewerComments';
 import { AssessmentsRunStatusBar } from './AssessmentsRunStatusBar';
 import { RequiredArtifacts, RequiredArtifactsUnavailable } from './RequiredArtifacts';
+import { UploadArtifactModal } from './UploadArtifactModal';
 import { downloadRunArtifact, useRunArtifacts } from './useRunArtifacts';
 
 export const AssessmentsRunPage = ({
@@ -32,6 +34,7 @@ export const AssessmentsRunPage = ({
     sbEnvironmentQueries.getOne({ id: run.sbEnvironmentId, teamId }),
   );
   const popBanner = usePopBanner();
+  const [uploading, setUploading] = useState<CertificationRunArtifactDto | null>(null);
   const artifactList = useRunArtifacts(teamId, run.edfiTenantId, run.runId);
   const artifacts = artifactList.data?.artifacts;
   const uploadAuth = teamEdfiTenantAuthConfig(
@@ -79,7 +82,7 @@ export const AssessmentsRunPage = ({
           isEditable={isRunEditable(run.status)}
           canUpload={canUpload}
           isPermissionUnknown={isPermissionUnknown}
-          onUpload={() => undefined}
+          onUpload={setUploading}
           onDownload={download}
         />
       ) : (
@@ -88,6 +91,15 @@ export const AssessmentsRunPage = ({
           onRetry={artifactList.refetch}
         />
       )}
+
+      <UploadArtifactModal
+        teamId={teamId}
+        edfiTenantId={run.edfiTenantId}
+        runId={run.runId}
+        artifact={uploading}
+        maxFileMb={artifactList.data?.maxFileMb ?? 0}
+        onClose={() => setUploading(null)}
+      />
 
       <CertificationRunAuditHistory teamId={teamId} runId={run.runId} />
 

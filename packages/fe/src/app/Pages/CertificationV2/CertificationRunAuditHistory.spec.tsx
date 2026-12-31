@@ -85,6 +85,24 @@ describe('CertificationRunAuditHistory', () => {
     expect(screen.getAllByText(DATE)[0].getAttribute('datetime')).toBe(CREATED_AT);
   });
 
+  it('says which file an entry was about, and nothing more without a detail', () => {
+    renderCard({
+      events: [
+        entry({
+          event: 'ARTIFACT_UPLOADED',
+          detail: 'sample data, ELA Diagnostic (iready-ela.csv)',
+        }),
+        entry({ eventId: 2 }),
+      ],
+    });
+
+    const eventCells = dataRows().map((row) => within(row).getAllByRole('cell')[1].textContent);
+    expect(eventCells).toEqual([
+      'File uploaded: sample data, ELA Diagnostic (iready-ela.csv)',
+      'Run started',
+    ]);
+  });
+
   it('names the certification version a run moved to, made by the system', () => {
     renderCard({
       events: [

@@ -23,7 +23,7 @@ export const artifactName = ({ kind, assessmentName }: CertificationRunArtifactD
     ? 'Mapping workbook'
     : `Sample data: ${assessmentName}`;
 
-const artifactsUrl = (teamId: number, edfiTenantId: number, runId: number) =>
+export const artifactsUrl = (teamId: number, edfiTenantId: number, runId: number) =>
   `${certificationTenantUrl(teamId, edfiTenantId)}/runs/${runId}/artifacts`;
 
 export const useRunArtifacts = (teamId: number, edfiTenantId: number, runId: number) => {

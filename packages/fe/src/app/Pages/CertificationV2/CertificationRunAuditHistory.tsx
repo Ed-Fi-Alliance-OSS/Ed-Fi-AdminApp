@@ -28,10 +28,13 @@ import { useCertificationRunEvents } from './useCertificationRunEvents';
 
 const COLUMN_COUNT = 5;
 
-const eventLabel = (entry: CertificationRunEventDto) =>
+const eventName = (entry: CertificationRunEventDto) =>
   entry.event === CERT_RUN_EVENT.VERSION_CHANGED && entry.artifactVersion
     ? `Moved to Certification ${formatArtifactVersion(entry.artifactVersion)}`
     : (CERT_RUN_EVENT_LABELS[entry.event] ?? entry.event);
+
+const eventLabel = (entry: CertificationRunEventDto) =>
+  entry.detail ? `${eventName(entry)}: ${entry.detail}` : eventName(entry);
 
 /** The reviewer's full comment on one entry; it can be up to 4000 characters. */
 const CommentModal = ({
@@ -117,7 +120,7 @@ export const CertificationRunAuditHistory = ({
                     {formatDateTime(entry.createdAt)}
                   </Text>
                 </Td>
-                <Td>{eventLabel(entry)}</Td>
+                <Td overflowWrap={entry.detail ? 'anywhere' : undefined}>{eventLabel(entry)}</Td>
                 <Td>
                   <CertificationRunStatusBadge status={entry.toStatus} />
                 </Td>

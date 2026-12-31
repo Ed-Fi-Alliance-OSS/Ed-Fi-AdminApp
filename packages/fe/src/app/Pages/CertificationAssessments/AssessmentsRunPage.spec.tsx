@@ -56,6 +56,14 @@ jest.mock('../CertificationV2/CertificationRunWithdrawAction', () => ({
   CertificationRunWithdrawAction: () => null,
 }));
 
+let mockUploadModalProps: Record<string, unknown> | undefined;
+jest.mock('./UploadArtifactModal', () => ({
+  UploadArtifactModal: (props: Record<string, unknown>) => {
+    mockUploadModalProps = props;
+    return null;
+  },
+}));
+
 let mockReviewerCommentsProps: Record<string, unknown> | undefined;
 jest.mock('../CertificationV2/CertificationRunReviewerComments', () => ({
   CertificationRunReviewerComments: (props: Record<string, unknown>) => {
@@ -143,6 +151,7 @@ describe('AssessmentsRunPage', () => {
     jest.resetAllMocks();
     mockReviewerCommentsProps = undefined;
     mockAuditHistoryProps = undefined;
+    mockUploadModalProps = undefined;
     (sbEnvironmentQueries.getOne as jest.Mock).mockReturnValue({ queryKey: ['sb-environment'] });
     (useQuery as jest.Mock).mockReturnValue({ data: { id: 1, version: 'v3' } });
     (useCertificationAuth as jest.Mock).mockReturnValue({ auth: null, clearAuth: jest.fn() });
@@ -243,6 +252,23 @@ describe('AssessmentsRunPage', () => {
       expect(upload.parentElement?.getAttribute('tabindex') ?? null).toBe(tabIndex);
     },
   );
+
+  it('opens the upload popup for the row, with that artifact until it closes', () => {
+    mockArtifacts([uploadedWorkbook]);
+    const { rerender } = render(page());
+    expect(mockUploadModalProps).toMatchObject({ artifact: null });
+
+    fireEvent.click(uploadButton());
+    const opened = { teamId: 2, edfiTenantId: 10, runId: 7, maxFileMb: 10 };
+    expect(mockUploadModalProps).toMatchObject({ ...opened, artifact: uploadedWorkbook });
+
+    mockArtifacts([{ ...uploadedWorkbook, fileName: 'from-a-teammate.xlsx' }]);
+    rerender(page({ status: CERT_RUN_STATUS.IN_REVIEW }));
+    expect(mockUploadModalProps).toMatchObject({ ...opened, artifact: uploadedWorkbook });
+
+    act(() => (mockUploadModalProps?.['onClose'] as () => void)());
+    expect(mockUploadModalProps).toMatchObject({ artifact: null });
+  });
 
   it('saves the file of the row', async () => {
     mockArtifacts([uploadedWorkbook]);
