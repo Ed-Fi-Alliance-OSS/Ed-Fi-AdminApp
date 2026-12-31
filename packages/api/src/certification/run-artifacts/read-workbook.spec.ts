@@ -1,8 +1,8 @@
 import 'reflect-metadata';
 import { CERT_ARTIFACT_MESSAGES, listAssessments } from '@edanalytics/models';
 import { strToU8, zipSync } from 'fflate';
-import { MAX_TAG_BYTES, MAX_WORKBOOK_CELLS } from './count-cells';
-import { MAX_EXPANDED_BYTES, readWorkbook } from './read-workbook';
+import { MAX_EXPANDED_BYTES, MAX_WORKBOOK_CELLS, readWorkbook } from './read-workbook';
+import { MAX_TAG_BYTES } from './sheet-tags';
 
 type Cell = string | number | boolean | Date | null;
 type Sheets = Record<string, Cell[][]>;
@@ -148,6 +148,11 @@ describe('readWorkbook', () => {
     [
       'an assessment name of 256 characters',
       templateSheets({ Assessments: assessmentsSheet('x'.repeat(256)) }),
+      [CERT_ARTIFACT_MESSAGES.assessmentNameTooLong],
+    ],
+    [
+      'a repeated name over 255 characters',
+      templateSheets({ Assessments: assessmentsSheet('x'.repeat(256), 'x'.repeat(256)) }),
       [CERT_ARTIFACT_MESSAGES.assessmentNameTooLong],
     ],
     [
@@ -313,7 +318,7 @@ describe('readWorkbook', () => {
     expect(await readWorkbook({ fileName, content })).toEqual(refusal(problem));
   });
 
-  describe('with a hostile workbook', () => {
+  describe('with sheets written as XML', () => {
     const PRODUCT_SHEET = 'xl/worksheets/sheet3.xml';
 
     const readProductXml = (
@@ -330,6 +335,76 @@ describe('readWorkbook', () => {
 
     const sheetXml = (rows: string) => `<worksheet><sheetData>${rows}</sheetData></worksheet>`;
     const textCell = (attributes: string) => `<c ${attributes} t="inlineStr"><is><t>x</t></is></c>`;
+
+    const HEADER = `<row r="1">${textCell('r="A1"')}${textCell('r="B1"')}</row>`;
+
+    it.each([
+      ['an error', '<c r="A2" t="e"><f>VLOOKUP(1,2,3)</f><v>#N/A</v></c>', '#N/A'],
+      ['the text of a formula', '<c r="A2" t="str"><f>B1&amp;"y"</f><v>xy</v></c>', 'xy'],
+      [
+        'the number of a formula',
+        '<c r="A2"><f>0.1+0.2</f><v>0.30000000000000004</v></c>',
+        '0.30000000000000004',
+      ],
+    ])('keeps %s', async (_, cell, text) => {
+      expect(await readProductXml(sheetXml(`${HEADER}<row r="2">${cell}</row>`))).toMatchObject({
+        ok: true,
+        content: { Product: { columns: ['x', 'x'], rows: [[text, '']] } },
+      });
+    });
+
+    it.each([
+      ['an empty last row', '<row r="1048576" customFormat="false" ht="12.8"/>'],
+      ['a styled empty cell in the last row', '<row r="1048576"><c r="XFD1048576" s="1"/></row>'],
+      [
+        'many empty rows',
+        Array.from({ length: 100_000 }, (_, i) => `<row r="${i + 9}"/>`).join(''),
+      ],
+    ])('accepts a small sheet with %s', async (_, rows) => {
+      expect(await readProductXml(sheetXml(HEADER + rows))).toMatchObject({
+        ok: true,
+        content: { Product: { columns: ['x', 'x'], rows: [] } },
+      });
+    });
+
+    it.each([
+      ['missing', '<row r="2">'],
+      ['empty', '<row r="1"/><row r="2">'],
+    ])('finds no column when the first row is %s', async (_, rowStart) => {
+      const assessments = `${rowStart}<c r="A2" t="inlineStr"><is><t>Assessment Type</t></is></c></row>`;
+
+      expect(
+        await readWorkbook({
+          fileName: 'mapping.xlsx',
+          content: buildWorkbook(templateSheets(), {
+            'xl/worksheets/sheet1.xml': strToU8(sheetXml(assessments)),
+          }),
+        }),
+      ).toEqual(refusal(CERT_ARTIFACT_MESSAGES.noColumn('Assessments', 'Assessment Type')));
+    });
+
+    const cachedSheets = (rows: string) =>
+      strToU8(
+        `<externalLink><externalBook><sheetDataSet><sheetData sheetId="0">${rows}</sheetData><sheetData sheetId="1"/></sheetDataSet></externalBook></externalLink>`,
+      );
+
+    it('accepts links to another workbook', async () => {
+      const result = await readProductXml(sheetXml(HEADER), {
+        'xl/externalLinks/externalLink1.xml': cachedSheets(
+          '<row r="1"><cell r="A1"><v>1</v></cell></row>',
+        ),
+      });
+
+      expect(result).toMatchObject({ ok: true });
+    });
+
+    it('refuses a worksheet dressed as a link to another workbook', async () => {
+      const far = `<row r="1">${textCell('r="XFD1"')}</row><row r="100000">${textCell('r="A100000"')}</row>`;
+
+      expect(await readProductXml(Buffer.from(cachedSheets(far)))).toEqual(
+        refusal(CERT_ARTIFACT_MESSAGES.workbookUnreadable),
+      );
+    });
 
     it.each([
       [
@@ -462,19 +537,6 @@ describe('readWorkbook', () => {
       expect(await readWorkbook({ fileName: 'mapping.xlsx', content })).toEqual(
         refusal(CERT_ARTIFACT_MESSAGES.workbookUnreadable),
       );
-    });
-
-    it('accepts a formatted empty cell far down a narrow sheet', async () => {
-      const result = await readProductXml(
-        sheetXml(
-          `<row r="1">${textCell('r="A1"')}</row><row r="400000"><c r="C400000" s="1"/></row>`,
-        ),
-      );
-
-      expect(result).toMatchObject({
-        ok: true,
-        content: { Product: { columns: ['x'], rows: [] } },
-      });
     });
   });
 });

@@ -12,11 +12,13 @@ import {
 } from '@edanalytics/models';
 import { zipSync } from 'fflate';
 import readExcelFile, { type CellValue, type Sheet } from 'read-excel-file/node';
-import { countCells, MAX_WORKBOOK_CELLS, WorkbookTooBigError } from './count-cells';
 import { expandZip } from './expand-zip';
+import { rebuildSheets } from './rebuild-sheets';
 import { hasText, isZip, ReadResult, refuse, UploadedArtifact } from './uploaded-artifact';
+import { WorkbookTooBigError } from './workbook-too-big-error';
 
 export const MAX_EXPANDED_BYTES = 25 * 1024 * 1024;
+export const MAX_WORKBOOK_CELLS = 500_000;
 const MAX_WORKBOOK_ENTRIES = 500;
 const LONE_SURROGATE = /\p{Surrogate}/u;
 
@@ -64,10 +66,11 @@ const parseWorkbook = async (content: Buffer): Promise<ParsedWorkbook> => {
     maxBytes: MAX_EXPANDED_BYTES,
     maxEntries: MAX_WORKBOOK_ENTRIES,
   });
-  if (!files || countCells(files) > MAX_WORKBOOK_CELLS) {
+  if (!files) {
     throw new WorkbookTooBigError();
   }
-  const trustedZip = Buffer.from(zipSync(files, { level: 0 }));
+  const plainFiles = rebuildSheets(files, MAX_WORKBOOK_CELLS);
+  const trustedZip = Buffer.from(zipSync(plainFiles, { level: 0 }));
   // The library trims before we can count the text, and one long string can fill many cells.
   return toParsedWorkbook(await readExcelFile(trustedZip, { trim: false }));
 };
@@ -92,8 +95,9 @@ const findListProblems = (workbook: ParsedWorkbook): string[] => {
   if (names.length === 0) {
     return [CERT_ARTIFACT_MESSAGES.noAssessment];
   }
-  const problems = findRepeatedNames(names).map(CERT_ARTIFACT_MESSAGES.repeatedAssessment);
-  if (names.some((name) => name.length > CERT_ASSESSMENT_NAME_MAX_LENGTH)) {
+  const shortNames = names.filter((name) => name.length <= CERT_ASSESSMENT_NAME_MAX_LENGTH);
+  const problems = findRepeatedNames(shortNames).map(CERT_ARTIFACT_MESSAGES.repeatedAssessment);
+  if (shortNames.length < names.length) {
     problems.push(CERT_ARTIFACT_MESSAGES.assessmentNameTooLong);
   }
   return problems;
