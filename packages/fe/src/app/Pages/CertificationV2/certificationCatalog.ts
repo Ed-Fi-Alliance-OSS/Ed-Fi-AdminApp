@@ -93,3 +93,6 @@ export const parameterFieldOf = (parameter: CertificationStepParameterDto) => {
   const label = toSentenceCase(source.replace(FORMAT_HINT, '')) || toSentenceCase(name);
   return { label, hint };
 };
+
+export const formatDateTime = (iso: string) =>
+  new Date(iso).toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' });

@@ -1,16 +1,23 @@
 import { Button, ButtonGroup } from '@chakra-ui/react';
 import { PageTemplate } from '@edanalytics/common-ui';
-import { CertificationRunDto, sendToReviewStatus } from '@edanalytics/models';
+import {
+  CertificationRunArtifactDto,
+  CertificationRunDto,
+  isRunEditable,
+} from '@edanalytics/models';
 import { useQuery } from '@tanstack/react-query';
 import { useNavigate } from 'react-router';
 import { sbEnvironmentQueries } from '../../api';
+import { teamEdfiTenantAuthConfig, useAuthorize, usePrivilegeCacheForConfig } from '../../helpers';
+import { usePopBanner } from '../../Layout/FeedbackBanner';
 import { myProductsPath } from '../../routes/paths';
 import { useCertificationAuth } from '../CertificationV2/CertificationAuthContext';
 import { CertificationRunAuditHistory } from '../CertificationV2/CertificationRunAuditHistory';
 import { CertificationRunFacts } from '../CertificationV2/CertificationRunFacts';
 import { CertificationRunReviewerComments } from '../CertificationV2/CertificationRunReviewerComments';
 import { AssessmentsRunStatusBar } from './AssessmentsRunStatusBar';
-import { MAPPING_WORKBOOK, RequiredArtifacts } from './RequiredArtifacts';
+import { RequiredArtifacts, RequiredArtifactsUnavailable } from './RequiredArtifacts';
+import { downloadRunArtifact, useRunArtifacts } from './useRunArtifacts';
 
 export const AssessmentsRunPage = ({
   teamId,
@@ -24,7 +31,32 @@ export const AssessmentsRunPage = ({
   const { data: environment } = useQuery(
     sbEnvironmentQueries.getOne({ id: run.sbEnvironmentId, teamId }),
   );
-  const isEditable = sendToReviewStatus(run.status) !== null;
+  const popBanner = usePopBanner();
+  const artifactList = useRunArtifacts(teamId, run.edfiTenantId, run.runId);
+  const artifacts = artifactList.data?.artifacts;
+  const uploadAuth = teamEdfiTenantAuthConfig(
+    run.odsId,
+    run.edfiTenantId,
+    teamId,
+    'team.sb-environment.edfi-tenant.ods.certification:run',
+  );
+  const canUpload = useAuthorize(uploadAuth);
+  const isPermissionUnknown = usePrivilegeCacheForConfig(uploadAuth).some(
+    (cache) => cache.isLoading || cache.isError,
+  );
+
+  const download = async (artifact: CertificationRunArtifactDto) => {
+    try {
+      await downloadRunArtifact({
+        teamId,
+        edfiTenantId: run.edfiTenantId,
+        runId: run.runId,
+        artifact,
+      });
+    } catch {
+      popBanner({ type: 'Error', title: "The file couldn't be downloaded. Try again." });
+    }
+  };
 
   return (
     <PageTemplate title="Assessments">
@@ -36,11 +68,26 @@ export const AssessmentsRunPage = ({
         odsId={run.odsId}
         runId={run.runId}
         status={run.status}
+        artifacts={artifacts}
       />
 
       <CertificationRunReviewerComments teamId={teamId} runId={run.runId} />
 
-      <RequiredArtifacts artifacts={[MAPPING_WORKBOOK]} isEditable={isEditable} />
+      {artifacts ? (
+        <RequiredArtifacts
+          artifacts={artifacts}
+          isEditable={isRunEditable(run.status)}
+          canUpload={canUpload}
+          isPermissionUnknown={isPermissionUnknown}
+          onUpload={() => undefined}
+          onDownload={download}
+        />
+      ) : (
+        <RequiredArtifactsUnavailable
+          isError={artifactList.isError}
+          onRetry={artifactList.refetch}
+        />
+      )}
 
       <CertificationRunAuditHistory teamId={teamId} runId={run.runId} />
 

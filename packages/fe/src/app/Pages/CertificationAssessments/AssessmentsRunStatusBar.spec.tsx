@@ -1,6 +1,10 @@
 import 'reflect-metadata';
 import { ChakraProvider } from '@chakra-ui/react';
-import { CertRunStatus } from '@edanalytics/models';
+import {
+  CertificationRunArtifactDto,
+  CertRunArtifactStatus,
+  CertRunStatus,
+} from '@edanalytics/models';
 import { render, screen } from '@testing-library/react';
 import { useCanSeeCertification } from '../MyProducts/useCanSeeCertification';
 import { AssessmentsRunStatusBar } from './AssessmentsRunStatusBar';
@@ -13,8 +17,16 @@ jest.mock('../CertificationV2/CertificationRunWithdrawAction', () => ({
   CertificationRunWithdrawAction: jest.fn(() => null),
 }));
 
-const NOT_READY_NOTE =
-  'Every file must be "Ready" before the run can be sent to review. Not "Ready" yet: the mapping workbook (Missing).';
+const NOTE_START =
+  'Every file must be "Ready" before the run can be sent to review. Not "Ready" yet: ';
+const NOT_READY_NOTE = `${NOTE_START}the mapping workbook (Missing).`;
+
+const artifact = (assessmentName: string | null, status: CertRunArtifactStatus) =>
+  ({
+    kind: assessmentName === null ? 'MAPPING_WORKBOOK' : 'SAMPLE_DATA',
+    assessmentName,
+    status,
+  }) as CertificationRunArtifactDto;
 const WITHDRAWN_NOTE =
   'This run was withdrawn. Request a new run to certify this data store again.';
 const NO_PERMISSION = "You don't have permission to send runs to review.";
@@ -25,6 +37,7 @@ const baseProps = {
   odsId: 4,
   runId: 7,
   status: 'DRAFT' as CertRunStatus,
+  artifacts: [artifact(null, 'MISSING')] as CertificationRunArtifactDto[] | undefined,
 };
 
 const permission = (overrides: Partial<ReturnType<typeof useCanSeeCertification>> = {}) => ({
@@ -96,6 +109,29 @@ describe('AssessmentsRunStatusBar', () => {
     (useCanSeeCertification as jest.Mock).mockReturnValue(permission({ canRun: false, ...state }));
     render(bar());
     expect(screen.queryByText(NO_PERMISSION)).toBeNull();
+  });
+
+  it('names every file with its status in the note', () => {
+    render(
+      bar({
+        artifacts: [
+          artifact(null, 'PENDING_VALIDATION'),
+          artifact('ELA Diagnostic', 'PENDING_VALIDATION'),
+          artifact('Math Diagnostic', 'MISSING'),
+        ],
+      }),
+    );
+    expect(
+      screen.getByText(
+        `${NOTE_START}the mapping workbook (Pending validation), the ELA Diagnostic sample data (Pending validation) and the Math Diagnostic sample data (Missing).`,
+      ),
+    ).toBeTruthy();
+  });
+
+  it('shows no note while the files are unknown', () => {
+    render(bar({ artifacts: undefined }));
+    expect(screen.queryByText(/Every file must be/)).toBeNull();
+    expect(sendButton()).toBeTruthy();
   });
 
   it('passes all five run props to the withdraw action', () => {

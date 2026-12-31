@@ -57,6 +57,7 @@ Arch, Assume team scope, BiArch
 Cog, Connect to Admin API, BiCog
 Data, Connect to metadata API, BiData
 Download, Sync with Starting Blocks, BiDownload
+Upload, Upload a file, BiUpload
 Export, Export claimset, BiExport
 Import, Import claimset, BiImport
 Plug, Ping Admin API, BiPlug

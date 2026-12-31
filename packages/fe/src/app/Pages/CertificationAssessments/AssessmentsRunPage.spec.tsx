@@ -1,12 +1,14 @@
 import 'reflect-metadata';
 import { ChakraProvider } from '@chakra-ui/react';
 import { CertificationRunDto, CERT_RUN_STATUS } from '@edanalytics/models';
-import { fireEvent, render, screen, within } from '@testing-library/react';
+import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import { useQuery } from '@tanstack/react-query';
 import { sbEnvironmentQueries } from '../../api';
+import { useAuthorize, usePrivilegeCacheForConfig } from '../../helpers';
 import { useCertificationAuth } from '../CertificationV2/CertificationAuthContext';
 import { useCanSeeCertification } from '../MyProducts/useCanSeeCertification';
 import { AssessmentsRunPage } from './AssessmentsRunPage';
+import { downloadRunArtifact, useRunArtifacts } from './useRunArtifacts';
 
 const mockNavigate = jest.fn();
 jest.mock('react-router', () => ({ useNavigate: () => mockNavigate }));
@@ -18,13 +20,23 @@ jest.mock('@edanalytics/common-ui', () => ({
       {children}
     </div>
   ),
-  Icons: { Download: () => null },
+  Icons: { Download: () => null, Upload: () => null },
 }));
 jest.mock('../../helpers', () => ({
   getOdsTerminology: (version: string | undefined) => ({
     singular: version === 'v3' ? 'Data Store' : 'ODS',
   }),
   useNavContext: jest.fn(),
+  useAuthorize: jest.fn(),
+  usePrivilegeCacheForConfig: jest.fn(),
+  teamEdfiTenantAuthConfig: (...args: unknown[]) => args,
+}));
+const mockPopBanner = jest.fn();
+jest.mock('../../Layout/FeedbackBanner', () => ({ usePopBanner: () => mockPopBanner }));
+jest.mock('./useRunArtifacts', () => ({
+  ...jest.requireActual('./useRunArtifacts'),
+  useRunArtifacts: jest.fn(),
+  downloadRunArtifact: jest.fn(),
 }));
 jest.mock('../../api', () => ({
   methods: {},
@@ -56,7 +68,32 @@ jest.mock('../CertificationV2/CertificationRunAuditHistory', () => ({
 }));
 
 const SAMPLE_DATA_ALERT =
-  'The sample data files you need will appear here after you upload your mapping workbook: one for each assessment it names.';
+  'Upload your mapping workbook first. The sample data files you need will appear here after you upload it: one for each assessment it names.';
+
+const missingWorkbook = {
+  kind: 'MAPPING_WORKBOOK',
+  assessmentName: null,
+  status: 'MISSING',
+  artifactId: null,
+  fileName: null,
+  uploadedByName: null,
+  uploadedAt: null,
+};
+const uploadedWorkbook = {
+  ...missingWorkbook,
+  status: 'PENDING_VALIDATION',
+  artifactId: 12,
+  fileName: 'northwind-mapping.xlsx',
+};
+const refetch = jest.fn();
+const mockArtifacts = (artifacts: object[] | undefined, isError = false) =>
+  (useRunArtifacts as jest.Mock).mockReturnValue({
+    data: artifacts && { maxFileMb: 10, artifacts },
+    isError,
+    refetch,
+  });
+const settledCache = { isLoading: false, isError: false };
+const uploadButton = () => screen.getByRole('button', { name: /^(Upload|Replace) / });
 
 const run = {
   runId: 7,
@@ -93,6 +130,9 @@ describe('AssessmentsRunPage', () => {
       isLoading: false,
       error: null,
     });
+    (useAuthorize as jest.Mock).mockReturnValue(true);
+    (usePrivilegeCacheForConfig as jest.Mock).mockReturnValue([settledCache]);
+    mockArtifacts([missingWorkbook]);
   });
 
   it('shows the Assessments heading and the run facts', () => {
@@ -115,13 +155,104 @@ describe('AssessmentsRunPage', () => {
     expect(screen.getByText('Data Store')).toBeTruthy();
   });
 
-  it('lists the one required artifact, the mapping workbook, as Missing', () => {
+  it("lists the run's files and gives them to the status bar", () => {
     render(page());
 
     const table = screen.getByRole('table', { name: 'Required artifacts' });
     const rows = within(table).getAllByRole('row').slice(1);
     expect(rows).toHaveLength(1);
     expect(within(rows[0]).getByText('Missing')).toBeTruthy();
+    expect(useRunArtifacts).toHaveBeenCalledWith(2, 10, 7);
+    expect(screen.getByText(/the mapping workbook \(Missing\)\./)).toBeTruthy();
+  });
+
+  it.each([
+    ['are loading', false, 'Loading files…'],
+    ["couldn't be loaded", true, "The files couldn't be loaded."],
+  ])('shows no table of Missing files while the files %s', (_case, isError, text) => {
+    mockArtifacts(undefined, isError);
+    render(page());
+
+    expect(screen.getByText(text)).toBeTruthy();
+    expect(screen.queryByRole('table', { name: 'Required artifacts' })).toBeNull();
+    expect(screen.queryByText('Missing')).toBeNull();
+    expect(screen.queryByText(/Every file must be/)).toBeNull();
+  });
+
+  it('reads the files again on Try again', () => {
+    mockArtifacts(undefined, true);
+    render(page());
+
+    fireEvent.click(screen.getByRole('button', { name: 'Try again' }));
+
+    expect(refetch).toHaveBeenCalled();
+  });
+
+  it('keeps the files on screen when only a later read fails', () => {
+    mockArtifacts([uploadedWorkbook], true);
+    render(page());
+
+    expect(screen.getByRole('table', { name: 'Required artifacts' })).toBeTruthy();
+    expect(screen.queryByText("The files couldn't be loaded.")).toBeNull();
+  });
+
+  it("checks certification:run on the run's own data store", () => {
+    render(page());
+
+    const config = [4, 10, 2, 'team.sb-environment.edfi-tenant.ods.certification:run'];
+    expect(useAuthorize).toHaveBeenCalledWith(config);
+    expect(usePrivilegeCacheForConfig).toHaveBeenCalledWith(config);
+    expect((uploadButton() as HTMLButtonElement).disabled).toBe(false);
+  });
+
+  it.each([
+    ['settled without the privilege', settledCache, '0'],
+    ['loading', { isLoading: true, isError: false }, null],
+    ['failed', { isLoading: false, isError: true }, null],
+  ])(
+    "disables Upload while the tenant's privilege cache is %s, with a tooltip only once settled",
+    (_case, cache, tabIndex) => {
+      (useAuthorize as jest.Mock).mockReturnValue(false);
+      (usePrivilegeCacheForConfig as jest.Mock).mockReturnValue([cache]);
+      render(page());
+
+      const upload = uploadButton() as HTMLButtonElement;
+      expect(upload.disabled).toBe(true);
+      expect(upload.parentElement?.getAttribute('tabindex') ?? null).toBe(tabIndex);
+    },
+  );
+
+  it('saves the file of the row', async () => {
+    mockArtifacts([uploadedWorkbook]);
+    (downloadRunArtifact as jest.Mock).mockResolvedValue(undefined);
+    render(page());
+
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: 'Download Mapping workbook' }));
+    });
+
+    expect(downloadRunArtifact).toHaveBeenCalledWith({
+      teamId: 2,
+      edfiTenantId: 10,
+      runId: 7,
+      artifact: uploadedWorkbook,
+    });
+    expect(mockPopBanner).not.toHaveBeenCalled();
+  });
+
+  it('shows a banner when the file cannot be downloaded', async () => {
+    mockArtifacts([uploadedWorkbook]);
+    (downloadRunArtifact as jest.Mock).mockRejectedValue(new Error('boom'));
+    render(page());
+
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: 'Download Mapping workbook' }));
+    });
+
+    expect(mockPopBanner).toHaveBeenCalledWith({
+      type: 'Error',
+      title: "The file couldn't be downloaded. Try again.",
+    });
   });
 
   it('leaves out the SIS and MTSS controls and any key or secret field', () => {
@@ -161,6 +292,7 @@ describe('AssessmentsRunPage', () => {
     render(page({ status: CERT_RUN_STATUS.WITHDRAWN }));
 
     expect(screen.queryByText(SAMPLE_DATA_ALERT)).toBeNull();
+    expect((uploadButton() as HTMLButtonElement).disabled).toBe(true);
   });
 
   it('goes back to My products and drops the token', () => {

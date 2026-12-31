@@ -21,15 +21,12 @@ import {
   CertificationRunEventDto,
 } from '@edanalytics/models';
 import { useState } from 'react';
-import { formatArtifactVersion } from './certificationCatalog';
+import { formatArtifactVersion, formatDateTime } from './certificationCatalog';
 import { CertificationRunStatusBadge } from './CertificationRunStatusBadge';
 import { CollapsibleSection } from './CollapsibleSection';
 import { useCertificationRunEvents } from './useCertificationRunEvents';
 
 const COLUMN_COUNT = 5;
-
-const formatDate = (iso: string) =>
-  new Date(iso).toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' });
 
 const eventLabel = (entry: CertificationRunEventDto) =>
   entry.event === CERT_RUN_EVENT.VERSION_CHANGED && entry.artifactVersion
@@ -55,7 +52,7 @@ const CommentModal = ({
             <Text fontSize="sm" color="gray.600" mb={3}>
               {eventLabel(entry)} ·{' '}
               <Text as="time" dateTime={entry.createdAt}>
-                {formatDate(entry.createdAt)}
+                {formatDateTime(entry.createdAt)}
               </Text>
             </Text>
             <Text data-testid="audit-history-comment" whiteSpace="pre-wrap" overflowWrap="anywhere">
@@ -117,7 +114,7 @@ export const CertificationRunAuditHistory = ({
               <Tr key={entry.eventId}>
                 <Td whiteSpace="nowrap">
                   <Text as="time" dateTime={entry.createdAt}>
-                    {formatDate(entry.createdAt)}
+                    {formatDateTime(entry.createdAt)}
                   </Text>
                 </Td>
                 <Td>{eventLabel(entry)}</Td>

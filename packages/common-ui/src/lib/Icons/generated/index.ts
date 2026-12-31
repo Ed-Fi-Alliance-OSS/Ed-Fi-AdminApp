@@ -51,6 +51,7 @@ export { ShieldX } from './ShieldX';
 export { SyncQueue } from './SyncQueue';
 export { Team } from './Team';
 export { TeamMembership } from './TeamMembership';
+export { Upload } from './Upload';
 export { User } from './User';
 export { UserPlus } from './UserPlus';
 export { Vendor } from './Vendor';
