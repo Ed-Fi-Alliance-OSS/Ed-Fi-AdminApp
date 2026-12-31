@@ -21,6 +21,7 @@ export * from './cert-scenario-catalog.entity';
 export * from './cert-step-catalog.entity';
 export * from './cert-step-parameter-catalog.entity';
 export * from './cert-certification-run.entity';
+export * from './cert-certification-run-artifact.entity';
 export * from './cert-certification-run-comment.entity';
 export * from './cert-certification-run-event.entity';
 export * from './cert-certification-run-scenario.entity';

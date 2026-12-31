@@ -58,6 +58,9 @@ export class CertificationRunEvent {
   @Column({ type: 'int', nullable: true })
   certificationRunCommentId: number | null;
 
+  @Column({ type: String, length: 600, nullable: true })
+  detail: string | null;
+
   @CreateDateColumn()
   createdAt: Date;
 }

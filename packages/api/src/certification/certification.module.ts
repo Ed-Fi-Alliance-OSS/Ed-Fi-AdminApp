@@ -1,6 +1,7 @@
 import {
   CatalogVersion,
   CertificationRun,
+  CertificationRunArtifact,
   CertificationRunComment,
   CertificationRunEvent,
   CertificationRunScenario,
@@ -52,6 +53,7 @@ import { CertificationTeamDashboardService } from './certification-team-dashboar
       ScenarioCatalog,
       StepCatalog,
       CertificationRun,
+      CertificationRunArtifact,
       CertificationRunComment,
       CertificationRunEvent,
       CertificationRunScenario,
