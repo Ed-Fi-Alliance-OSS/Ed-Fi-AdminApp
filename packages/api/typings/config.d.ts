@@ -120,6 +120,7 @@ declare module 'config' {
     CERT_BRUNO_RUN_TIMEOUT_MS: number | string;
     /** Simultaneous certification step runs per API instance (env vars arrive as strings). */
     CERT_BRUNO_MAX_CONCURRENT_RUNS: number | string;
+    CERT_ASSESSMENTS_MAX_FILE_MB: number | string;
 
     /** Polling interval for MSSQL job queue in milliseconds (default: 1000) */
     MSSQL_JOB_POLL_MS?: number;

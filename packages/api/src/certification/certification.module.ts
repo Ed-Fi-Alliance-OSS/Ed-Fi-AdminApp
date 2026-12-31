@@ -24,6 +24,7 @@ import { CertificationDashboardController } from './certification-dashboard.cont
 import { CertificationDashboardService } from './certification-dashboard.service';
 import { CertificationRunListController } from './certification-run-list.controller';
 import { CertificationRunListService } from './certification-run-list.service';
+import { CertificationRunArtifactsService } from './certification-run-artifacts.service';
 import { CertificationReviewController } from './certification-review.controller';
 import { CertificationReviewService } from './certification-review.service';
 import { CertificationController } from './certification.controller';
@@ -77,6 +78,7 @@ import { CertificationTeamDashboardService } from './certification-team-dashboar
   providers: [
     CertificationDashboardService,
     CertificationRunListService,
+    CertificationRunArtifactsService,
     CertificationScenarioProgressService,
     CertificationTeamDashboardService,
     CertificationReviewService,
